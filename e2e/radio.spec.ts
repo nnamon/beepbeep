@@ -239,5 +239,16 @@ for (const theme of ['dark', 'light'] as const) {
       await page.waitForTimeout(15_000);
       await page.screenshot({ path: `test-results/screens/radio-${size.name}-${theme}-paris.png` });
     });
+
+    test(`screenshot: ${size.name}, ${theme}, before Start`, async ({ page }) => {
+      await page.setViewportSize({ width: size.width, height: size.height });
+      await instrument(page);
+      await settings(page, { ...BASE, input: 'mic', theme });
+      await page.goto('./#/radio');
+      await expect(page.getByText("Connect your radio's audio to the microphone")).toBeVisible();
+      // The signal bar shows no pitch on Radio before Start.
+      await expect(page.getByRole('link', { name: /Open input setup/ }).first()).toContainText('Mic off');
+      await page.screenshot({ path: `test-results/screens/radio-${size.name}-${theme}-before-start.png` });
+    });
   }
 }
