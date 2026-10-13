@@ -93,6 +93,41 @@ describe('channel decoder', () => {
     expect(dec.lines[1].t).toBeCloseTo(marks[second].start, 6);
   });
 
+  it('moves a line’s time to its first word left when the text limit cuts the start of the line', () => {
+    channelTuning.textCap = 30;
+    const sent = 'CQ TEST OH6BVK OH6BVK TEST JA7KUD 5NN';
+    const marks = keyed([{ text: sent, wpm: 30 }]);
+    const dec = inPlace();
+    feed(dec, marks);
+    expect(dec.lines).toHaveLength(1);
+    expect(sent.endsWith(dec.text)).toBe(true);
+    // The marks of the words cut come before the first word left.
+    const cut = sent.split(' ').slice(0, sent.split(' ').length - dec.text.split(' ').length);
+    expect(cut.length).toBeGreaterThan(0);
+    const before = keyed([{ text: cut.join(' '), wpm: 30 }]).length;
+    expect(dec.lines[0].t).toBeCloseTo(marks[before].start, 6);
+    expect(dec.lineTimes).toEqual([dec.lines[0].t]);
+    expect(dec.dropped).toBe(sent.length - dec.text.length);
+  });
+
+  it('starts a new line after K for an over ended only for its length, in the words still being read too', async () => {
+    // No search answered while TEST DE 9V1NE K (30 marks) is keyed: the over ends for its length at the word gap after K.
+    channelTuning.maxUnwritten = 29;
+    const marks = keyed([{ text: 'TEST DE 9V1NE K JA1QRT DE 9V1NE', wpm: 20 }]);
+    const held: (() => void)[] = [];
+    const dec = new ChannelDecoder({ read: (model, mk, until, keep, full, prefer) => new Promise((resolve) => held.push(() => resolve(Decoder.redecode(model, mk, until, keep, full, prefer)))) });
+    feed(dec, marks);
+    expect(dec.text).toBe('');
+    expect(dec.pending).toBe('TEST DE 9V1NE K\nJA1QRT DE 9V1NE');
+    expect(dec.shown().times).toHaveLength(2);
+    // Answered at last (the search queue is shared with the tests after this one).
+    for (let i = 0; i < 1000 && !dec.idle; i++) {
+      held.splice(0).forEach((f) => f());
+      await new Promise((r) => setImmediate(r));
+    }
+    expect(dec.text).toBe('TEST DE 9V1NE K\nJA1QRT DE 9V1NE');
+  });
+
   it('keeps only the last characters of the text, and the lines that hold them', () => {
     channelTuning.textCap = 60;
     const dec = inPlace();

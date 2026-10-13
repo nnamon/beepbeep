@@ -23,16 +23,22 @@ function overs(texts: string[], wpm: number, pause: number): Mark[] {
 /** The decoder's signal as the screen's source sends it, every `every` ticks, into a transcript. */
 function save(dec: ChannelDecoder, marks: Mark[], every: number): string {
   const t = new Transcript();
-  const sig = (): RadioSignal => ({ id: 1, pitch: 700, wpm: dec.wpm, snr: 30, keying: false, lastHeard: 0, text: dec.text, pending: dec.pending });
+  const start = Date.UTC(2026, 9, 13, 6, 0, 0);
+  // The decoder's times on the clock the source sends them on (the join's page clock; here the device's).
+  const page = (s: number) => start + s * 1000;
+  const sig = (): RadioSignal => {
+    const p = dec.shown();
+    return { id: 1, pitch: 700, wpm: dec.wpm, snr: 30, keying: false, lastHeard: 0, text: dec.text, dropped: dec.dropped, lineTimes: dec.lineTimes.map(page), pending: p.pending, pendingTimes: p.times.map(page) };
+  };
   let n = 0;
-  let clock = Date.UTC(2026, 9, 13, 6, 0, 0);
+  let clock = start;
   feed(dec, marks, {
     onTick: () => {
       clock += 50;
-      if (++n % every === 0) t.update([sig()], clock);
+      if (++n % every === 0) t.update([sig()], clock, clock);
     },
   });
-  t.update([sig()], clock);
+  t.update([sig()], clock, clock);
   return t.file(new Date(clock));
 }
 
