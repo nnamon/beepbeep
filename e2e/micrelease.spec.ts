@@ -44,3 +44,30 @@ for (const c of [
     await expect.poll(() => liveTracks(page), { timeout: 20_000 }).toBe(0);
   });
 }
+
+// Before: the browser's answer came after the app's 10-second release had
+// passed, the screen that asked was gone, and nothing let the microphone go.
+// (Radio: e2e/radioscreen.spec.ts.)
+for (const c of [
+  { name: 'Send drill', path: 'practice/send' },
+  { name: 'Hear it, send it', path: 'practice/hear-send' },
+]) {
+  test(`${c.name}: left while the browser still asks for the mic, the mic is let go when the answer comes late`, async ({ page }) => {
+    test.setTimeout(90_000);
+    await instrument(page, { gumDelayMs: 12_000 });
+    await settings(page, { ...BASE, input: 'mic' });
+    await page.goto(`./#/${c.path}`);
+    await page.getByRole('button', { name: 'Start', exact: true }).click();
+    await page.getByRole('link', { name: 'Progress' }).first().click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Progress' })).toBeVisible();
+    // The answer comes 12 seconds after Start.
+    await page.waitForTimeout(16_000);
+    const at16 = await liveTracks(page);
+    await page.waitForTimeout(4_000);
+    const at20 = await liveTracks(page);
+    test.info().annotations.push({ type: 'observed', description: `live microphone tracks on Progress: ${at16} at 16 s, ${at20} at 20 s` });
+    expect(await gumCalls(page)).toBe(1);
+    expect(at20).toBe(0);
+    await expect(page.getByText('Mic off').first()).toBeVisible();
+  });
+}

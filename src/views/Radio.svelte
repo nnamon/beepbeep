@@ -31,7 +31,7 @@
   import Select from '../ui/Select.svelte';
   import { engine } from '../lib/audio/engine';
   import { settings } from '../lib/state/settings.svelte';
-  import { micError, stopMic } from '../lib/state/signal.svelte';
+  import { micError, signal, stopMic } from '../lib/state/signal.svelte';
   import { ending, fileName, parts, readable } from '../lib/radio/transcript';
   import { keepAwake } from '../lib/util/wakelock';
   import { forControl, inField } from '../lib/util/keys';
@@ -42,41 +42,91 @@
   const STAY_MS = 5_000;
   /** Clear asks first when there is at least this much text. */
   const ASK_CHARS = 200;
+  /** Lines kept in the screen readers' log of new words. */
+  const SAID_KEEP = 20;
+  /** A saved file's link is let go this long after Save, ms: Safari on an iPhone may still be asking whether to download it. */
+  const SAVE_URL_MS = 5 * 60_000;
 
   let signals = $state.raw<RadioSignal[]>(latest);
   let total = $state(transcript.size);
+  /** Signals whose text Save would write: those listed, and those no longer listed. */
+  let inSave = $state(transcript.signals);
   let chosen = $state<number | null>(keptChoice);
   let auto = $state<number | null>(keptAuto);
   let listening = $state(false);
   let starting = $state(false);
   let error = $state('');
   let notice = $state('');
-  /** The newest text of the followed signal, read out by screen readers. */
-  let spoken = $state('');
   let now = $state(performance.now());
+
+  // The text box: newest at the bottom, kept in view unless you scroll up to read.
+  let box = $state<HTMLElement | null>(null);
+  let stick = $state(true);
 
   // On a phone the advice is to move the phone; on a computer, the computer.
   const device = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 'phone' : 'computer';
   const secure = engine.micSupported;
 
-  /** The followed signal stays while it sends and a few seconds after; then the one heard last. */
+  /**
+   * The followed signal stays while it sends and a few seconds after; then the one heard last.
+   * While you are scrolled up to read, it stays: the text you are reading doesn't change under you.
+   */
   function pickAuto(list: RadioSignal[], t: number) {
     const cur = list.find((s) => s.id === auto);
-    if (cur && (cur.keying || t - cur.lastHeard < STAY_MS)) return;
+    if (cur && (!stick || cur.keying || t - cur.lastHeard < STAY_MS)) return;
     auto = (list.find((s) => s.keying) ?? list[0])?.id ?? null;
+  }
+
+  // New words of the followed signal, for screen readers: a line each time some are written, so a
+  // word that repeats is said again. The pitch is said when the followed signal changes.
+  let said = $state<{ n: number; text: string }[]>([]);
+  let saidCount = 0;
+  let saidId: number | null = null;
+  /** Decoded text as a screen reader should say it: prosigns as their letters, an unreadable sound in words, on one line. */
+  const spoken = (text: string) =>
+    text
+      .replace(/<([A-Z0-9]{2,})>/g, '$1')
+      .replaceAll('⁇', ' unreadable character ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  function say(text: string) {
+    said = [...said.slice(1 - SAID_KEEP), { n: ++saidCount, text }];
+  }
+
+  /** The id of the listed signal whose row has keyboard focus, if any. */
+  function focusedRow(): number | null {
+    const id = (document.activeElement as HTMLElement | null)?.dataset?.signal;
+    return id === undefined ? null : Number(id);
+  }
+
+  /** Focus on a row that went from the list: to the text box if its signal is followed now, else to the list. */
+  function keepFocus(row: number) {
+    void tick().then(() => {
+      const a = document.activeElement;
+      if (a && a !== document.body) return;
+      const next = document.querySelector(`[data-signal="${tabStop}"]`) as HTMLElement | null;
+      if (followed?.id === row || !next) box?.focus();
+      else next.focus();
+    });
   }
 
   function onSignals(list: RadioSignal[], added: Map<number, string>) {
     const t = performance.now();
+    const row = focusedRow();
     now = t;
     signals = list;
     total = transcript.size;
+    inSave = transcript.signals;
     if (chosen !== null && !list.some((s) => s.id === chosen)) chosen = null;
     pickAuto(list, t);
     const id = chosen ?? auto;
-    const more = id === null ? '' : (added.get(id) ?? '').trim();
     const f = list.find((s) => s.id === id);
-    if (more && f) spoken = `${Math.round(f.pitch)} Hz: ${readable(more)}`;
+    const more = id === null ? '' : spoken(added.get(id) ?? '');
+    if (more && f) {
+      say(id === saidId ? more : `Following the signal at ${Math.round(f.pitch)} Hz: ${more}`);
+      saidId = id;
+    }
+    if (row !== null) keepFocus(row);
   }
   watchers.add(onSignals);
   pickAuto(latest, performance.now());
@@ -84,6 +134,8 @@
   const followed = $derived(signals.find((s) => s.id === (chosen ?? auto)) ?? null);
   // Listed by pitch, low to high, so rows stay put as signals come and go.
   const others = $derived(signals.filter((s) => s.id !== followed?.id).sort((a, b) => a.pitch - b.pitch));
+  /** Signals whose text is kept for Save but which are no longer listed (only the 20 that stopped last are). */
+  const unlisted = $derived(Math.max(0, inSave - signals.filter((s) => s.text || s.pending).length));
   // The followed signal's text and the words still being read, in lines. The last of those words
   // may still change, so it is shown fainter. The words still being read start with their own
   // space or line break.
@@ -95,17 +147,25 @@
   });
 
   const quiet = (s: RadioSignal) => !s.keying && now - s.lastHeard >= QUIET_MS;
-  const speed = (s: RadioSignal) => (s.wpm ? `${Math.round(s.wpm)} wpm` : 'measuring speed');
-  const strength = (s: RadioSignal) => (s.snr <= 0 ? '' : s.snr >= 35 ? 'strong' : s.snr >= 20 ? 'fair' : 'weak');
+  const speed = (s: RadioSignal) => (s.wpm ? `${Math.round(s.wpm)} wpm` : 'speed not known yet');
+  const strength = (s: RadioSignal) => (s.snr <= 0 ? '' : `strength: ${s.snr >= 35 ? 'strong' : s.snr >= 20 ? 'fair' : 'weak'}`);
 
   const tickTimer = setInterval(() => {
     now = performance.now();
     // iOS pauses all audio for a call, or for another app taking the sound: listening has stopped, so say so.
     if (listening && engine.ctx && engine.ctx.state !== 'running') {
       stop();
-      error = `Listening stopped because the ${device} paused its audio, for example for a call. Press Start to listen again.`;
+      error =
+        'Listening stopped because the sound on this device was paused, for example by a call, another app or locking the screen. Press Start to listen again.';
     }
   }, 1000);
+
+  // Radio uses the microphone only while it listens. One left on by another screen (Setup, or a
+  // start the browser answered late) is let go at once: the signal bar then shows no pitch from
+  // the detector for your own key, and Start opens the device chosen here.
+  $effect(() => {
+    if (signal.micOn && !listening && !starting) stopMic();
+  });
 
   /** Set on leaving: a start still waiting for the microphone gives up. */
   let gone = false;
@@ -116,6 +176,14 @@
     error = '';
     notice = '';
     try {
+      // Radio's own audio first: if it doesn't load, the microphone isn't the problem.
+      try {
+        await engine.prepareRadio();
+      } catch {
+        error = "Radio couldn't start listening. Reload the page and press Start again.";
+        return;
+      }
+      if (signal.micOn) stopMic();
       await source.start();
       if (gone) {
         source.stop();
@@ -133,12 +201,17 @@
 
   // A cable from the radio may come in on another device than the browser's choice. The browser
   // names its devices only once the microphone has been allowed, so unnamed ones are not offered.
+  // Chrome also lists the usual device a second time, as "Default - …" (and on Windows as
+  // "Communications - …"): the first option stands for it.
   let devices = $state<{ value: string; label: string }[]>([]);
   /** While listening, the device list shows only after Change device. */
   let changing = $state(false);
   async function listDevices() {
     const all = await engine.inputDevices().catch(() => []);
-    if (!gone) devices = all.filter((d) => d.label).map((d) => ({ value: d.deviceId, label: d.label }));
+    if (!gone)
+      devices = all
+        .filter((d) => d.label && d.deviceId !== 'default' && d.deviceId !== 'communications')
+        .map((d) => ({ value: d.deviceId, label: d.label }));
   }
   void listDevices();
 
@@ -173,10 +246,12 @@
       await navigator.clipboard.writeText(readable(`${followed.text}${followed.pending}`.trim()));
       tell(`Copied the text of the signal at ${pitch} Hz.`);
     } catch {
-      tell("The text couldn't be copied. Select it and copy it yourself, or use Save.");
+      tell("The text couldn't be copied. Select it and copy it yourself, or use Save all signals.");
     }
   }
 
+  /** The last saved file's link: let go at the next Save, or a few minutes later. */
+  let savedUrl: string | null = null;
   function save() {
     const when = new Date();
     const name = fileName(when);
@@ -185,24 +260,45 @@
     a.href = url;
     a.download = name;
     a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 10_000);
-    tell(`Saved the text of every signal, with times, as ${name} in your downloads.`);
+    if (savedUrl) URL.revokeObjectURL(savedUrl);
+    savedUrl = url;
+    setTimeout(() => {
+      if (savedUrl !== url) return;
+      URL.revokeObjectURL(url);
+      savedUrl = null;
+    }, SAVE_URL_MS);
+    // The browser may still ask where to save it, or the person may say no: it is handed over, not known to be saved.
+    tell(`BeepBeep gave your browser the text of every signal, with times, as ${name}. Look for it in your downloads.`);
+  }
+
+  /** What Clear will remove, in a question for the browser's confirm box. */
+  function clearQuestion(): string {
+    const listed = signals.length;
+    const chars = `${total.toLocaleString('en-GB')} characters will be gone. To keep them, press Cancel and then Save all signals.`;
+    if (!unlisted) return listed === 1 ? `Clear the signal on screen and its text? ${chars}` : `Clear all ${listed} signals on screen and their text? ${chars}`;
+    const old = unlisted === 1 ? '1 signal heard earlier is no longer listed, but its text is kept for Save all signals.' : `${unlisted} signals heard earlier are no longer listed, but their text is kept for Save all signals.`;
+    return `Clear all ${listed + unlisted} signals and their text? ${listed} ${listed === 1 ? 'is' : 'are'} on screen. ${old} ${chars}`;
   }
 
   function clear() {
-    const n = transcript.signals;
-    if (total >= ASK_CHARS) {
-      const what = n === 1 ? 'the signal' : `all ${n} signals`;
-      if (!confirm(`Clear the text of ${what}? ${total.toLocaleString('en-GB')} characters will be gone. To keep them, press Cancel and then Save.`)) return;
-    }
-    source.clear();
+    if (total >= ASK_CHARS && !confirm(clearQuestion())) return;
+    // The text kept for Save first: when the source then tells the screen, nothing is left to hold an app update off.
     transcript.clear();
+    source.clear();
     total = 0;
+    inSave = 0;
     chosen = null;
     auto = null;
-    spoken = '';
+    said = [];
+    saidId = null;
     tell('The text of every signal is cleared.');
+    // Clear and the signals go from the screen: the keyboard goes on from Start or Stop.
+    void tick().then(() => {
+      const a = document.activeElement as HTMLButtonElement | null;
+      if (!a || a === document.body || a.disabled) (topRow?.querySelector('button') as HTMLElement | null)?.focus();
+    });
   }
+  let topRow = $state<HTMLElement | null>(null);
 
   /** Follows a signal you chose; the text box takes focus, since the row you pressed moves up into it. */
   function follow(id: number) {
@@ -210,15 +306,21 @@
     void tick().then(() => box?.focus());
   }
 
-  // The text box: newest at the bottom, kept in view unless you scroll up to read.
-  let box = $state<HTMLElement | null>(null);
-  let stick = $state(true);
+  /** Back to the signal that is sending; the button goes, and the text box takes focus. */
+  function followSending() {
+    chosen = null;
+    pickAuto(signals, performance.now());
+    void tick().then(() => box?.focus());
+  }
+
   let lastTop = 0;
   function onScroll() {
     if (!box) return;
     const atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 24;
-    if (atEnd) stick = true;
-    else if (box.scrollTop < lastTop) stick = false;
+    if (atEnd && !stick) {
+      stick = true;
+      pickAuto(signals, performance.now());
+    } else if (!atEnd && box.scrollTop < lastTop) stick = false;
     lastTop = box.scrollTop;
   }
   let shownId: number | null = null;
@@ -234,8 +336,19 @@
     void followed?.pending;
     if (stick && box) box.scrollTop = box.scrollHeight;
   });
+  // The box changes size (a phone turned on its side, Show newest coming or going): the newest line stays in view.
+  $effect(() => {
+    const b = box;
+    if (!b || typeof ResizeObserver === 'undefined') return;
+    const watch = new ResizeObserver(() => {
+      if (stick) b.scrollTop = b.scrollHeight;
+    });
+    watch.observe(b);
+    return () => watch.disconnect();
+  });
   function toNewest() {
     stick = true;
+    pickAuto(signals, performance.now());
     box?.focus();
   }
 
@@ -285,7 +398,7 @@
 <svelte:window onkeydown={onKey} />
 
 <section class="radio">
-  <div class="top">
+  <div class="top" bind:this={topRow}>
     <h1>Radio</h1>
     <Button kind="primary" onclick={() => (listening ? stop() : void start())} disabled={starting || (!listening && !secure)} hint={listening ? 'Esc' : 'Enter'}
       >{listening ? 'Stop' : 'Start'}</Button
@@ -313,9 +426,10 @@
           the Morse it hears.
         </p>
       {/if}
+      <!-- The detector's limits (detector.ts: at most 8 channels; peaks closer than findTuning.mergeHz share one). -->
       <p class="muted">
-        BeepBeep reads all the signals at once, each on its own. Each signal shows its pitch (how high its tone is, in Hz) and its speed in
-        wpm (words per minute).
+        BeepBeep reads up to 8 signals at the same time. Stations less than 25 Hz apart are read as one signal. For each signal it
+        shows the pitch (how high the tone is, in Hz) and the speed in wpm (words per minute).
       </p>
       {#if devices.length > 1}
         {#if listening && !changing}
@@ -325,8 +439,8 @@
         {/if}
       {:else if !listening}
         <p class="muted small">
-          With a cable from the radio, press Start first. If there is more than one device to choose from, you can then pick the
-          cable's with Change device.
+          If your radio is connected with a cable, press Start first. If BeepBeep then finds more than one sound input, press Change
+          device and choose the one the cable is plugged into.
         </p>
       {/if}
     </div>
@@ -335,14 +449,16 @@
       <div class="main">
         <div class="following">
           <span class="led" class:on={followed.keying} aria-hidden="true"></span>
-          <span class="label">Following</span>
-          <span class="facts">{@render facts([`${Math.round(followed.pitch)} Hz`, speed(followed), strength(followed), quiet(followed) ? 'quiet' : ''])}</span>
+          <span class="facts"
+            >{@render facts([`Following the signal at ${Math.round(followed.pitch)} Hz`, speed(followed), strength(followed), quiet(followed) ? 'quiet' : ''])}</span
+          >
         </div>
 
+        <!-- The box and, while you read back, Show newest under it: the button covers no text. -->
         <div class="frame">
           <!-- Scrolls on its own, newest at the bottom; it can take focus, so the keyboard scrolls it too. -->
           <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-          <div class="box" bind:this={box} onscroll={onScroll} tabindex="0" role="region" aria-label={`Text from the signal at ${Math.round(followed.pitch)} Hz`}>
+          <div class="box" class:reading={!stick} bind:this={box} onscroll={onScroll} tabindex="0" role="region" aria-label={`Text from the signal at ${Math.round(followed.pitch)} Hz`}>
             {#if !followed.text && !followed.pending}
               <p class="none">Nothing has been read from this signal yet.</p>
             {:else}
@@ -364,7 +480,7 @@
         <!-- A compact row under the text it acts on. -->
         <div class="tools">
           <Button kind="quiet" onclick={copy} disabled={!hasAny}>Copy text</Button>
-          <Button kind="quiet" onclick={save} disabled={total === 0}>Save</Button>
+          <Button kind="quiet" onclick={save} disabled={total === 0}>Save all signals</Button>
           <Button kind="quiet" onclick={clear} disabled={total === 0}>Clear</Button>
           {#if devices.length > 1 && listening && !changing}
             <Button kind="quiet" onclick={() => (changing = true)}>Change device</Button>
@@ -376,10 +492,11 @@
       <section class="side" aria-labelledby="others-heading">
         <h2 id="others-heading">Other signals</h2>
         <p class="small muted">
-          {chosen === null ? 'BeepBeep follows the signal that is sending. Choose another to follow it instead.' : 'BeepBeep follows the signal you chose.'}
-          Quiet means not heard for 30 seconds.
+          {chosen === null
+            ? 'The large text follows the signal that is sending now. Choose another signal to follow it instead.'
+            : 'The large text follows the signal you chose.'}
         </p>
-        {#if chosen !== null}<div class="back-auto"><Button kind="quiet" onclick={() => (chosen = null)}>Follow automatically</Button></div>{/if}
+        {#if chosen !== null}<div class="back-auto"><Button kind="quiet" onclick={followSending}>Follow the signal that is sending</Button></div>{/if}
         {#if others.length}
           <ul class="list" role="list">
             {#each others as s (s.id)}
@@ -410,18 +527,37 @@
         {:else}
           <p class="muted">No other signals have been heard yet.</p>
         {/if}
+        {#if unlisted}
+          <p class="small muted">
+            {unlisted === 1
+              ? '1 signal heard earlier is no longer listed. Its text is kept for Save all signals.'
+              : `${unlisted} signals heard earlier are no longer listed. Their text is kept for Save all signals.`}
+          </p>
+        {/if}
+        <p class="small muted">
+          For each signal, BeepBeep shows its pitch (how high the tone is, in Hz) and its speed in wpm (words per minute). Strength says
+          how far a signal stands above the noise: strong, fair or weak. A signal marked quiet has not been heard for 30 seconds. ○ marks
+          a sound BeepBeep could not read as a character. While you scroll back to read, the large text stays on the same signal.
+        </p>
       </section>
     </div>
   {/if}
 
-  <!-- New text of the followed signal, read out by screen readers. -->
-  <p class="visually-hidden" aria-live="polite">{spoken}</p>
+  <!-- New words of the followed signal, read out by screen readers: a line each time some are written. -->
+  <div class="visually-hidden" role="log" aria-live="polite">
+    {#each said as s (s.n)}<p>{s.text}</p>{/each}
+  </div>
 </section>
 
 <!-- The device the microphone listens on. While listening it shows after Change device. -->
 {#snippet chooser()}
   <div class="device">
-    <Select label="Device" options={[{ value: '', label: 'Default' }, ...devices]} value={settings.micDeviceId} onchange={changeDevice} />
+    <Select
+      label="Listen with"
+      options={[{ value: '', label: 'The usual microphone' }, ...devices]}
+      value={devices.some((d) => d.value === settings.micDeviceId) ? settings.micDeviceId : ''}
+      onchange={changeDevice}
+    />
     {#if listening}<Button kind="quiet" onclick={() => (changing = false)}>Cancel</Button>{/if}
   </div>
 {/snippet}
@@ -528,8 +664,11 @@
     border-color: var(--signal);
   }
 
+  /* The box, and under it while you read back, Show newest: the box gives up the button's room, so nothing moves below. */
   .frame {
-    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-1);
   }
 
   /*
@@ -537,7 +676,9 @@
    * Other signals too, whose first row stays in view; on a phone, also the tab bar and the home bar.
    */
   .box {
-    height: max(240px, calc(100dvh - 300px));
+    --box-height: max(240px, calc(100dvh - 300px));
+
+    height: var(--box-height);
     overflow-y: auto;
     padding: var(--s-2);
     border: var(--hairline) solid var(--line);
@@ -548,6 +689,10 @@
     line-height: 1.35;
     letter-spacing: 0.02em;
     overflow-wrap: anywhere;
+  }
+
+  .box.reading {
+    height: calc(var(--box-height) - var(--target) - var(--s-1));
   }
 
   .line {
@@ -588,9 +733,8 @@
   }
 
   .newest {
-    position: absolute;
-    right: var(--s-2);
-    bottom: var(--s-2);
+    align-self: flex-end;
+    flex: none;
     min-height: var(--target);
     padding: 0 var(--s-2);
     border: var(--hairline) solid var(--muted);
@@ -688,7 +832,7 @@
     }
 
     .box {
-      height: max(240px, calc(100dvh - 470px));
+      --box-height: max(240px, calc(100dvh - 470px));
     }
   }
 
@@ -699,7 +843,8 @@
    */
   @media (max-width: 760px) and (min-height: 501px) {
     .box {
-      height: max(160px, calc(100dvh - var(--safe-top) - var(--tabbar) - 445px));
+      --box-height: max(160px, calc(100dvh - var(--safe-top) - var(--tabbar) - 445px));
+
       padding: var(--s-1) var(--s-2);
       font-size: var(--size-big);
     }
@@ -708,7 +853,8 @@
   /* A phone on its side: little height, so the box takes what there is. */
   @media (orientation: landscape) and (max-height: 500px) {
     .box {
-      height: max(120px, calc(100dvh - 190px));
+      --box-height: max(120px, calc(100dvh - 190px));
+
       padding: var(--s-1) var(--s-2);
       font-size: var(--size-big);
     }

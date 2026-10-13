@@ -43,6 +43,9 @@ test('before Start, the signal bar on Radio shows no pitch from the detector for
   await page.screenshot({ path: shot('bar-before-start') });
   // The screen asks you to press Start; the bar must not show a pitch the Radio is not reading.
   await expect(bar).not.toContainText(/Hz/);
+  // Radio uses the microphone only while it listens: the one Setup left on is let go, and the bar says so.
+  expect(tracks).toBe(0);
+  await expect(bar).toContainText('Mic off');
 });
 
 test('leaving Radio while the browser still asks for the microphone lets the microphone go', async ({ page }) => {
@@ -70,12 +73,13 @@ test('the device chosen on Radio before Start is the one it listens on, also whe
   await page.getByRole('button', { name: 'Start mic' }).click();
   await expect.poll(() => liveTracks(page)).toBeGreaterThan(0);
   await page.getByRole('link', { name: 'Radio' }).first().click();
-  const select = page.getByLabel('Device');
+  const select = page.getByLabel('Listen with');
   await expect(select).toBeVisible();
   const options = await select.locator('option').allInnerTexts();
   observe(`Device options on Radio: ${JSON.stringify(options)}`);
+  expect(options[0]).toBe('The usual microphone');
   const before = await page.evaluate(() => (window as unknown as { __streams: MediaStream[] }).__streams.at(-1)!.getAudioTracks()[0].label);
-  const other = options.find((o) => o !== 'Default' && o !== before && !o.startsWith('Default'))!;
+  const other = options.slice(1).find((o) => o !== before && !o.startsWith('Default'))!;
   expect(other, 'a second device to choose').toBeTruthy();
   await select.selectOption({ label: other });
   await page.getByRole('button', { name: 'Start' }).click();
@@ -87,24 +91,32 @@ test('the device chosen on Radio before Start is the one it listens on, also whe
   expect(live).toEqual([other]);
 });
 
-test('screen readers are told each new word of the followed signal, also a word that repeats', async ({ page }) => {
+test('screen readers are told each new word of the followed signal, also a word that repeats, and the pitch only once', async ({ page }) => {
   test.setTimeout(90_000);
   await listenParis(page);
+  // Each line added to the live region is one announcement.
   await page.evaluate(() => {
     const w = window as unknown as { __live: string[] };
     w.__live = [];
-    const el = document.querySelector('section.radio > p[aria-live]')!;
-    new MutationObserver(() => w.__live.push(el.textContent ?? '')).observe(el, { childList: true, characterData: true, subtree: true });
+    const el = document.querySelector('section.radio > [aria-live]')!;
+    new MutationObserver((records) => {
+      for (const r of records) for (const n of r.addedNodes) w.__live.push(n.textContent ?? '');
+    }).observe(el, { childList: true, subtree: true });
   });
-  const count = async () => ((await box(page).innerText()).match(/PARIS/g) ?? []).length;
-  const before = await count();
+  const words = async () => (await box(page).innerText()).split(/\s+/).filter(Boolean);
+  const before = await words();
   await page.waitForTimeout(30_000);
-  const after = await count();
+  const after = await words();
   const live = await page.evaluate(() => (window as unknown as { __live: string[] }).__live);
-  observe(`PARIS shown ${before} -> ${after} times; live region changed ${live.length} times: ${JSON.stringify(live)}`);
-  expect(after - before, 'new words in 30 s').toBeGreaterThanOrEqual(6);
-  // Each batch of new words should be announced; allow two words a batch.
-  expect(live.length).toBeGreaterThanOrEqual(Math.floor((after - before) / 2));
+  const said = live.flatMap((l) => l.replace(/^Following the signal at \d+ Hz: /, '').split(' ').filter(Boolean));
+  const added = after.length - before.length;
+  observe(`${added} new words shown (${after.slice(before.length).join(' ')}); ${live.length} announcements: ${JSON.stringify(live)}`);
+  expect(added, 'new words in 30 s').toBeGreaterThanOrEqual(4);
+  // Every word written is said, repeats too; the last two or three shown may still be being read.
+  expect(said.length).toBeGreaterThanOrEqual(added - 3);
+  expect(new Set(said).size, 'a word said more than once').toBeLessThan(said.length);
+  // The pitch is said when the followed signal changes, not with every word.
+  expect(live.filter((l) => /Hz/.test(l)).length).toBeLessThanOrEqual(1);
 });
 
 test('when a microphone track ends (a cable pulled out), Radio says so and stops', async ({ page }) => {
@@ -138,7 +150,11 @@ test('audio paused by the system (as iOS does for a call): listening stops, with
   });
   await listenParis(page);
   await page.evaluate(() => (window as unknown as { __ctxs: AudioContext[] }).__ctxs[0].suspend());
-  await expect(page.getByRole('status').filter({ hasText: 'Listening stopped because the computer paused its audio, for example for a call. Press Start to listen again.' })).toBeVisible({
+  await expect(
+    page.getByRole('status').filter({
+      hasText: 'Listening stopped because the sound on this device was paused, for example by a call, another app or locking the screen. Press Start to listen again.',
+    }),
+  ).toBeVisible({
     timeout: 5000,
   });
   await expect.poll(() => liveTracks(page), { timeout: 3000 }).toBe(0);
@@ -162,28 +178,49 @@ test('keyboard focus on a listed signal is not lost when that signal is followed
   await expect(rows(page)).toHaveCount(1, { timeout: 60_000 });
   expect(Math.abs(hzOf(await following(page).innerText()) - 600), 'A followed first').toBeLessThan(20);
   expect(Math.abs(hzOf(await rows(page).first().innerText()) - 850), 'B listed').toBeLessThan(20);
-  // Reading back: the text box scrolled to its top.
-  await page.addStyleTag({ content: 'main .box { height: 120px !important; }' });
-  await expect.poll(() => box(page).evaluate((b) => b.scrollHeight > b.clientHeight + 30), { timeout: 30_000 }).toBe(true);
-  await box(page).evaluate((b) => b.scrollTo(0, 0));
-  await expect(page.getByRole('button', { name: 'Show newest' })).toBeVisible();
   // The keyboard user moves to B's row in the list.
   await rows(page).first().focus();
   await expect(rows(page).first()).toBeFocused();
   // A stops at 34 s; about 5 s later B is followed for you.
   await expect.poll(async () => Math.abs(hzOf(await following(page).innerText()) - 850), { timeout: 60_000, intervals: [250] }).toBeLessThan(20);
-  const after = await page.evaluate(() => {
-    const a = document.activeElement as HTMLElement | null;
-    const b = document.querySelector('main .box')!;
-    return {
-      active: a === document.body ? 'body' : `${a?.tagName}.${a?.className} "${(a?.innerText ?? '').slice(0, 40)}"`,
-      fromEnd: Math.round(b.scrollHeight - b.scrollTop - b.clientHeight),
-      newest: !!document.querySelector('.newest'),
-    };
-  });
-  observe(`after the switch: focus on ${after.active}; the box (scrolled to the top to read A) now shows B, ${after.fromEnd} px from its end, Show newest ${after.newest ? 'shown' : 'gone'}`);
+  const active = async () =>
+    page.evaluate(() => {
+      const a = document.activeElement as HTMLElement | null;
+      return a === document.body ? 'body' : `${a?.tagName}.${a?.className} "${(a?.innerText ?? '').slice(0, 40)}"`;
+    });
+  await expect.poll(active, { timeout: 2000 }).not.toBe('body');
+  observe(`after the switch: focus on ${await active()}`);
   await page.screenshot({ path: shot('after-auto-switch') });
-  expect(after.active, 'focus went to the page body').not.toBe('body');
+  // The row moved up into the large text, and focus went with it.
+  await expect(box(page)).toBeFocused();
+});
+
+// Reading back: the text you scrolled up to read stays while another signal starts; Show newest goes to it.
+test('scrolled up to read, the followed signal is not switched for you until you return to the newest', async ({ page }) => {
+  test.setTimeout(150_000);
+  await instrument(page);
+  await synthMic(page, AB);
+  await settings(page, { ...BASE, input: 'mic' });
+  await page.goto('./#/radio');
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(rows(page)).toHaveCount(1, { timeout: 60_000 });
+  expect(Math.abs(hzOf(await following(page).innerText()) - 600), 'A followed first').toBeLessThan(20);
+  await page.addStyleTag({ content: 'main .box { height: 120px !important; }' });
+  await expect.poll(() => box(page).evaluate((b) => b.scrollHeight > b.clientHeight + 30), { timeout: 30_000 }).toBe(true);
+  await box(page).evaluate((b) => b.scrollTo(0, 0));
+  const newest = page.getByRole('button', { name: 'Show newest' });
+  await expect(newest).toBeVisible();
+  // A stops at 34 s from the first sound, about 25 s from here; B would be followed about 5 s later.
+  await page.waitForTimeout(45_000);
+  const reading = await box(page).evaluate((b) => b.scrollTop);
+  observe(`45 s scrolled up: following "${await following(page).innerText()}", the box ${reading} px from its top`);
+  expect(Math.abs(hzOf(await following(page).innerText()) - 600), 'still A while you read').toBeLessThan(20);
+  expect(reading).toBe(0);
+  // Back to the newest: B, the signal sending now, is followed.
+  await newest.click();
+  await expect.poll(async () => Math.abs(hzOf(await following(page).innerText()) - 850), { timeout: 5000 }).toBeLessThan(20);
+  await expect(newest).toBeHidden();
+  expect(await box(page).evaluate((b) => b.scrollHeight - b.scrollTop - b.clientHeight)).toBeLessThan(24);
 });
 
 test('automatic following: how often the followed signal changes with three stations taking turns and overlapping', async ({ page }) => {
@@ -257,13 +294,27 @@ test('24 signals: the list, Clear asks first, and the page at 360 px', async ({ 
     page: document.documentElement.scrollHeight,
   }));
   await page.screenshot({ path: shot('24-signals-360-full'), fullPage: true });
+  const note = (await page.locator('.side p').allInnerTexts()).find((t) => /no longer listed/.test(t)) ?? '';
   await page.getByRole('button', { name: 'Clear' }).click();
-  observe(`Clear asked: ${JSON.stringify(dialogs)}; page height ${m.page} px`);
+  observe(`Clear asked: ${JSON.stringify(dialogs)}; on screen: "${note}"; page height ${m.page} px`);
   expect(n).toBeGreaterThanOrEqual(20);
   expect(m.scroll).toBeLessThanOrEqual(360);
   for (const h of m.rows) expect(h).toBeGreaterThanOrEqual(44);
   expect(dialogs).toHaveLength(1);
-  expect(dialogs[0]).toMatch(/^Clear the text of all \d+ signals\? [\d,]+ characters will be gone\. To keep them, press Cancel and then Save\.$/);
+  // The question counts what Clear removes: the signals on screen, and those no longer listed whose text Save still has.
+  const q = dialogs[0].match(
+    /^Clear all (\d+) signals(?: on screen)? and their text\? (?:(\d+) are on screen\. (\d+) signals? heard earlier (?:is|are) no longer listed, but (?:its|their) text is kept for Save all signals\. )?[\d,]+ characters will be gone\. To keep them, press Cancel and then Save all signals\.$/,
+  );
+  expect(q, dialogs[0]).not.toBeNull();
+  const [, all, shown, older] = q!;
+  if (shown) {
+    expect(Number(shown)).toBe(n);
+    expect(Number(all)).toBe(n + Number(older));
+    expect(note).toBe(`${older} signal${older === '1' ? '' : 's'} heard earlier ${older === '1' ? 'is' : 'are'} no longer listed. ${older === '1' ? 'Its' : 'Their'} text is kept for Save all signals.`);
+  } else {
+    expect(Number(all)).toBe(n);
+    expect(note).toBe('');
+  }
   // Cancel kept the text.
   expect(await signals()).toBe(n);
 });
@@ -302,7 +353,7 @@ test('Change device while listening: listening goes on, on the new device, and t
   test.setTimeout(90_000);
   await listenParis(page);
   await page.getByRole('button', { name: 'Change device' }).click();
-  const select = page.getByLabel('Device');
+  const select = page.getByLabel('Listen with');
   const options = await select.locator('option').allInnerTexts();
   observe(`Device options while listening: ${JSON.stringify(options)}`);
   await select.selectOption({ label: 'Fake Audio Input 1' });
@@ -360,7 +411,7 @@ test('screenshots: Show newest over the text, phone, both themes', async ({ page
 });
 
 // Focus must not fall to the page when the control that had it goes away.
-test('focus after Clear and after Follow automatically stays on the screen', async ({ page }) => {
+test('focus after Clear and after Follow the signal that is sending stays on the screen', async ({ page }) => {
   test.setTimeout(150_000);
   await instrument(page);
   await synthMic(page, [
@@ -376,7 +427,7 @@ test('focus after Clear and after Follow automatically stays on the screen', asy
   // Follow a listed signal, then go back with the keyboard.
   await rows(page).first().focus();
   await page.keyboard.press('Enter');
-  const auto = page.getByRole('button', { name: 'Follow automatically' });
+  const auto = page.getByRole('button', { name: 'Follow the signal that is sending' });
   await auto.focus();
   await page.keyboard.press('Enter');
   await expect(auto).toBeHidden();
@@ -386,9 +437,12 @@ test('focus after Clear and after Follow automatically stays on the screen', asy
   await page.keyboard.press('Enter');
   await expect(page.getByRole('status').filter({ hasText: 'The text of every signal is cleared.' })).toBeVisible();
   const afterClear = await active();
-  observe(`focus after Follow automatically: ${afterAuto}; after Clear: ${afterClear}`);
-  expect.soft(afterAuto, 'after Follow automatically').not.toBe('body');
+  observe(`focus after Follow the signal that is sending: ${afterAuto}; after Clear: ${afterClear}`);
+  expect.soft(afterAuto, 'after Follow the signal that is sending').not.toBe('body');
   expect(afterClear, 'after Clear').not.toBe('body');
+  // Where it went: the text box, which now shows the signal that is sending; after Clear, Start or Stop.
+  expect.soft(afterAuto).toMatch(/^DIV /);
+  expect(afterClear).toMatch(/^BUTTON "(Stop|Start)/);
 });
 
 // Phones on their side: the header's links, the signal bar, Guide and the gear must not overlap.
@@ -434,3 +488,175 @@ for (const v of [
     expect(overlaps).toEqual([]);
   });
 }
+
+// Fixes from the audit's list of suspected problems, each shown here.
+
+test('Save: the link to the file outlives a browser that asks first where to save it (Safari on an iPhone)', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.addInitScript(() => {
+    const w = window as unknown as { __files: string[]; __revoked: string[] };
+    w.__files = [];
+    w.__revoked = [];
+    const make = URL.createObjectURL.bind(URL);
+    const revoke = URL.revokeObjectURL.bind(URL);
+    URL.createObjectURL = (o: Blob | MediaSource) => {
+      const u = make(o);
+      if (o instanceof Blob && o.type.startsWith('text/plain')) w.__files.push(u);
+      return u;
+    };
+    URL.revokeObjectURL = (u: string) => {
+      w.__revoked.push(u);
+      revoke(u);
+    };
+  });
+  await listenParis(page);
+  await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save all signals' }).click()]);
+  const url = await page.evaluate(() => (window as unknown as { __files: string[] }).__files.at(-1)!);
+  // Safari on an iPhone first asks whether to download; the answer may come after a while.
+  await page.waitForTimeout(12_000);
+  const revoked = await page.evaluate(() => (window as unknown as { __revoked: string[] }).__revoked);
+  expect(revoked).not.toContain(url);
+  const text = await page.evaluate(async (u) => (await fetch(u)).text(), url);
+  expect(text).toMatch(/^BeepBeep Radio\n/);
+});
+
+test('a phone turned on its side shows the newest line at once, without waiting for new text', async ({ page }) => {
+  test.setTimeout(150_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await listenParis(page);
+  // More text than the box holds on its side.
+  await expect.poll(() => box(page).evaluate((b) => b.scrollHeight), { timeout: 100_000, intervals: [1000] }).toBeGreaterThan(280);
+  await page.getByRole('button', { name: 'Stop' }).click();
+  // The last words are written after Stop; then nothing more comes.
+  let last = '';
+  await expect
+    .poll(
+      async () => {
+        const now = await box(page).innerText();
+        const same = now === last;
+        last = now;
+        return same;
+      },
+      { timeout: 20_000, intervals: [1500] },
+    )
+    .toBe(true);
+  const fromEnd = () => box(page).evaluate((b) => Math.round(b.scrollHeight - b.scrollTop - b.clientHeight));
+  expect(await fromEnd()).toBeLessThan(24);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.waitForTimeout(500);
+  const m = await box(page).evaluate((b) => ({ height: b.clientHeight, content: b.scrollHeight }));
+  observe(`on its side: the box ${m.height} px high, its text ${m.content} px, ${await fromEnd()} px from the end`);
+  expect(m.content).toBeGreaterThan(m.height + 24);
+  expect(await fromEnd()).toBeLessThan(24);
+  await expect(page.getByRole('button', { name: 'Show newest' })).toHaveCount(0);
+});
+
+test('Show newest sits under the text box: it covers none of the text, and nothing under it moves', async ({ page }) => {
+  test.setTimeout(150_000);
+  await page.setViewportSize({ width: 360, height: 640 });
+  await listenParis(page);
+  await expect.poll(() => box(page).evaluate((b) => b.scrollHeight > b.clientHeight + 60), { timeout: 100_000, intervals: [1000] }).toBe(true);
+  const toolsBefore = await page.locator('main .tools').evaluate((t) => t.getBoundingClientRect().top);
+  await box(page).evaluate((b) => b.scrollTo(0, 0));
+  const newest = page.getByRole('button', { name: 'Show newest' });
+  await expect(newest).toBeVisible();
+  const b = (await box(page).boundingBox())!;
+  const n = (await newest.boundingBox())!;
+  const toolsAfter = await page.locator('main .tools').evaluate((t) => t.getBoundingClientRect().top);
+  observe(`box ${Math.round(b.y)} to ${Math.round(b.y + b.height)} px, Show newest ${Math.round(n.y)} to ${Math.round(n.y + n.height)} px; tools at ${toolsBefore} then ${toolsAfter} px`);
+  expect(n.y, 'Show newest under the box').toBeGreaterThanOrEqual(b.y + b.height);
+  expect(n.height).toBeGreaterThanOrEqual(44);
+  expect(Math.abs(toolsAfter - toolsBefore), 'the buttons under it stay put').toBeLessThanOrEqual(1);
+  for (const theme of ['dark', 'light']) {
+    await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme);
+    await page.screenshot({ path: shot(`show-newest-under-${theme}`) });
+  }
+});
+
+test("Radio's own audio part fails to load: it says so in a sentence, and the microphone is not asked for", async ({ page }) => {
+  await instrument(page);
+  await page.addInitScript(() => {
+    const add = AudioWorklet.prototype.addModule;
+    AudioWorklet.prototype.addModule = function (this: AudioWorklet, url: string | URL, o?: WorkletOptions) {
+      if (/radio/.test(String(url))) return Promise.reject(new DOMException('The module failed to load.', 'AbortError'));
+      return add.call(this, url, o);
+    };
+  });
+  await settings(page, { ...BASE, input: 'mic' });
+  await page.goto('./#/radio');
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.getByRole('status').filter({ hasText: "Radio couldn't start listening. Reload the page and press Start again." })).toBeVisible();
+  expect(await liveTracks(page)).toBe(0);
+  await expect(page.getByRole('button', { name: 'Start' })).toBeEnabled();
+});
+
+test('one microphone that Chrome lists twice ("Default - …" and its own name) gives no choice of device', async ({ page }) => {
+  await instrument(page);
+  await page.addInitScript(() => {
+    const mk = (deviceId: string, label: string) => ({ deviceId, groupId: 'g1', kind: 'audioinput', label, toJSON: () => ({}) }) as MediaDeviceInfo;
+    navigator.mediaDevices.enumerateDevices = async () => [
+      mk('default', 'Default - Built-in Microphone'),
+      mk('communications', 'Communications - Built-in Microphone'),
+      mk('b1f2', 'Built-in Microphone'),
+    ];
+  });
+  await settings(page, { ...BASE, input: 'mic' });
+  await page.goto('./#/radio');
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible({ timeout: 15_000 });
+  await page.waitForTimeout(1000);
+  await expect(page.getByRole('button', { name: 'Change device' })).toHaveCount(0);
+  await expect(page.getByLabel('Listen with')).toHaveCount(0);
+});
+
+test('while listening, the screen says what the numbers beside a signal mean', async ({ page }) => {
+  test.setTimeout(90_000);
+  await listenParis(page);
+  const line = (await following(page).innerText()).replace(/\s*·\s*,?\s*/g, ' · ');
+  observe(`following line: "${line}"`);
+  expect(line).toMatch(/^Following the signal at \d+ Hz · (\d+ wpm|speed not known yet)( · strength: (strong|fair|weak))?( · quiet)?$/);
+  for (const s of [
+    'For each signal, BeepBeep shows its pitch (how high the tone is, in Hz) and its speed in wpm (words per minute).',
+    'Strength says how far a signal stands above the noise: strong, fair or weak.',
+    'A signal marked quiet has not been heard for 30 seconds.',
+    '○ marks a sound BeepBeep could not read as a character.',
+  ])
+    await expect(page.locator('main .side').getByText(s, { exact: false })).toBeVisible();
+});
+
+test('after Clear while stopped, an app update is no longer held off: the next main screen loads it', async ({ page }) => {
+  test.setTimeout(120_000);
+  const dialogs: string[] = [];
+  page.on('dialog', (d) => {
+    dialogs.push(d.message());
+    void d.accept();
+  });
+  await instrument(page);
+  await settings(page, { ...BASE, input: 'mic' });
+  // The service worker saves the app; the page opened again runs under it, as an installed app does.
+  await page.goto('./#/radio');
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 60_000 });
+  await page.reload();
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(box(page)).toContainText('PARIS', { timeout: 30_000 });
+  await page.getByRole('button', { name: 'Stop' }).click();
+  // A new version takes over.
+  await page.evaluate(() => navigator.serviceWorker.dispatchEvent(new Event('controllerchange')));
+  const mark = () => page.evaluate(() => ((window as unknown as { __same: boolean }).__same = true));
+  const same = () => page.evaluate(() => (window as unknown as { __same?: boolean }).__same === true).catch(() => false);
+  await mark();
+  // The text lives only in this page: another main screen keeps the page.
+  await page.getByRole('link', { name: 'Progress' }).first().click();
+  await expect(page).toHaveURL(/#\/progress$/);
+  await page.waitForTimeout(1000);
+  expect(await same(), 'the text held the update off').toBe(true);
+  // Back on Radio, Clear: nothing is left to keep, so the next main screen loads the new version.
+  await page.getByRole('link', { name: 'Radio' }).first().click();
+  await page.getByRole('button', { name: 'Clear' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'The text of every signal is cleared.' })).toBeVisible();
+  const loaded = page.waitForEvent('load', { timeout: 15_000 });
+  await page.getByRole('link', { name: 'Progress' }).first().click();
+  await loaded;
+  expect(await same()).toBe(false);
+  observe(`Clear asked: ${JSON.stringify(dialogs)}`);
+});

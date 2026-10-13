@@ -89,9 +89,10 @@ Use these terms and only these. If you need a new term, add it here first.
 | TTR | Time to recognise. Spell it out on first use on a screen. | |
 | Sound surfing | BeepBeep's continuous-stream drill. | IFR (on screen) |
 | Radio | BeepBeep's screen that writes down the Morse a ham radio receives. | Decoder (as its name) |
-| signal | On Radio: the Morse heard at one pitch, decoded on its own. Two stations at the same pitch are one signal. | station (on Radio), channel, trace |
-| follow | On Radio: show one signal's text in large type. BeepBeep follows the signal that is sending unless you choose one. | track, select, lock |
+| signal | On Radio: the Morse heard at one pitch, decoded on its own. Two stations less than 25 Hz apart are one signal. | station (on Radio), channel, trace |
+| follow | On Radio: show one signal's text in large type. BeepBeep follows the signal that is sending unless you choose one, and doesn't switch while you scroll back to read. | track, select, lock |
 | quiet | On Radio: a signal not heard for 30 seconds. | idle, inactive, lost |
+| strong, fair, weak | On Radio: how far a signal stands above the noise. Written "strength: fair". | SNR, loud, quiet (for this meaning) |
 
 ### Don't assume the USA
 
