@@ -14,7 +14,9 @@ export type RadioCommand =
   | { type: 'dit'; ch: number; dit: number }
   | { type: 'spectrum' }
   /** The debug counter: how long the worklet has spent in each call. */
-  | { type: 'stats' };
+  | { type: 'stats' }
+  /** Listening stopped: the worklet lets go of the detector and ends, so the browser can free it. */
+  | { type: 'stop' };
 
 /** The detector's events since the last batch. */
 export interface RadioBatch {

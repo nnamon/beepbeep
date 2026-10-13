@@ -7,8 +7,9 @@
 //    that holds its pitch from frame to frame and keeps standing out and
 //    starting again there, as a keyed tone does (a voice's harmonics glide).
 //    A pitch that scores enough, away from every channel, gets a channel,
-//    which first hears the buffered audio again so the first characters are
-//    not lost. Stations closer than `findTuning.mergeHz` share one.
+//    which first hears the buffered audio again from a little before the
+//    search saw it start, so the first characters are not lost. Stations
+//    closer than `findTuning.mergeHz` share one.
 // 3. A channel is an I/Q lock-in at its pitch, decimated to about 1 kHz, then
 //    a filter matched to its speed: two running means, of 0.6 and 0.3 dits,
 //    started wide and narrowed as the speed becomes known.
@@ -19,8 +20,10 @@
 // 5. Each mark is checked as a whole when it ends: it must stand clear of
 //    the noise, hold its pitch (a voice glides), sit at a pitch the channel
 //    knows, at about the level of its marks there, and not be a stronger
-//    station nearby heard through the filter's skirt (key clicks). Where
-//    another sound held the level up between two marks, it is cut in two.
+//    station nearby heard through the filter's skirt (key clicks), or one
+//    at a half or a third of its pitch heard at its harmonic (a distorted
+//    input). Where another sound held the level up between two marks, it is
+//    cut in two.
 // 6. A new channel stays silent until its marks show a keyed tone at one
 //    pitch; then its marks so far are passed on. A channel silent for long
 //    enough is dropped.
@@ -48,7 +51,11 @@ export interface RadioOptions {
   /** The pitches searched, Hz (default 200 to 3000: a receiver's passband). */
   minHz?: number;
   maxHz?: number;
-  /** The most channels at once, new and passed on (default 8). */
+  /**
+   * The most channels passed on at once (default 8). New channels, up to
+   * `lifeTuning.maxTentative`, come on top. When a new one is ready and every
+   * place is taken, the one silent longest goes, if silent long enough.
+   */
   maxChannels?: number;
   /** Tests: each mark as it ends, with what decided it. */
   onMark?: (m: MarkCheck) => void;
@@ -181,22 +188,43 @@ export const splitTuning = { window: 0.008, hz: 6, run: 0.015, dip: 9, clear: 15
 export const leakTuning = { hz: 300, db: 6, keep: 8 };
 
 /**
+ * Harmonics: a distorted input (a clipped line input, a phone against a small
+ * speaker) carries each station at 2, 3 or more times its pitch too, keyed
+ * mark for mark with it. A mark in a channel within `hz` Hz of 2 to `most`
+ * times another channel's pitch echoes it when its start and end are each
+ * within `edge` dits (at least `least` seconds) of a mark there at least as
+ * loud. Where at least `share` of the channel's last `last` marks with such a
+ * channel below them echoed it, an echoing mark is that station's harmonic
+ * and is dropped. A station that sits at twice another's pitch keys on its
+ * own: now and then a mark of its starts and ends with one of the other's,
+ * and is kept.
+ */
+export const harmonicTuning = { most: 5, hz: 25, edge: 0.3, least: 0.015, last: 8, share: 0.5 };
+
+/**
  * Lifetime. A new channel is passed on once `agree` of its last `confirm`
  * measured marks, all within `span` seconds, have settled pitches within
  * `spread` Hz of their median, and `agree` have levels within `levelSpread`
  * dB of theirs, and glides (second half's pitch from the first's) within
  * `glideSpread` Hz of theirs, with a mark level `strong` dB over the noise's
- * median, or dropped unheard after `tentative` seconds. A channel without a
- * mark for `gone` seconds is dropped, and its pitch is not searched again
- * until its buffered audio has passed. `history` seconds of audio are kept
- * to hear again, `replay`
- * decimated samples of it in each call to `process` (all new channels
- * together): in an AudioWorklet each call must be quick, and a new channel
- * catches up over a few hundred milliseconds instead. At most
- * `maxTentative` new channels at a time; a pitch whose new channel was
- * dropped unheard waits `cooldown` seconds.
+ * median, or dropped unheard after `tentative` seconds. Until then, marks
+ * before a silence of more than `stale` seconds are not passed on with it
+ * (talking, a crash). A channel without a mark for `gone` seconds is dropped,
+ * and its pitch is not searched again until its buffered audio has passed;
+ * one silent for `evict` seconds is dropped sooner when every place is taken
+ * and a new station is ready. `history` seconds of audio are kept to hear
+ * again: a new channel hears it from `lead` seconds before the search first
+ * saw the pitch start (the first of its onsets with no gap of more than
+ * `chain` seconds), not all of it, since talking or static before the station
+ * would come out as marks. `replay` decimated samples of it in each call to
+ * `process` (all new channels together): in an AudioWorklet each call must be
+ * quick, and a new channel catches up over a few hundred milliseconds
+ * instead. At most `maxTentative` new channels at a time; a pitch whose new
+ * channel was dropped unheard waits `cooldown` seconds, and if it heard fewer
+ * than `quietMarks` marks (a steady tone: a carrier, a birdie), each time
+ * again `cooldownGrows` times as long, up to `cooldownMost` seconds.
  */
-export const lifeTuning = { confirm: 6, agree: 5, spread: 3, levelSpread: 6, glideSpread: 2, span: 6, strong: 12, tentative: 8, gone: 45, history: 6, replay: 1024, maxTentative: 6, cooldown: 4 };
+export const lifeTuning = { confirm: 6, agree: 5, spread: 3, levelSpread: 6, glideSpread: 2, span: 6, strong: 12, tentative: 8, gone: 45, history: 6, replay: 1024, maxTentative: 6, cooldown: 4, cooldownGrows: 4, cooldownMost: 64, quietMarks: 3, evict: 10, chain: 2.5, lead: 1.5, stale: 4 };
 
 /** An amplitude in dB. */
 const dbOf = (amp: number) => (20 / Math.LN10) * Math.log(amp + 1e-9);
@@ -230,6 +258,51 @@ function partlySilent(x: Float32Array, parts: number): boolean {
     if (s / n < silenceTuning.power) return true;
   }
   return false;
+}
+
+/** The `k`th smallest of `a` (0: the least), as sorting would put it; `a` is reordered. */
+export function select(a: Float64Array, k: number): number {
+  let lo = 0;
+  let hi = a.length - 1;
+  while (hi > lo) {
+    // Hoare's partition around the middle value of three.
+    const mid = (lo + hi) >> 1;
+    const x = a[lo];
+    const y = a[mid];
+    const z = a[hi];
+    const pivot = x < y ? (y < z ? y : x < z ? z : x) : x < z ? x : y < z ? z : y;
+    let i = lo;
+    let j = hi;
+    while (i <= j) {
+      while (a[i] < pivot) i++;
+      while (a[j] > pivot) j--;
+      if (i <= j) {
+        const t = a[i];
+        a[i] = a[j];
+        a[j] = t;
+        i++;
+        j--;
+      }
+    }
+    if (k <= j) hi = j;
+    else if (k >= i) lo = i;
+    else return a[k];
+  }
+  return a[k];
+}
+
+/** Sorts a few numbers in place, least first (NaN last). */
+function sortSmall(a: Float64Array) {
+  for (let i = 1; i < a.length; i++) {
+    const v = a[i];
+    let j = i - 1;
+    // NaN sorts last, as Float64Array.prototype.sort puts it.
+    while (j >= 0 && (a[j] > v || (Number.isNaN(a[j]) && !Number.isNaN(v)))) {
+      a[j + 1] = a[j];
+      j--;
+    }
+    a[j + 1] = v;
+  }
 }
 
 /** Running mean of a complex signal over its last `len` samples (1 to `cap`). */
@@ -336,6 +409,12 @@ interface Shared {
   onMark: ((m: MarkCheck) => void) | null;
   /** Is a mark of this level at this time a stronger channel nearby heard through the filter's skirt? */
   leak: (c: Channel, start: number, end: number, level: number) => boolean;
+  /**
+   * Does a mark from `start` to `end` of this level start and end with a mark
+   * at least as loud in a channel at a half, a third (and so on) of this one's
+   * pitch? Null: there is no such channel.
+   */
+  harmonic: (c: Channel, start: number, end: number, level: number) => boolean | null;
   /** Where the input's level last stepped up (`stepTuning`), decimated samples. */
   stepAt: number;
 }
@@ -354,6 +433,8 @@ class Channel {
   lastSignal = { t: -Infinity, hz: 0, snr: 0 };
   /** A mark was accepted since the last signal event. */
   fresh = false;
+  /** Marks ended, kept or not. */
+  heard = 0;
 
   // Lock-in
   private cos = 1;
@@ -427,7 +508,8 @@ class Channel {
     this.born = t;
     this.lastMarkEnd = -1;
     this.next = from;
-    this.seeding = from < t0 ? { from, to: t0, levels: [], at: [] } : null;
+    const steps = Math.ceil((t0 - from) / sh.R) + 2;
+    this.seeding = from < t0 ? { from, to: t0, levels: new Float64Array(steps), at: new Float64Array(steps), n: 0 } : null;
     this.mixRe = new Float64Array(sh.taps.length);
     this.mixIm = new Float64Array(sh.taps.length);
     this.dit = filterTuning.startDit;
@@ -526,7 +608,7 @@ class Channel {
    * floor and mark level (`seeding`), then to decide on its marks.
    */
   next: number;
-  private seeding: { from: number; to: number; levels: number[]; at: number[] } | null;
+  private seeding: { from: number; to: number; levels: Float64Array; at: Float64Array; n: number } | null;
 
   /** The buffered sample `m`, while catching up. */
   feed(x: number, m: number, out: RadioEvent[]) {
@@ -538,9 +620,9 @@ class Channel {
     }
     if (this.lockIn(x, m)) {
       const level = dbOf(2 * Math.hypot(this.second.outRe, this.second.outIm));
-      if (level >= silenceTuning.db) {
-        sd.levels.push(level);
-        sd.at.push(m);
+      if (level >= silenceTuning.db && sd.n < sd.levels.length) {
+        sd.levels[sd.n] = level;
+        sd.at[sd.n++] = m;
       }
     }
     if (this.next < sd.to) return;
@@ -549,10 +631,14 @@ class Channel {
     this.seeding = null;
     this.resetLockIn();
     this.next = Math.max(sd.from, this.sh.stepAt);
-    const levels = sd.levels.filter((_, i) => sd.at[i] >= this.sh.stepAt).sort((a, b) => a - b);
+    let first = 0;
+    while (first < sd.n && sd.at[first] < this.sh.stepAt) first++;
+    // Picked out, not sorted: it all happens in one call to `process`.
+    const levels = sd.levels.subarray(first, sd.n);
     if (levels.length < 50) return;
-    this.floor = levels[Math.floor(0.2 * (levels.length - 1))];
-    this.markLevel = Math.max(this.floor + floorTuning.median + levelTuning.least, levels[Math.floor(0.97 * (levels.length - 1))]);
+    const hi = select(levels, Math.floor(0.97 * (levels.length - 1)));
+    this.floor = select(levels, Math.floor(0.2 * (levels.length - 1)));
+    this.markLevel = Math.max(this.floor + floorTuning.median + levelTuning.least, hi);
     this.ready = true;
   }
 
@@ -755,6 +841,7 @@ class Channel {
     }
     end = Math.max(end, this.markStart + 1e-4);
     this.floorFrom = t + ramp;
+    this.heard++;
     // Another sound can hold the level up between two marks: where the pitch
     // leaves the station's inside a mark, it is two marks.
     const parts = this.downSent ? this.split(this.markStart, end) : [[this.markStart, end]];
@@ -763,9 +850,12 @@ class Channel {
       const bb = this.sh.broadband(a, b);
       const excess = i ? mark.peak - this.floor - floorTuning.median - bb : this.markExcess;
       const whole = parts.length === 1 || (b - a >= splitTuning.least * this.dit && (i === 0 || mark.steps >= pitchTuning.steps));
-      const ok = whole && excess >= valid && this.verify(mark) && !this.sh.leak(this, a - ramp, b + ramp, mark.peak);
+      const ok = whole && excess >= valid && !this.echo(a, b, mark.level) && this.verify(mark) && !this.sh.leak(this, a - ramp, b + ramp, mark.peak);
       this.sh.onMark?.({ ch: this.id, hz: this.hz, start: a, end: b, level: mark.level, floor: this.floor, markLevel: this.markLevel, broadband: bb, offset: mark.offset, settled: mark.settled, coherence: mark.coherence, steps: mark.steps, accepted: ok });
       if (ok) {
+        // A new channel's marks before a long silence were another sound's (talking, a crash) or a station's
+        // that never showed itself as one: what it holds back starts again here.
+        if (!this.live && this.lastMarkEnd >= 0 && a - this.lastMarkEnd > lifeTuning.stale) this.held = this.held.filter((e) => e.t >= a);
         this.fresh = true;
         this.accept(mark);
         this.recent.push({ start: a, end: b, level: mark.level });
@@ -1019,6 +1109,44 @@ class Channel {
     return false;
   }
 
+  /** Whether each of the last marks with a channel at a fraction of this one's pitch echoed a mark there. */
+  private echoes: boolean[] = [];
+
+  /** Is this mark another station's harmonic: it echoes a mark of a channel below, as most marks here lately have? */
+  private echo(start: number, end: number, level: number): boolean {
+    const H = harmonicTuning;
+    const e = this.sh.harmonic(this, start, end, level);
+    if (e === null) return false;
+    this.echoes.push(e);
+    if (this.echoes.length > H.last) this.echoes.shift();
+    return e && this.echoes.filter((x) => x).length >= H.share * this.echoes.length;
+  }
+
+  /**
+   * A mark of this channel at least `level` dB starts within `within` seconds
+   * of `start` and ends within it of `end`. One still open counts if it started
+   * so (its end is not known yet).
+   */
+  keyedWith(start: number, end: number, level: number, within: number): boolean {
+    if (this.keyDown && this.downSent && this.markMax >= level && Math.abs(this.markStart - start) <= within) return true;
+    for (let i = this.recent.length - 1; i >= 0; i--) {
+      const m = this.recent[i];
+      if (m.end < start - within) break;
+      if (m.level >= level && Math.abs(m.start - start) <= within && Math.abs(m.end - end) <= within) return true;
+    }
+    return false;
+  }
+
+  /** The dit the filter is sized for, seconds. */
+  get ditSec(): number {
+    return this.dit;
+  }
+
+  /** The key is down now. */
+  get down(): boolean {
+    return this.keyDown;
+  }
+
   /** The channel is dropped: an open mark ends now. */
   close(t: number, out: RadioEvent[]) {
     if (this.keyDown && this.live && this.downSent) out.push({ type: 'key', ch: this.id, down: false, t: Math.max(t, this.markStart + 1e-4) });
@@ -1072,11 +1200,18 @@ export class RadioDetector {
   private readonly onsets: Float64Array;
   private readonly was: Uint8Array;
   private readonly here: Uint8Array;
+  /** Each bin's last onset, and the first of the onsets since then with no gap over `lifeTuning.chain` seconds (seconds). */
+  private readonly onsetAt: Float64Array;
+  private readonly chainFrom: Float64Array;
   private readonly binHz: number;
   private readonly lo: number;
   private readonly hi: number;
   /** Each search bin's floor, dB (NaN until the first frame). */
   private readonly floorDb: Float64Array;
+  /** Scratch for the search: the floors over the band, and the bins around a peak. */
+  private readonly floorsTmp: Float64Array;
+  private readonly ring: Float64Array;
+  private readonly ringF: Float64Array;
   /** The pitch of each bin's peak in the last frame and this one, Hz (NaN: no peak there). */
   private peakHz: Float64Array;
   private nextPeakHz: Float64Array;
@@ -1103,7 +1238,12 @@ export class RadioDetector {
   private cands: { hz: number; runs: number }[] = [];
   /** When the broadband rise went over `stepTuning.db`, while it stays over (seconds). */
   private stepFrom: number | null = null;
-  private cooldown: { hz: number; until: number }[] = [];
+  /**
+   * Pitches not searched until `until`. `quiet`: how many times in a row a new
+   * channel here was dropped having heard almost nothing (a steady tone),
+   * remembered until `forget`.
+   */
+  private cooldown: { hz: number; until: number; quiet: number; forget: number }[] = [];
 
   private channels: Channel[] = [];
   private nextId = 0;
@@ -1128,6 +1268,19 @@ export class RadioDetector {
       tapDelay: (taps.length - 1) / 2,
       broadband: (from, to) => this.broadband(from, to),
       leak: (c, from, to, level) => this.channels.some((o) => o !== c && o.live && Math.abs(o.hz - c.hz) <= leakTuning.hz && o.louder(from, to, level - c.skirt(Math.abs(o.hz - c.hz)))),
+      harmonic: (c, start, end, level) => {
+        const H = harmonicTuning;
+        let below = false;
+        for (const o of this.channels) {
+          // Any channel below, new ones too: a station and its harmonic are often found together, and hear the buffered audio together.
+          if (o === c || o.hz >= c.hz) continue;
+          const n = Math.round(c.hz / o.hz);
+          if (n < 2 || n > H.most || Math.abs(c.hz - n * o.hz) > H.hz) continue;
+          below = true;
+          if (o.keyedWith(start, end, level, Math.max(H.least, H.edge * Math.min(c.ditSec, o.ditSec)))) return true;
+        }
+        return below ? false : null;
+      },
       onMark: opts.onMark ?? null,
       stepAt: -Infinity,
     };
@@ -1148,10 +1301,15 @@ export class RadioDetector {
     this.onsets = new Float64Array(bins);
     this.was = new Uint8Array(bins);
     this.here = new Uint8Array(bins);
+    this.onsetAt = new Float64Array(bins).fill(-Infinity);
+    this.chainFrom = new Float64Array(bins).fill(-Infinity);
     this.binHz = this.fsd / this.size;
     this.lo = Math.max(findTuning.far + 1, Math.floor(this.minHz / this.binHz));
     this.hi = Math.min(bins - findTuning.far - 2, Math.ceil(this.maxHz / this.binHz));
     this.floorDb = new Float64Array(bins).fill(NaN);
+    this.floorsTmp = new Float64Array(this.hi - this.lo + 1);
+    this.ring = new Float64Array(2 * (findTuning.far - findTuning.near + 1));
+    this.ringF = new Float64Array(this.ring.length);
     this.peakHz = new Float64Array(bins).fill(NaN);
     this.nextPeakHz = new Float64Array(bins).fill(NaN);
 
@@ -1163,7 +1321,8 @@ export class RadioDetector {
     this.bRe = new Float64Array(this.bSize);
     this.bIm = new Float64Array(this.bSize);
     this.bFloor = new Float64Array(this.bSize / 2).fill(NaN);
-    const keep = Math.ceil(0.5 / (this.bHop / this.fsd));
+    // As long as the buffered audio a new channel hears again, and a little more: the crashes in it are told from marks as they were live.
+    const keep = Math.ceil((lifeTuning.history + 1) / (this.bHop / this.fsd));
     this.bT = new Float64Array(keep).fill(-Infinity);
     this.bPow = new Float64Array(keep).fill(1);
   }
@@ -1182,17 +1341,24 @@ export class RadioDetector {
 
   /** How far the spectrum away from the channels rose over its floor between two times, its power averaged, dB (0 or more). */
   private broadband(from: number, to: number): number {
+    const n = this.bT.length;
+    const total = this.bCount;
+    const oldest = (this.bPos - total + n) % n;
+    // The first frame at or after `from`: the times rise, so a binary search (a new channel asks about audio seconds old).
+    let a = 0;
+    let b = total;
+    while (a < b) {
+      const mid = (a + b) >> 1;
+      if (this.bT[(oldest + mid) % n] < from) a = mid + 1;
+      else b = mid;
+    }
     let sum = 0;
     let count = 0;
-    const n = this.bT.length;
-    for (let j = 1; j <= this.bCount; j++) {
-      const i = (this.bPos - j + n) % n;
-      const t = this.bT[i];
-      if (t < from) break;
-      if (t <= to) {
-        sum += this.bPow[i];
-        count++;
-      }
+    for (let j = a; j < total; j++) {
+      const i = (oldest + j) % n;
+      if (this.bT[i] > to) break;
+      sum += this.bPow[i];
+      count++;
     }
     return count ? Math.max(0, 10 * Math.log10(sum / count) - floorTuning.deadband) : 0;
   }
@@ -1357,7 +1523,7 @@ export class RadioDetector {
         this.was[k] = 0;
       }
       this.peakHz.fill(NaN);
-      this.cooldown = this.cooldown.filter((c) => c.until > now);
+      this.cooldown = this.cooldown.filter((c) => c.forget > now);
       this.lifecycle(now, out);
       return;
     }
@@ -1376,26 +1542,27 @@ export class RadioDetector {
       this.db[k] = d;
       this.held[k] = Math.max(d, this.held[k] - fall);
     }
-    const floors: number[] = [];
-    for (let k = lo; k <= hi; k++) floors.push(this.floorDb[k]);
-    floors.sort((a, b) => a - b);
-    const skirt = floors[floors.length >> 1] - F.skirt;
+    // Typed arrays, picked or sorted in place: each call to `process` must be quick.
+    const floors = this.floorsTmp;
+    floors.set(this.floorDb.subarray(lo, hi + 1));
+    const skirt = (floors.some(Number.isNaN) ? NaN : select(floors, floors.length >> 1)) - F.skirt;
     // Narrow peaks: each local peak against the median of the bins a little way off.
-    const ring: number[] = [];
-    const ringF: number[] = [];
+    const ring = this.ring;
+    const ringF = this.ringF;
     this.here.fill(0);
     for (let k = lo; k <= hi; k++) {
       this.score[k] *= keep;
       const d = this.db[k];
       if (!(d >= this.db[k - 1] && d >= this.db[k + 1]) || this.floorDb[k] < skirt) continue;
-      ring.length = 0;
-      ringF.length = 0;
+      let r = 0;
       for (let j = F.near; j <= F.far; j++) {
-        ring.push(this.db[k - j], this.db[k + j]);
-        ringF.push(this.floorDb[k - j], this.floorDb[k + j]);
+        ring[r] = this.db[k - j];
+        ringF[r++] = this.floorDb[k - j];
+        ring[r] = this.db[k + j];
+        ringF[r++] = this.floorDb[k + j];
       }
-      ring.sort((a, b) => a - b);
-      ringF.sort((a, b) => a - b);
+      sortSmall(ring);
+      sortSmall(ringF);
       const mid = ring.length >> 1;
       const stand = Math.min(d - 0.5 * (ring[mid - 1] + ring[mid]), d - 0.5 * (ringF[mid - 1] + ringF[mid]) - floorTuning.median);
       if (stand <= F.base) continue;
@@ -1411,13 +1578,18 @@ export class RadioDetector {
       this.here[k - 1] = this.here[k] = this.here[k + 1] = 1;
     }
     for (let k = lo; k <= hi; k++) {
-      this.onsets[k] = this.onsets[k] * keep + (this.here[k] && !this.was[k] ? 1 : 0);
+      const onset = this.here[k] && !this.was[k];
+      this.onsets[k] = this.onsets[k] * keep + (onset ? 1 : 0);
       this.was[k] = this.here[k];
+      if (onset) {
+        if (now - this.onsetAt[k] > lifeTuning.chain) this.chainFrom[k] = now;
+        this.onsetAt[k] = now;
+      }
     }
     [this.peakHz, this.nextPeakHz] = [this.nextPeakHz, this.peakHz];
     this.nextPeakHz.fill(NaN);
     for (let k = lo - F.far; k <= hi + F.far; k++) RadioDetector.follow(this.floorDb, k, this.db[k], hopSec, warm);
-    this.cooldown = this.cooldown.filter((c) => c.until > now);
+    this.cooldown = this.cooldown.filter((c) => c.forget > now);
 
     // Pitches that score enough, away from every channel.
     const found: number[] = [];
@@ -1431,7 +1603,7 @@ export class RadioDetector {
       const sc = this.score;
       const hz = (k + (sc[k + 1] - sc[k - 1]) / (sc[k - 1] + sc[k] + sc[k + 1])) * this.binHz;
       if (this.channels.some((c) => Math.abs(c.hz - hz) < F.mergeHz)) continue;
-      if (this.cooldown.some((c) => Math.abs(c.hz - hz) < F.mergeHz)) continue;
+      if (this.cooldown.some((c) => c.until > now && Math.abs(c.hz - hz) < F.mergeHz)) continue;
       found.push(hz);
     }
     const runs = Math.ceil(F.runSec / hopSec);
@@ -1445,7 +1617,7 @@ export class RadioDetector {
     for (const c of this.cands) {
       if (c.runs < runs) continue;
       const tentative = this.channels.filter((x) => !x.live).length;
-      if (this.channels.length >= this.maxChannels || tentative >= lifeTuning.maxTentative) break;
+      if (tentative >= lifeTuning.maxTentative) break;
       if (this.channels.some((x) => Math.abs(x.hz - c.hz) < F.mergeHz)) continue;
       this.open(c.hz, now);
       c.runs = 0;
@@ -1455,7 +1627,13 @@ export class RadioDetector {
 
   /** A new channel at `hz`: it hears the buffered audio first, a little in each call (`catchUp`). */
   private open(hz: number, now: number) {
-    const ch = new Channel(this.nextId++, hz, now, this.m - this.histCount, this.m, this.sh);
+    // From a little before the search first saw this pitch start and stop, not the whole buffer: the sounds
+    // before (talking, static) would come out as marks ahead of the station's.
+    const k0 = Math.round(hz / this.binHz);
+    let first = now;
+    for (let k = k0 - 1; k <= k0 + 1; k++) if (now - this.onsetAt[k] <= lifeTuning.chain) first = Math.min(first, this.chainFrom[k]);
+    const from = Math.max(this.m - this.histCount, Math.floor((first - findTuning.window - lifeTuning.lead) * this.fsd));
+    const ch = new Channel(this.nextId++, hz, now, from, this.m, this.sh);
     this.onChannel?.({ ch: ch.id, hz, t: now, what: 'open' });
     this.channels.push(ch);
   }
@@ -1476,13 +1654,60 @@ export class RadioDetector {
     }
   }
 
+  /** No search at `hz` until `until`; a channel that heard almost nothing makes the pitch wait longer each time. */
+  private coolDown(hz: number, now: number, wait: number, quiet = false) {
+    const L = lifeTuning;
+    const near = this.cooldown.find((c) => Math.abs(c.hz - hz) < findTuning.mergeHz);
+    const times = quiet ? (near?.quiet ?? 0) + 1 : 0;
+    if (quiet) wait = Math.min(L.cooldownMost, wait * Math.pow(L.cooldownGrows, times - 1));
+    const entry = { hz, until: now + wait, quiet: times, forget: now + wait + L.cooldownMost };
+    if (near) Object.assign(near, entry);
+    else this.cooldown.push(entry);
+  }
+
+  /** The channel passed on that has been silent longest, if longer than `lifeTuning.evict` seconds, is dropped to make room. */
+  private evict(now: number, out: RadioEvent[]): boolean {
+    let quietest: Channel | null = null;
+    let silent = lifeTuning.evict;
+    for (const c of this.channels) {
+      if (!c.live || c.down) continue;
+      const s = now - Math.max(c.born, c.lastMarkEnd);
+      if (s > silent) {
+        silent = s;
+        quietest = c;
+      }
+    }
+    if (!quietest) return false;
+    this.drop(quietest, now, out);
+    this.channels = this.channels.filter((c) => c !== quietest);
+    return true;
+  }
+
+  /** A channel passed on is dropped: 'gone'. Its pitch is not searched again until its buffered audio has passed. */
+  private drop(c: Channel, now: number, out: RadioEvent[]) {
+    c.close(now, out);
+    out.push({ type: 'gone', ch: c.id, t: now });
+    this.onChannel?.({ ch: c.id, hz: c.hz, t: now, what: 'gone' });
+    this.coolDown(c.hz, now, lifeTuning.history);
+  }
+
   /** New channels passed on or dropped, silent ones dropped, signal updates. */
   private lifecycle(now: number, out: RadioEvent[]) {
+    // Every place taken and new stations ready: the longest silent make way (their text stays with the screen's signals).
+    let live = 0;
+    let ready = 0;
+    for (const c of this.channels) {
+      if (c.live) live++;
+      else if (c.confirmed && c.next === this.m && !c.behind) ready++;
+    }
+    for (let i = live + ready - this.maxChannels; i > 0 && this.evict(now, out); i--) live--;
     const keep: Channel[] = [];
     for (const c of this.channels) {
       if (!c.live) {
         // Passed on only once it has caught up with the live input, so its events stay in order.
-        if (c.confirmed && c.next === this.m && !c.behind) {
+        if (c.confirmed && c.next === this.m && !c.behind && live < this.maxChannels) {
+          live++;
+          this.cooldown = this.cooldown.filter((x) => Math.abs(x.hz - c.hz) >= findTuning.mergeHz);
           c.live = true;
           this.onChannel?.({ ch: c.id, hz: c.hz, t: now, what: 'live' });
           out.push({ type: 'signal', ch: c.id, hz: c.hz, snr: c.snr, t: now });
@@ -1491,15 +1716,11 @@ export class RadioDetector {
           c.held = [];
         } else if (now - c.born > lifeTuning.tentative) {
           this.onChannel?.({ ch: c.id, hz: c.hz, t: now, what: 'unheard' });
-          this.cooldown.push({ hz: c.hz, until: now + lifeTuning.cooldown });
+          this.coolDown(c.hz, now, lifeTuning.cooldown, c.heard < lifeTuning.quietMarks);
           continue;
         }
       } else if (now - Math.max(c.born, c.lastMarkEnd) > lifeTuning.gone) {
-        c.close(now, out);
-        out.push({ type: 'gone', ch: c.id, t: now });
-        this.onChannel?.({ ch: c.id, hz: c.hz, t: now, what: 'gone' });
-        // Not opened again on the same buffered audio.
-        this.cooldown.push({ hz: c.hz, until: now + lifeTuning.history });
+        this.drop(c, now, out);
         continue;
       } else if (c.fresh && now - c.lastSignal.t >= 0.5 && (Math.abs(c.hz - c.lastSignal.hz) >= 2 || Math.abs(c.snr - c.lastSignal.snr) >= 3)) {
         c.fresh = false;

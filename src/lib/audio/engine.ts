@@ -85,6 +85,8 @@ class AudioEngine {
   /** The Radio's detector, while Radio listens. */
   private radio: AudioWorkletNode | null = null;
   private radioListeners = new Set<RadioListener>();
+  /** Told when the microphone ends by itself (unplugged, or taken by the system). */
+  private micEndListeners = new Set<() => void>();
   private radioSpectrumWaiters: ((s: { hz: number[]; db: number[] }) => void)[] = [];
   private spectrumWaiters: ((s: { hz: number[]; db: number[] }) => void)[] = [];
   private active = new Set<AudioBufferSourceNode>();
@@ -306,13 +308,21 @@ class AudioEngine {
       },
     });
     this.mic = stream;
-    await this.loadWorklet(ctx, workletUrl);
-    this.worklet = new AudioWorkletNode(ctx, 'beepbeep-detector', {
-      numberOfInputs: 1,
-      numberOfOutputs: 0,
-      channelCount: 1,
-      channelCountMode: 'explicit',
-    });
+    // A device unplugged (a USB sound card, a headset) ends its track: the microphone is off, and the screens say so.
+    for (const t of stream.getTracks()) t.addEventListener('ended', () => this.micEnded(stream));
+    try {
+      await this.loadWorklet(ctx, workletUrl);
+      this.worklet = new AudioWorkletNode(ctx, 'beepbeep-detector', {
+        numberOfInputs: 1,
+        numberOfOutputs: 0,
+        channelCount: 1,
+        channelCountMode: 'explicit',
+      });
+    } catch (e) {
+      // The start failed: the microphone is let go, not left on with nothing listening.
+      if (this.mic === stream) this.stopMic();
+      throw e;
+    }
     this.worklet.port.onmessage = (e: MessageEvent<WorkletMessage>) => {
       const m = e.data;
       if (m.type === 'events') for (const l of this.listeners) l(m.events, m.time);
@@ -360,17 +370,33 @@ class AudioEngine {
     }
   }
 
+  /** The stream's track ended by itself: the microphone is off. */
+  private micEnded(stream: MediaStream) {
+    if (this.mic !== stream) return;
+    this.stopMic();
+    for (const l of this.micEndListeners) l();
+  }
+
+  /** Called when the microphone ends by itself: a device unplugged, or the system took it. */
+  onMicEnded(l: () => void): () => void {
+    this.micEndListeners.add(l);
+    return () => this.micEndListeners.delete(l);
+  }
+
   stopMic() {
     this.stopRadio();
     this.micNode?.disconnect();
+    // The worklet ends, and the browser frees it.
+    this.worklet?.port.postMessage({ type: 'stop' } satisfies WorkletCommand);
     this.worklet?.disconnect();
     this.worklet?.port.close();
-    const hadMic = !!this.mic;
-    this.mic?.getTracks().forEach((t) => t.stop());
+    const mic = this.mic;
+    // Let go of first: stopping its tracks is not their ending by themselves.
     this.mic = null;
+    mic?.getTracks().forEach((t) => t.stop());
     this.micNode = null;
     this.worklet = null;
-    if (hadMic) setAudioSession('playback');
+    if (mic) setAudioSession('playback');
   }
 
   async inputDevices(): Promise<MediaDeviceInfo[]> {
@@ -473,6 +499,8 @@ class AudioEngine {
     } catch {
       /* not connected */
     }
+    // The worklet ends, and the browser frees it.
+    node.port.postMessage({ type: 'stop' } satisfies RadioCommand);
     node.port.close();
     if (this.micNode && this.worklet) this.micNode.connect(this.worklet);
     this.answerSpectrum({ hz: [], db: [] });
