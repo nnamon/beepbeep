@@ -20,11 +20,12 @@
   {:else if settings.input === 'touch'}
     Touch key: hold the pad at the bottom of the screen. Space works too.
   {:else if settings.input === 'straight'}
-    Straight key: hold Space.
+    Straight key: hold Space. A real key plugged into a VBand USB adapter works too.
   {:else if straightOnly()}
-    In LICW strict mode, BC lessons use the straight key: hold Space. Turn strict mode off in Settings to use paddles.
+    In LICW strict mode, BC lessons use the straight key: hold Space, or use a straight key plugged into a VBand USB adapter. Turn
+    strict mode off in Settings to use paddles.
   {:else}
-    Paddles {settings.input === 'iambicA' ? 'A' : 'B'}: [ or Z for dit, ] or X for dah.
+    Paddles {settings.input === 'iambicA' ? 'A' : 'B'}: [ or Z for dit, ] or X for dah. Paddles plugged into a VBand USB adapter work too.
   {/if}
 </p>
 

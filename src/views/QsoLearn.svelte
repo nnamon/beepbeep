@@ -25,7 +25,7 @@
   import type { DecoderOutput } from '../lib/decoder/decoder';
   import { mulberry32, randomSeed } from '../lib/util/random';
   import { keepAwake } from '../lib/util/wakelock';
-  import { forControl } from '../lib/util/keys';
+  import { forControl, isCtrlKey, isStraightKey, paddleOf } from '../lib/util/keys';
 
   const lessonId = $derived(route.path[2] ?? '');
   const lesson = $derived(LESSONS.find((l) => l.id === lessonId) ?? null);
@@ -316,7 +316,9 @@
   function press(e: KeyboardEvent | PointerEvent, down: boolean) {
     if (gone || !keyingStep()) return;
     // Space on a button reached with Tab (Hear it, Done) presses that button.
-    const keyPress = e instanceof KeyboardEvent ? e.code === 'Space' && !e.repeat && !forControl(e) : down ? !!(e.target as Element | null)?.closest?.('.pad') : true;
+    // A keying key: Space, a VBand adapter's Ctrl keys, [ and ] and the other paddle keys.
+    const keyKey = (k: KeyboardEvent) => (straightKeyed() ? isStraightKey(k.code) : !!paddleOf(k.code)) && !k.repeat && !(forControl(k) && !isCtrlKey(k.code));
+    const keyPress = e instanceof KeyboardEvent ? keyKey(e) : down ? !!(e.target as Element | null)?.closest?.('.pad') : true;
     if (!keyPress) return;
     if (!live) {
       if (engine.ctx?.state !== 'running') void engine.ensure().catch(() => undefined);

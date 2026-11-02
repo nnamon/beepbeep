@@ -13,6 +13,7 @@
     { when: 'No key, but you want to send', go: 'Touch key', to: ['setup'], what: 'Set Input to Touch key. A pad appears at the bottom of the screen while a drill listens.' },
     { when: 'Key, rig or CW toy nearby', go: 'Setup', to: ['setup'], what: 'Start the mic and send V V V to calibrate. Then open Practice and choose Send drill.' },
     { when: 'At a computer, no key', go: 'Setup', to: ['setup'], what: 'Use the keyboard: hold Space as a straight key, or use [ and ] (or Z and X) as paddles.' },
+    { when: 'A key and a VBand USB adapter', go: 'Setup', to: ['setup'], what: 'Plug the adapter into the computer, then choose Straight key or Paddles A or B in Setup. The adapter presses the Ctrl keys: left Ctrl for a straight key or the dit paddle, right Ctrl for the dah paddle.' },
     { when: 'New to QSOs (contacts with other stations)', go: 'Learn QSOs', to: ['qso', 'learn'], what: 'Guided lessons: answer a CQ, swap reports, sign off. Each step is checked, and you can try it again.' },
     { when: 'Ready for whole QSOs', go: 'QSO', to: ['qso'], what: 'Pick a kind of contact. A simulated station answers each time you finish sending.' },
     { when: 'A radio with Morse on it', go: 'Radio', to: ['radio'], what: "Connect the radio's audio to the microphone, or put the phone or computer near its speaker, and press Start. BeepBeep writes down what it hears." },
@@ -35,8 +36,8 @@
   const INPUTS = [
     { name: 'Microphone', key: 'Your rig, oscillator or CW toy near the mic', when: 'You have a key and a tone' },
     { name: 'Touch key', key: 'Hold the pad at the bottom of the screen', when: 'Phone or tablet, no key' },
-    { name: 'Straight key (keyboard)', key: 'Hold Space', when: 'At a computer, no key' },
-    { name: 'Paddles A or B (keyboard)', key: '[ or Z for dit, ] or X for dah', when: 'At a computer, practising for paddles. A and B are the two usual keyer modes.' },
+    { name: 'Straight key (keyboard)', key: 'Hold Space, or left Ctrl from a VBand USB adapter', when: 'At a computer, with no key, or with a straight key on a VBand adapter' },
+    { name: 'Paddles A or B (keyboard)', key: '[ or Z for dit, ] or X for dah; left and right Ctrl from a VBand USB adapter', when: 'At a computer, practising for paddles, or with paddles on a VBand adapter. A and B are the two usual keyer modes.' },
   ];
 </script>
 

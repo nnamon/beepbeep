@@ -56,7 +56,7 @@ Two course tracks: the classic Koch order (K M R S U…) and the LICW Beginners 
 
 The LICW exercises are for students and for anyone following the syllabus alone. They play material generated from your lesson, or your own text pasted or opened as .txt, with each line or each word played on its own. Morse Browser's `{cw|speech}` markup works, so a line can send one thing and say another. BeepBeep ships no LICW class texts.
 
-Input is the microphone, an on-screen touch key for phones and tablets, or the keyboard as a straight key (Space) or iambic paddles (`[`/`]` or `Z`/`X`). The in-app Guide (`#/guide`) shows where to start with or without a key.
+Input is the microphone, an on-screen touch key for phones and tablets, or the keyboard as a straight key (Space) or iambic paddles (`[`/`]` or `Z`/`X`). A real key on a VBand USB adapter works as the keyboard: left Ctrl for a straight key or the dit paddle, right Ctrl for the dah paddle; `[` and `]` do the same. The in-app Guide (`#/guide`) shows where to start with or without a key.
 
 ## How decoding works
 

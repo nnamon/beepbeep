@@ -229,19 +229,31 @@ function schedule(text: string, wpm: number, wordGapDits = 7): [number, boolean]
   return events;
 }
 
-/** Keys text on the Space-bar straight key, timed inside the page. */
-export async function keySpace(page: Page, text: string, wpm = 15) {
-  return page.evaluate(async (evs) => {
-    const t0 = performance.now();
-    let late = 0;
-    for (const [at, down] of evs) {
-      const wait = t0 + at - performance.now();
-      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-      late = Math.max(late, performance.now() - (t0 + at));
-      document.body.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code: 'Space', key: ' ', bubbles: true, cancelable: true }));
-    }
-    return Math.round(late);
-  }, schedule(text, wpm));
+/** The key name a keyboard reports for a key code (a VBand adapter's keys are the Ctrl keys). */
+const KEY_NAMES: Record<string, string> = { Space: ' ', ControlLeft: 'Control', ControlRight: 'Control', BracketLeft: '[', BracketRight: ']', KeyZ: 'z', KeyX: 'x', Comma: ',', Period: '.' };
+
+/**
+ * Keys text on the straight key, timed inside the page: Space by default, or
+ * another key such as a VBand adapter's ControlLeft. `target` is the element
+ * the key events start from (a text box with focus), the page body by default.
+ */
+export async function keySpace(page: Page, text: string, wpm = 15, code = 'Space', target?: string) {
+  return page.evaluate(
+    async ({ evs, code, key, target }) => {
+      const el = (target && document.querySelector(target)) || document.body;
+      const ctrl = code.startsWith('Control');
+      const t0 = performance.now();
+      let late = 0;
+      for (const [at, down] of evs) {
+        const wait = t0 + at - performance.now();
+        if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+        late = Math.max(late, performance.now() - (t0 + at));
+        el.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, key, ctrlKey: ctrl && down, bubbles: true, cancelable: true }));
+      }
+      return Math.round(late);
+    },
+    { evs: schedule(text, wpm), code, key: KEY_NAMES[code] ?? code, target },
+  );
 }
 
 /** Keys text on the on-screen touch key pad with pointer events, timed inside the page. */
@@ -261,8 +273,8 @@ export async function keyTouch(page: Page, text: string, wpm = 15) {
   }, schedule(text, wpm));
 }
 
-/** Iambic paddle keying: holds dit/dah keys per element (keyer times them). */
-export async function keyPaddle(page: Page, text: string, wpm = 15) {
+/** Iambic paddle keying: holds dit/dah keys per element (keyer times them). `keys` are the two key codes. */
+export async function keyPaddle(page: Page, text: string, wpm = 15, keys = { dit: 'BracketLeft', dah: 'BracketRight' }) {
   const dit = 1200 / wpm;
   const evs: [number, string, boolean][] = [];
   let t = 150;
@@ -272,7 +284,7 @@ export async function keyPaddle(page: Page, text: string, wpm = 15) {
       continue;
     }
     for (const el of patternOf(tok)!) {
-      const code = el === '.' ? 'BracketLeft' : 'BracketRight';
+      const code = el === '.' ? keys.dit : keys.dah;
       evs.push([t, code, true]);
       // release half way through the element so the keyer sends exactly one
       evs.push([t + dit * 0.5, code, false]);
@@ -280,14 +292,17 @@ export async function keyPaddle(page: Page, text: string, wpm = 15) {
     }
     t += dit * 2;
   }
-  await page.evaluate(async (evs) => {
-    const t0 = performance.now();
-    for (const [at, code, down] of evs) {
-      const wait = t0 + at - performance.now();
-      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-      document.body.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, key: code === 'BracketLeft' ? '[' : ']', bubbles: true, cancelable: true }));
-    }
-  }, evs);
+  await page.evaluate(
+    async ({ evs, names }) => {
+      const t0 = performance.now();
+      for (const [at, code, down] of evs) {
+        const wait = t0 + at - performance.now();
+        if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+        document.body.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, key: names[code] ?? code, ctrlKey: code.startsWith('Control') && down, bubbles: true, cancelable: true }));
+      }
+    },
+    { evs, names: KEY_NAMES },
+  );
 }
 
 export function collectErrors(page: Page): string[] {

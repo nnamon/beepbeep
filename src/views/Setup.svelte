@@ -280,7 +280,10 @@
     />
   </div>
   {#if settings.input === 'straight' || settings.input === 'iambicA' || settings.input === 'iambicB'}
-    <p class="muted small">The straight key and paddles use your keyboard: Space is the straight key; [ and ] (or Z and X) are the paddles.</p>
+    <p class="muted small">
+      The straight key and paddles use your keyboard: Space is the straight key; [ and ] (or Z and X) are the paddles. A real key
+      plugged into a VBand USB adapter works too: choose Straight key or Paddles here, and the adapter presses the Ctrl keys for you.
+    </p>
   {/if}
   {#if straightOnly()}
     <p class="muted">In LICW strict mode, BC lessons use the straight key only. Turn strict mode off in Settings to use paddles.</p>

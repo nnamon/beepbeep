@@ -304,8 +304,9 @@
     </div>
     <p class="muted small">
       The touch key is a pad at the bottom of the screen, shown while a drill or QSO listens. The straight key and paddles
-      use your keyboard: Space, and [ and ] (or Z and X). <a href={href('setup')}>Setup</a> has the microphone, calibration
-      and spectrum.
+      use your keyboard: Space, and [ and ] (or Z and X). A real key plugged into a VBand USB adapter works too: the adapter
+      presses the left Ctrl key for a straight key or the dit paddle, and the right Ctrl key for the dah paddle.
+      <a href={href('setup')}>Setup</a> has the microphone, calibration and spectrum.
     </p>
     <Toggle
       bind:checked={settings.headphones}

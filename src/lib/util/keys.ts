@@ -30,6 +30,28 @@ export function forControl(e: KeyboardEvent): boolean {
   return t !== clicked;
 }
 
+// The keyboard keys that key. A VBand USB adapter turns a real key's contacts
+// into the Ctrl keys: left Ctrl for a straight key or the dit paddle, right
+// Ctrl for the dah paddle. [ and ] work the same way, as on VBand's own site.
+const STRAIGHT = new Set(['Space', 'ControlLeft', 'ControlRight', 'BracketLeft', 'BracketRight']);
+const DIT = new Set(['ControlLeft', 'BracketLeft', 'Comma', 'KeyZ']);
+const DAH = new Set(['ControlRight', 'BracketRight', 'Period', 'KeyX']);
+
+/** The Ctrl keys type nothing, so they key even from a text box (a QSO's copy boxes). */
+export function isCtrlKey(code: string): boolean {
+  return code === 'ControlLeft' || code === 'ControlRight';
+}
+
+/** True when this key works the straight key (and the touch key). */
+export function isStraightKey(code: string): boolean {
+  return STRAIGHT.has(code);
+}
+
+/** Which paddle this key works, or null. */
+export function paddleOf(code: string): 'dit' | 'dah' | null {
+  return DIT.has(code) ? 'dit' : DAH.has(code) ? 'dah' : null;
+}
+
 /** The control last pressed with the mouse or a finger; Tab clears it. */
 let clicked: Element | null = null;
 if (typeof window !== 'undefined') {

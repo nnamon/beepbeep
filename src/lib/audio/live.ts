@@ -8,7 +8,7 @@ import { StableReading } from '../decoder/stable';
 import type { DetectorEvent } from '../dsp/detector';
 import { signal } from '../state/signal.svelte';
 import { buildSchedule } from '../morse/schedule';
-import { forControl } from '../util/keys';
+import { forControl, isCtrlKey, isStraightKey, paddleOf } from '../util/keys';
 
 /** Mic, keyboard straight key (Space), keyboard paddles, or the on-screen touch key. */
 export type InputSource = 'mic' | 'straight' | 'iambicA' | 'iambicB' | 'touch';
@@ -80,7 +80,7 @@ export class LiveDecoder {
   private lastDit = 0;
   private downAt = 0;
   private status: LiveStatus = { level: -90, pitch: null, snr: 0, keyDown: false, wpm: 0 };
-  private keyHandlers: { down: (e: KeyboardEvent) => void; up: (e: KeyboardEvent) => void } | null = null;
+  private keyHandlers: { down: (e: KeyboardEvent) => void; up: (e: KeyboardEvent) => void; blur: () => void } | null = null;
 
   constructor(private opts: LiveOptions) {
     this.decoder = new Decoder({ initialWpm: opts.charWpm, initialEffectiveWpm: opts.effectiveWpm });
@@ -300,30 +300,51 @@ export class LiveDecoder {
   }
 
   private attachKeyboard() {
+    // Keys held down on the straight key: it lifts when the last one is let go
+    // (Space and a VBand adapter's Ctrl can both be down).
+    const held = new Set<string>();
+    const paddles = new Set<'dit' | 'dah'>();
     const down = (e: KeyboardEvent) => {
       // Typing in a text box, and Space on a button reached with Tab (Stop,
       // Done), belong to that control. A button just clicked with the mouse
       // keeps focus without showing it; Space keys the straight key there.
-      if (forControl(e) || e.repeat) return;
-      if (this.straightKeyed && e.code === 'Space') {
+      // The Ctrl keys type nothing, so they key from a text box too.
+      if ((forControl(e) && !isCtrlKey(e.code)) || e.repeat) return;
+      if (this.straightKeyed) {
+        if (!isStraightKey(e.code)) return;
         e.preventDefault();
-        this.keyer?.straight(true, eventTime(e.timeStamp));
-      } else if (e.code === 'BracketLeft' || e.code === 'Comma' || e.code === 'KeyZ') {
-        e.preventDefault();
-        this.keyer?.paddle('dit', true);
-      } else if (e.code === 'BracketRight' || e.code === 'Period' || e.code === 'KeyX') {
-        e.preventDefault();
-        this.keyer?.paddle('dah', true);
+        if (!held.size) this.keyer?.straight(true, eventTime(e.timeStamp));
+        held.add(e.code);
+        return;
       }
+      const side = paddleOf(e.code);
+      if (!side) return;
+      e.preventDefault();
+      paddles.add(side);
+      this.keyer?.paddle(side, true);
     };
     const up = (e: KeyboardEvent) => {
-      if (this.straightKeyed && e.code === 'Space') this.keyer?.straight(false, eventTime(e.timeStamp));
-      else if (e.code === 'BracketLeft' || e.code === 'Comma' || e.code === 'KeyZ') this.keyer?.paddle('dit', false);
-      else if (e.code === 'BracketRight' || e.code === 'Period' || e.code === 'KeyX') this.keyer?.paddle('dah', false);
+      if (this.straightKeyed) {
+        if (!held.delete(e.code) || held.size) return;
+        this.keyer?.straight(false, eventTime(e.timeStamp));
+        return;
+      }
+      const side = paddleOf(e.code);
+      if (!side || !paddles.delete(side)) return;
+      this.keyer?.paddle(side, false);
+    };
+    // A key let go after the window lost focus (Ctrl+Tab to another tab, a
+    // dialog) never reaches the page: lift everything, so the tone can't stick.
+    const blur = () => {
+      if (held.size) this.keyer?.straight(false, keyClock());
+      held.clear();
+      for (const side of paddles) this.keyer?.paddle(side, false);
+      paddles.clear();
     };
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
-    this.keyHandlers = { down, up };
+    window.addEventListener('blur', blur);
+    this.keyHandlers = { down, up, blur };
   }
 
   /** Space keys a straight key for the keyboard and touch sources alike. */
@@ -335,6 +356,7 @@ export class LiveDecoder {
     if (!this.keyHandlers) return;
     window.removeEventListener('keydown', this.keyHandlers.down);
     window.removeEventListener('keyup', this.keyHandlers.up);
+    window.removeEventListener('blur', this.keyHandlers.blur);
     this.keyHandlers = null;
   }
 }

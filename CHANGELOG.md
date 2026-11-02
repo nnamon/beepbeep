@@ -2,6 +2,14 @@
 
 What changed in each version of BeepBeep. The version shows at the top of the app, beside the build.
 
+## 0.5.0 (2 November 2026)
+
+- A real key plugged into a VBand USB adapter now works as the straight key or the paddles. Choose Straight key or Paddles A or B in Setup. The adapter presses the Ctrl keys: left Ctrl works the straight key or the dit paddle, and right Ctrl works the dah paddle.
+- The [ and ] keys now work the straight key too, as they already worked the paddles.
+- The Ctrl keys key even while the cursor is in a text box, such as a QSO copy box, because they type nothing.
+- A key held down when you switch to another window or tab is now let go, so its tone no longer keeps sounding.
+- In Learn QSOs, the first press of any of these keys turns the sound on after a reload, as Space already did.
+
 ## 0.4.0 (13 October 2026)
 
 - Radio reads every signal at the same time, each on its own. When two stations send at once, both are written down, and both sides of a QSO (a contact between two stations) show, each at its own pitch and speed. Before, Radio read one signal at a time.
