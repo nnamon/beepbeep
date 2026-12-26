@@ -519,17 +519,28 @@
   }
 
   /* The steps run in order: a rule joins each circle to the next. */
-  .steps li:not(:last-child)::before {
+  .steps li:not(:last-child)::before,
+  .steps li + li::after {
     content: '';
     position: absolute;
     left: 13px;
-    top: calc(50% + 14px);
-    height: calc(100% - 28px);
     width: 2px;
     background: var(--line);
   }
 
-  .steps .done:not(:last-child)::before {
+  /* From the circle down to the end of its row, then from the top of the next row to its circle. */
+  .steps li:not(:last-child)::before {
+    top: calc(50% + 14px);
+    bottom: 0;
+  }
+
+  .steps li + li::after {
+    top: 0;
+    bottom: calc(50% + 14px);
+  }
+
+  .steps .done:not(:last-child)::before,
+  .steps .done + li::after {
     background: var(--ok);
   }
 

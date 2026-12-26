@@ -106,7 +106,7 @@ Users are worldwide; the owner is in Singapore (9V1NE). Placeholders, examples a
 - Colours, type sizes and spacing come only from `src/styles/tokens.css`. stylelint rejects raw colour values elsewhere.
 - Colours have one meaning each. `--signal` (amber): the user's own sending, and the one button to press next. `--rx` (blue): what the user receives. `--ok` (green): right or on target. `--fault` (red): a miss or off target. Never colour alone: a word, a shape or an underline says it too.
 - At most one filled amber button on a screen. Stop is never filled.
-- `--well` is the sunken surface for live displays: the tape, decoded text, the band. Never put a control on it. Drills show what is heard, typed or sent in `Display`, figures in `Readout`, and sending measurements in `TimingGauge`.
+- `--well` is the sunken surface for live displays: the tape, decoded text, the band. Never use it as the background of a button or a text box. Drills show what is heard, typed or sent in `Display`, figures in `Readout`, and sending measurements in `TimingGauge`.
 - Never draw the rhythm of what is playing while the user is still copying it: it gives the answer away. Draw it after the answer.
 - No gradients, emoji, glow, decorative shadows, confetti, badges, streak counters or other game decoration.
 - No grids of feature cards and no dashboard tiles that only decorate. Lists, tables and plain headings.

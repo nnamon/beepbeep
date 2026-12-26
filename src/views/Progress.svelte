@@ -148,7 +148,7 @@
     />
     <Readout
       items={[
-        { label: 'Lesson', value: level.name },
+        { label: 'Lesson', value: level.name.replace(/^Lesson /, '') },
         { label: 'Characters known', value: level.known.length },
         { label: 'Comfort speed', value: settings.comfortWpm, unit: 'wpm' },
         { label: 'Stretch speed', value: settings.stretchWpm, unit: 'wpm' },

@@ -226,7 +226,7 @@ test('Progress shows your lesson and your comfort and stretch speeds', async ({ 
   await settings(page, koch(5, { comfortWpm: 14, stretchWpm: 21 }));
   await page.goto('./#/progress');
   const figure = (name: string) => page.getByText(name, { exact: true }).locator('..');
-  await expect(figure('Lesson')).toContainText('Lesson 5');
+  await expect(figure('Lesson')).toHaveText(/^Lesson\s*5\s*$/);
   await expect(figure('Comfort speed')).toContainText('14');
   await expect(figure('Stretch speed')).toContainText('21');
 });

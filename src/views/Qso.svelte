@@ -767,28 +767,32 @@
     <div class="cols" class:ended={stage === 'ended'}>
       <div class="main">
         {#if stage === 'ended'}
-          {#each results as r, k (k)}
-            {@const sc = score(r.station, r.copied)}
-            <table class="res">
-              <caption>{r.station.call}: you copied {Math.round(sc.copy * 100)}%</caption>
-              <thead><tr><th>What</th><th>They sent</th><th>You copied</th></tr></thead>
-              <tbody>
-                {#each fields as f (f)}
-                  <tr><td class="muted">{LABEL[f]}</td><td class="mono">{asKeyed(r.station, f)}</td><td class="mono" class:miss={!sc.ok.includes(f)}>{r.copied[f] || 'nothing'}</td></tr>
-                {/each}
-              </tbody>
-            </table>
-          {:else}
-            <p>This contact ended early, so it wasn't added to your QSO log.</p>
-          {/each}
-          {#if bot}
-            <div class="heard">
-              <h3>What the station copied from you</h3>
-              <p>{heard}</p>
-              <p class="muted">The QSO lasted {lasted(elapsed)}.</p>
+          <div class="outcome">
+            <div class="scored">
+              {#each results as r, k (k)}
+                {@const sc = score(r.station, r.copied)}
+                <table class="res">
+                  <caption>{r.station.call}: you copied {Math.round(sc.copy * 100)}%</caption>
+                  <thead><tr><th>What</th><th>They sent</th><th>You copied</th></tr></thead>
+                  <tbody>
+                    {#each fields as f (f)}
+                      <tr><td class="muted">{LABEL[f]}</td><td class="mono">{asKeyed(r.station, f)}</td><td class="mono" class:miss={!sc.ok.includes(f)}>{r.copied[f] || 'nothing'}</td></tr>
+                    {/each}
+                  </tbody>
+                </table>
+              {:else}
+                <p>This contact ended early, so it wasn't added to your QSO log.</p>
+              {/each}
+              {#if bot}
+                <div class="heard">
+                  <h3>What the station copied from you</h3>
+                  <p>{heard}</p>
+                  <p class="muted">The QSO lasted {lasted(elapsed)}.</p>
+                </div>
+              {/if}
             </div>
-          {/if}
-          {#if sendReport}<div class="fist"><FistPanel report={sendReport} note={sendNote} /></div>{:else if sendNote}<p>{sendNote}</p>{/if}
+            {#if sendReport}<div class="fist"><FistPanel report={sendReport} note={sendNote} /></div>{:else if sendNote}<p>{sendNote}</p>{/if}
+          </div>
         {/if}
         {#if stage === 'running'}
           <p class="muted small">
@@ -822,8 +826,18 @@
 {/if}
 
 <style>
-  .fist {
-    max-width: 360px;
+  /* What was copied, with the timing of your sending beside it. */
+  .outcome {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 360px);
+    align-items: start;
+    gap: var(--s-3) var(--s-5);
+  }
+
+  .scored {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-3);
   }
 
   .setup,
@@ -1123,6 +1137,7 @@
 
   @media (max-width: 860px) {
     .grid,
+    .outcome,
     .cols {
       grid-template-columns: minmax(0, 1fr);
     }

@@ -70,7 +70,7 @@
     overflow: hidden;
     border: var(--hairline) solid var(--line);
     border-radius: var(--radius);
-    background: var(--well);
+    background: var(--bg);
   }
 
   li + li {

@@ -6,15 +6,15 @@ BeepBeep is a browser-based CW (Morse code) trainer. It decodes your keying stra
 
 BeepBeep runs in desktop and phone browsers (Safari on iOS 16.4+, current Chrome on Android), installs as an offline web app, and stores all progress locally in your browser.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/live-decoder-dark.png"><img src="docs/images/live-decoder-light.png" alt="The Live decoder has read VVV CQ CQ DE K1ABC K from the microphone. Under the text, the rhythm of the last 29 dits and dahs is drawn above the standard rhythm. On the right, one note says the timing is within range, and the measured gaps between words and between letters, dah length and speed (16 wpm) are listed with their aims."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/live-decoder-dark.png"><img src="docs/images/live-decoder-light.png" alt="The Live decoder has read VVV CQ CQ DE K1ABC K from the microphone. A tape under the text shows the latest dits and dahs, and below it the rhythm of the last 29 is drawn above the standard rhythm. On the right, one note says the timing is within range, and four gauges show the gaps between words and letters, the dah length and the dits against their targets."></picture>
 
 Live decoder: simulated hand keying played through the microphone with a fan and speech in the room.
 
 <table>
 <tr>
 <td width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/phone-pocket-dark.png"><img src="docs/images/phone-pocket-light.png" alt="A Pocket round on a phone after a wrong answer. The character was I and M was typed. The rhythm of I is drawn above the rhythm of M, and a Next button is at the bottom."></picture></td>
-<td width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/phone-practice-dark.png"><img src="docs/images/phone-practice-light.png" alt="The Practice screen on a phone. Koch lesson 14 adds J, drawn with its rhythm, 15 characters are known, and the receive speed is 20 wpm characters, 12 wpm overall. Below are a Start button and the start of today's checklist, with minutes for each step: Spot the new character, the Copy drill and Time to recognise (TTR)."></picture></td>
-<td width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/phone-setup-dark.png"><img src="docs/images/phone-setup-light.png" alt="Setup on a phone with the microphone on. The tone is heard at 605 Hz, with a button that makes the decoder listen at that pitch. The spectrum below has the tone's peak marked, and under it are how loud the input is and how far the tone is above the noise."></picture></td>
+<td width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/phone-practice-dark.png"><img src="docs/images/phone-practice-light.png" alt="The Practice screen on a phone, on the Koch course. Today has 4 steps and about 14 minutes left. The first step, Spot the new character: J, has a Start button. Below it are the steps in order with their minutes: Spot the new character, the Copy drill, Time to recognise (TTR) and Hear it, send it."></picture></td>
+<td width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/phone-setup-dark.png"><img src="docs/images/phone-setup-light.png" alt="Setup on a phone with the microphone on. The spectrum has the tone's peak marked. Under it the tone is heard at 605 Hz, with a button that pins the decoder to that pitch, and below are how loud the input is and how far the tone is above the noise."></picture></td>
 </tr>
 <tr>
 <td>Pocket: audio quiz rounds on a phone. After a miss, you hear the right character followed by your pick.</td>
@@ -25,8 +25,8 @@ Live decoder: simulated hand keying played through the microphone with a fan and
 
 <table>
 <tr>
-<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/send-drill-dark.png"><img src="docs/images/send-drill-light.png" alt="The Send drill after the word SING was sent with the Space bar as a straight key. It was received as SING. The rhythm sent is drawn above the standard rhythm. The one note says the gaps between letters are short: 2.2 units, aim 3 (a unit is one dit long)."></picture></td>
-<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/qso-dark.png"><img src="docs/images/qso-light.png" alt="A contest QSO (a contact between two stations) with the simulated station W4N, after it ended. You copied its serial number, 157, and it copied your callsign, serial number and report. Below are one note on your timing, the measured gaps and speed, and the whole exchange line by line."></picture></td>
+<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/send-drill-dark.png"><img src="docs/images/send-drill-light.png" alt="The Send drill after the word SING was sent with the Space bar as a straight key. It was received as SING. The rhythm sent is drawn above the standard rhythm. The one note says the gaps between letters are short: 2.2 units, aim 3 (a unit is one dit long), and the gauge for letter gaps marks them in red, outside the target range."></picture></td>
+<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/qso-dark.png"><img src="docs/images/qso-light.png" alt="A contest QSO (a contact between two stations) with the simulated station W4N, after it ended. You copied its serial number, 157, and it copied your callsign, serial number and report. Beside that are one note on your timing and gauges for your gaps and dahs. Below is the whole exchange, with the station's lines on the left and yours on the right."></picture></td>
 </tr>
 <tr>
 <td>Send drill: what a listener would copy, your rhythm compared against standard timing, and one timing note.</td>
@@ -34,7 +34,7 @@ Live decoder: simulated hand keying played through the microphone with a fan and
 </tr>
 </table>
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/progress-dark.png"><img src="docs/images/progress-light.png" alt="Progress after a few weeks of practice. Along the top are sessions and minutes in the last 7 days, the share of time spent sending and QSOs. What to work on lists a pair of characters to tell apart, characters to copy and the timing of your sending, each with a button that opens a drill. Charts show the minutes practised each day, the speed you practised copying at, your sending speed as decoded, time to recognise (TTR) and characters missed in a row in Sound surfing. Below, each character known at lesson 40 is shaded by how accurately you copied it."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/progress-dark.png"><img src="docs/images/progress-light.png" alt="Progress after a few weeks of practice. Along the top are sessions and minutes in the last 7 days, the share of time spent sending and QSOs, then your lesson, the characters you know and your comfort and stretch speeds. What to work on lists a pair of characters to tell apart, characters to copy and the timing of your sending, each with a button that opens a drill. Charts show the minutes practised each day, the speed you practised copying at, your sending speed as decoded, time to recognise (TTR) and characters missed in a row in Sound surfing. Below, each character known at lesson 40 is shaded by how accurately you copied it."></picture>
 
 Progress: focus areas, speed trends over time, and per-character copy accuracy.
 

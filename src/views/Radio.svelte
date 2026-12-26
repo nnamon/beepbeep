@@ -930,10 +930,19 @@
     }
 
     .box {
-      --box-height: max(160px, calc(100dvh - var(--safe-top) - var(--tabbar) - 470px));
+      --box-height: max(160px, calc(100dvh - var(--safe-top) - var(--tabbar) - 446px));
 
       padding: var(--s-1) var(--s-2);
       font-size: var(--size-big);
+    }
+
+    /* Copy, save, clear and change device on one row. */
+    .tools {
+      margin-left: calc(-1 * var(--s-half));
+    }
+
+    .tools :global(.btn) {
+      padding: 0 var(--s-half);
     }
   }
 

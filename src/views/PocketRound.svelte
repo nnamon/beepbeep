@@ -509,6 +509,7 @@
   .rhythm {
     width: 100%;
     max-width: 360px;
+    padding: 0 var(--s-2);
   }
 
   .kb {

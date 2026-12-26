@@ -4,9 +4,9 @@
     marks: { start: number; end: number }[];
     style?: 'filled' | 'outline';
     note?: string;
-    /** Whose it is: received or yours, right or missed. */
     /** How many of the marks have sounded so far while it plays: drawn in the receiving colour. */
     lit?: number;
+    /** Whose it is: received or yours, right or missed. */
     tone?: 'rx' | 'tx' | 'ok' | 'miss';
   }
 </script>
