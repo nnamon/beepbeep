@@ -198,7 +198,8 @@ test.describe('phone, microphone', () => {
       await page.getByRole('button', { name: 'Start mic' }).click();
       // Talking before the keying starts can lock the search onto a voice for a while; wait for the tone.
       await expect(page.getByText(/Heard at 6\d\d/)).toBeVisible({ timeout: 45_000 });
-      await page.waitForTimeout(1500);
+      // The README says it has read 2 Vs.
+      await expect(page.getByText(/BeepBeep read\s*V\s?V/).first()).toBeVisible({ timeout: 45_000 });
       // From "Your tone" down: the device list above names the test's fake microphone.
       await page.getByRole('heading', { name: 'Your tone' }).evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 24));
       await page.waitForTimeout(300);
