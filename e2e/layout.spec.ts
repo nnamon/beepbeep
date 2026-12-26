@@ -271,7 +271,7 @@ test('Practice: tapping the guide link on a phone opens the Guide', async ({ pag
     if (await gate.isVisible()) await gate.click();
     const box = (await page.locator('section.start a').boundingBox())!;
     const hit = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('a, button')?.textContent?.trim(), [box.x + box.width / 2, box.y + box.height / 2]);
-    expect(hit, `${width} px`).toBe('Guide');
+    expect(hit, `${width} px`).toBe('Open Guide');
   }
   await page.locator('section.start a').tap();
   await expect(page).toHaveURL(/#\/guide$/);

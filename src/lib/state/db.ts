@@ -109,7 +109,18 @@ function plain<T>(v: T): T {
   return v === undefined ? v : (JSON.parse(JSON.stringify(v)) as T);
 }
 
+// Answers are saved one after another behind the drill, so a slow device never
+// holds up the result on screen. Everything that reads them waits for them here.
+let writes: Promise<void> = Promise.resolve();
+export function saveLater(job: () => Promise<unknown>) {
+  writes = writes.then(job).then(
+    () => undefined,
+    () => undefined, // storage unavailable: the drill keeps its own copy
+  );
+}
+
 export async function getItems(prefix: string): Promise<Map<string, ItemStat>> {
+  await writes;
   const all = await (await db()).getAll('items', IDBKeyRange.bound(prefix, `${prefix}￿`));
   return new Map(all.map((s) => [s.key, s]));
 }
@@ -159,6 +170,7 @@ export async function addConfusion(want: string, got: string) {
 }
 
 export async function confusions() {
+  await writes;
   return (await db()).getAll('confusions');
 }
 
@@ -189,6 +201,7 @@ export async function voiceTokens(): Promise<string[]> {
 
 /** Everything except voice clips, as one JSON-able object. */
 export async function exportAll() {
+  await writes;
   const d = await db();
   return {
     app: 'beepbeep',
@@ -232,6 +245,7 @@ export function readExport(data: unknown): Export {
 /** Replaces all progress with an export's. All or nothing: a failure part-way leaves everything as it was. */
 export async function importAll(data: unknown) {
   const v = readExport(data);
+  await writes;
   const d = await db();
   const tx = d.transaction(['items', 'sessions', 'qsos', 'confusions', 'kv'], 'readwrite');
   tx.done.catch(() => undefined);
@@ -258,6 +272,7 @@ const KEPT_KV = ['texts', 'pocket.custom'];
 
 /** Deletes progress: scores, sessions, the QSO log, notes kept about your sending, and recorded voice clips. */
 export async function clearAll() {
+  await writes;
   const d = await db();
   const kept = await Promise.all(KEPT_KV.map((key) => d.get('kv', key)));
   for (const s of ['items', 'sessions', 'qsos', 'confusions', 'kv', 'voice'] as const) await d.clear(s);

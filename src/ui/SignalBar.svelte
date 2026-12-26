@@ -55,7 +55,7 @@
         {/each}
       </span>
     {/if}
-    <span class="cell num">{toneLost ? 'No tone' : pitch ? `${Math.round(pitch)} Hz` : 'Listening'}</span>
+    <span class="cell num" class:word={!pitch && !toneLost}>{toneLost ? 'No tone' : pitch ? `${Math.round(pitch)} Hz` : 'Listening'}</span>
     {#if !hide}<span class="led" class:on={signal.keyDown} aria-hidden="true"></span>{/if}
   {/if}
   {#if signal.notice}<span class="cell notice">{signal.notice}</span>
@@ -91,7 +91,8 @@
   }
 
   /* Last resort on the narrowest windows: the input name is cut short rather than the page scrolling sideways. */
-  .cell.muted {
+  .cell.muted,
+  .cell.num {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -105,6 +106,7 @@
   }
 
   .meter {
+    flex: none;
     display: inline-flex;
     align-items: flex-end;
     gap: 2px;
@@ -134,6 +136,11 @@
     .bar {
       gap: var(--s-1);
       padding: 0 var(--s-1);
+    }
+
+    /* "Listening" gives way to the level and the light beside it, which say the same. */
+    .word {
+      display: none;
     }
   }
 

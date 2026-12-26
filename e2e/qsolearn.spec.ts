@@ -84,11 +84,13 @@ test.describe.configure({ retries: 2 });
 test('lessons wait for your station details', async ({ page }) => {
   await open(page, 'qso/learn', { you: { call: '', name: '', qth: '', state: '', skcc: '' } });
   await expect(page.getByRole('heading', { name: 'Learn QSOs' })).toBeVisible();
-  await expect(page.getByText(/Enter them below or use practice details/)).toBeVisible();
+  await expect(page.getByText(/You can start with practice details/)).toBeVisible();
+  await page.getByRole('button', { name: 'Enter my details' }).click();
+  await expect(page.getByText(/Enter your callsign, name and location/)).toBeVisible();
   await page.getByLabel('Call').fill('k1xyz');
   await page.getByLabel('Name').fill('tom');
   await page.getByLabel('Location (QTH)').fill('singapore');
-  await expect(page.getByText(/Enter them below or use practice details/)).toHaveCount(0);
+  await expect(page.getByText(/Enter your callsign, name and location/)).toHaveCount(0);
   await page.getByRole('link', { name: /^1\s*Answer a CQ/ }).click();
   await expect(page).toHaveURL(/#\/qso\/learn\/answer-cq$/);
 });
@@ -130,7 +132,7 @@ test('Answer a CQ, typed, with mistakes and second tries', async ({ page }, info
   // Saved under the lesson's own name, so Today can tell a whole QSO from this one.
   await expect.poll(async () => (await all(page, 'sessions')).map((s) => s.mode)).toEqual(['qso-learn:answer-cq']);
   // The next Learn QSOs lesson, by name.
-  await expect(page.getByRole('link', { name: 'Next: Copy their first over' })).toBeVisible();
+  await expect(page.getByRole('link', { name: "Next: Copy the station's first reply" })).toBeVisible();
   // Done once, on the list.
   await page.getByRole('link', { name: 'All lessons' }).click();
   await expect(page.getByText('Done once')).toBeVisible();

@@ -124,9 +124,9 @@ function answerCq(c: Ctx): Step {
 function copyOver(c: Ctx): Step {
   return {
     kind: 'listen',
-    title: 'Copy their first over',
+    title: "Copy the station's first reply",
     explain: [
-      "An over is one station's turn to send. In their first over they come back with your call and theirs, a greeting, then 3 things you will hear in almost every contact: a signal report, their name and where they are.",
+      "The station answers with your callsign and its own, a greeting, then 3 things you will hear in almost every contact: a signal report, a name and a location. Operators call each station's turn to send an over.",
       `BT${drawn(c, BT)} separates the parts. Names and places are usually sent twice, so you get a second chance.`,
     ],
     play: theirOver(c),
@@ -160,9 +160,9 @@ function sendWholeOver(c: Ctx): Step {
   const me = c.me;
   return {
     kind: 'send',
-    title: 'Send your first over',
+    title: 'Send your first reply',
     explain: [
-      'Put the whole turn together: both calls, thanks, your report, name and QTH, then hand it back.',
+      'Put the whole reply together: both calls, thanks, your report, name and QTH, then hand it back.',
       'Send at a speed you can key cleanly. Slow, clean keying is easier to copy than fast keying with mistakes.',
     ],
     model: `${c.them.call} DE ${up(me.call)} R TNX ${first(c.them.name)} <BT> UR RST 579 579 <BT> NAME ${first(me.name)} ${first(me.name)} <BT> QTH ${where(me)} <BT> HW? ${c.them.call} DE ${up(me.call)} K`,
@@ -220,15 +220,15 @@ export const LESSONS: Lesson[] = [
       {
         kind: 'note',
         title: 'You have a contact',
-        explain: [`That is ${c.them.call} coming back to you with both calls, a greeting and thanks. The next lesson walks through copying the rest of their over.`],
+        explain: [`That is ${c.them.call} coming back to you with both calls, a greeting and thanks. In the next lesson you copy the rest of their reply.`],
         play: `${up(c.me.call)} DE ${c.them.call} GM TNX FER CALL`,
       },
     ],
   },
   {
     id: 'copy-over',
-    name: 'Copy their first over',
-    summary: 'Copy a signal report, a name and a town one part at a time, then copy their whole turn.',
+    name: "Copy the station's first reply",
+    summary: 'Copy a signal report, a name and a town one part at a time, then copy the whole reply.',
     steps: (c) => [
       {
         kind: 'listen',
@@ -263,8 +263,8 @@ export const LESSONS: Lesson[] = [
   },
   {
     id: 'send-over',
-    name: 'Send your first over',
-    summary: 'Build your first turn (over) piece by piece: report, name and town, then send it all together.',
+    name: 'Send your first reply',
+    summary: 'Send the report, your name and your town one part at a time, then send them together.',
     steps: (c) => [
       {
         kind: 'send',
@@ -373,7 +373,7 @@ export const LESSONS: Lesson[] = [
         title: 'Welcome them',
         explain: [
           'Send their call, DE, your call, then a greeting and thanks for the call. GM is good morning, GA good afternoon and GE good evening.',
-          'Your report, name and QTH follow, as in the lesson Send your first over.',
+          'Your report, name and QTH follow, as in the lesson Send your first reply.',
         ],
         model: `${c.them.call} DE ${up(c.me.call)} GM TNX FER CALL`,
         outline: 'their call · DE · your call · GM · TNX FER CALL',

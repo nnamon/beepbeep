@@ -1,7 +1,7 @@
 // What to work on, from your own results: at most three, each with the
 // figure behind it and the drill that practises it.
 
-import { displayToken } from '../morse/code';
+import { nameOf } from './compare';
 import { encodePart } from '../util/path';
 import type { FistReport } from './fist';
 import { oneNote, WITHIN, type Tolerance } from './scoring';
@@ -54,7 +54,7 @@ export function advice(i: AdviceInput): Advice[] {
   const out: Advice[] = [];
   const top = i.mixed[0];
   if (top && top.count >= 2) {
-    const [a, b] = [displayToken(top.want), displayToken(top.got)];
+    const [a, b] = [nameOf(top.want), nameOf(top.got)];
     out.push({
       id: 'pair',
       title: `Tell ${a} and ${b} apart`,
@@ -67,24 +67,26 @@ export function advice(i: AdviceInput): Advice[] {
   }
   const weak = i.chars.filter((c) => c.n >= ENOUGH && c.accuracy < WEAK).sort((a, b) => a.accuracy - b.accuracy).slice(0, 3);
   if (weak.length) {
-    const names = list(weak.map((c) => displayToken(c.t)));
+    const names = list(weak.map((c) => nameOf(c.t)));
     out.push({
       id: 'weak',
       title: `Copy ${names}`,
-      why: `Your copying in the last 30 days. ${weak.length > 1 ? 'This round uses only these characters.' : 'It comes up more often in this round.'}`,
-      lines: weak.map((c) => `${displayToken(c.t)} · ${Math.round(c.accuracy * c.n)} of ${c.n} right`),
+      why: weak.length > 1
+        ? 'These were the characters you copied least accurately in the last 30 days. The round uses only these.'
+        : 'This was the character you copied least accurately in the last 30 days. It comes up more often in the round.',
+      lines: weak.map((c) => `${nameOf(c.t)} · ${Math.round(c.accuracy * c.n)} of ${c.n} right`),
       action: `Practise ${names}`,
       to: ['practice', 'copy', 'only', ...weak.map((c) => encodePart(c.t))],
     });
   }
   const timing = i.fist && timingNote(i.fist, i.tolerance);
-  if (timing) out.push({ id: 'timing', title: 'Sending timing', why: i.fistAt && ago(i.fistAt) !== 'today' ? `${timing} Last practised ${ago(i.fistAt)}.` : timing, action: 'Open the Send drill', to: ['practice', 'send'] });
+  if (timing) out.push({ id: 'timing', title: 'Sending timing', why: i.fistAt && ago(i.fistAt) !== 'today' ? `${timing} You sent this ${ago(i.fistAt)}.` : timing, action: 'Open Send drill', to: ['practice', 'send'] });
   // A week with little practice says nothing about the balance.
   if (i.week.seconds >= 20 * 60 && i.week.sending / i.week.seconds < 0.2) {
     out.push({
       id: 'sending',
       title: 'Send more',
-      why: `Sending was ${Math.round((i.week.sending / i.week.seconds) * 100)}% of your practice in the last 7 days (aim for 20% or more).`,
+      why: `You spent ${Math.round((i.week.sending / i.week.seconds) * 100)}% of your practice time sending in the last 7 days.`,
       action: 'Open Hear it, send it',
       to: ['practice', 'hear-send'],
     });

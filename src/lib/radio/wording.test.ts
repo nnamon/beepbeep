@@ -22,7 +22,7 @@ describe('Radio wording', () => {
   it('says how close two stations can be before they are read as one signal', () => {
     expect(findTuning.mergeHz).toBe(25);
     expect(SAME_HZ).toBe(findTuning.mergeHz);
-    expect(read('src/views/Radio.svelte')).toContain(`BeepBeep treats signals less than ${findTuning.mergeHz} Hz apart as one signal.`);
+    expect(read('src/views/Radio.svelte')).toContain(`Signals less than ${findTuning.mergeHz} Hz apart count as one.`);
     expect(read('AGENTS.md')).toContain(`Two stations less than ${findTuning.mergeHz} Hz apart are one signal.`);
     expect(read('README.md')).toContain(`Tones closer than ${findTuning.mergeHz} Hz share a channel.`);
   });

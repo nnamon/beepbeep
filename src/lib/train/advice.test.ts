@@ -71,19 +71,19 @@ describe('what to work on', () => {
     });
     expect(a.map((x) => x.id)).toEqual(['pair', 'weak', 'timing']);
     expect(a[1].title).toBe('Copy M and K');
-    expect(a[1].why).toBe('Your copying in the last 30 days. This round uses only these characters.');
+    expect(a[1].why).toBe('These were the characters you copied least accurately in the last 30 days. The round uses only these.');
     expect(a[1].lines).toEqual(['M · 5 of 10 right', 'K · 6 of 10 right']);
     expect(a[1].to).toEqual(['practice', 'copy', 'only', 'M', 'K']);
     expect(a[2].why).toBe('Word gaps short: 4.8 units, aim 7.');
   });
   it('writes about one character in the singular', () => {
     const [a] = advice({ ...none, chars: [{ t: '<AR>', n: 10, accuracy: 0.5 }] });
-    expect(a.why).toBe('Your copying in the last 30 days. It comes up more often in this round.');
+    expect(a.why).toBe('This was the character you copied least accurately in the last 30 days. It comes up more often in the round.');
     expect(a.lines).toEqual(['AR · 5 of 10 right']);
   });
   it('mentions the sending share only after 20 minutes in the week', () => {
     expect(advice({ ...none, week: { seconds: 600, sending: 0 } })).toEqual([]);
-    expect(advice({ ...none, week: { seconds: 2400, sending: 120 } })[0].why).toContain('Sending was 5% of your practice');
+    expect(advice({ ...none, week: { seconds: 2400, sending: 120 } })[0].why).toContain('You spent 5% of your practice time sending');
   });
   it('agrees with the gauges: long word gaps are fine, and the Timing notes setting counts', () => {
     expect(timingNote({ ...fist, wordGap: 9.5 })).toBeNull();

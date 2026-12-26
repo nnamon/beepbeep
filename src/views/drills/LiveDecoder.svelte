@@ -201,7 +201,7 @@
 
 {#snippet tape()}<KeyTape live={() => live} />{/snippet}
 
-<DrillFrame title="Live decoder" eyebrow={strict() ? 'Decoded after you pause' : 'Decoded as you key'} {running}>
+<DrillFrame title="Live decoder" eyebrow={strict() ? 'The text appears after you pause' : 'BeepBeep writes down what you send'} {running}>
   <Display foot={running && !strict() ? tape : undefined} label={running ? (strict() ? 'Listening to your key' : 'Decoded') : 'Not started'} tone={running ? 'tx' : ''} live={running} meta={running && report ? `${report.wpm.toFixed(0)} wpm` : ''} align="start">
   <div class="screen" aria-live="polite">
     {#if shown.length}

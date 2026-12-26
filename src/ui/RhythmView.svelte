@@ -8,6 +8,8 @@
     note?: string;
     /** How many of the marks have sounded so far while it plays: drawn in the receiving colour. */
     lit?: number;
+    /** While it plays again: how many of the marks have sounded. The rest are drawn faint. */
+    played?: number;
     /** Marks from one time to another that belong to a character missed, drawn in the colour for a miss. */
     missed?: { start: number; end: number }[];
     /** Whose it is: received or yours, right or missed. */
@@ -71,7 +73,7 @@
             y={r.style === 'outline' ? 0.5 : 0}
             width={Math.max(2, x(r, m.end) - x(r, m.start))}
             height={r.style === 'outline' ? height - 1 : height}
-            class="{r.style === 'outline' ? 'outline' : 'filled'} {j < (r.lit ?? 0) ? 'rx' : r.missed?.some((c) => m.start >= c.start && m.end <= c.end) ? 'miss' : (r.tone ?? '')}"
+            class="{r.style === 'outline' ? 'outline' : 'filled'} {j < (r.lit ?? 0) ? 'rx' : r.missed?.some((c) => m.start >= c.start && m.end <= c.end) ? 'miss' : (r.tone ?? '')} {r.played !== undefined && j >= r.played ? 'later' : ''}"
             vector-effect="non-scaling-stroke"
           />
         {/each}
@@ -160,6 +162,10 @@
 
   .filled.miss {
     fill: var(--fault);
+  }
+
+  .later {
+    opacity: 0.3;
   }
 
   .outline {

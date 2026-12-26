@@ -10,7 +10,7 @@ import { mixedPairs, type MixedPair } from '../train/pairs';
 import { accuracy, windowStats } from '../train/srs';
 import { drillOf, localDay, roundsDone, todaySteps, type Recorded, type Step } from '../train/today';
 import { ago } from '../train/advice';
-import { displayToken } from '../morse/code';
+import { nameOf } from '../train/compare';
 import { route } from './router.svelte';
 
 /** Kept for this tab, so reloading a drill keeps the line above it. A new day starts afresh. */
@@ -99,13 +99,14 @@ export function steps(): Step[] {
   return todaySteps({
     track: settings.track,
     stage: licwStage().id,
-    fresh: state.fresh.map(displayToken),
-    weak: state.weak.map(displayToken),
+    fresh: state.fresh.map(nameOf),
+    weak: state.weak.map(nameOf),
     weakTokens: state.weak,
     mixed: state.mixed,
-    added: [...level.added, ...(level.addedWords ?? [])].map(displayToken),
+    added: [...level.added, ...(level.addedWords ?? [])].map(nameOf),
     last: trackLevels().at(-1)?.id === level.id,
     sessionMinutes: settings.sessionMinutes,
+    voice: settings.voice !== 'off',
     day: state.day,
   });
 }

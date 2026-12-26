@@ -195,7 +195,7 @@ test('before Start: the instructions are plain text, with no reading box', async
     const intro = page.getByText("Connect your radio's audio to the microphone");
     await expect(intro).toBeVisible();
     await expect(page.locator('main .box')).toHaveCount(0);
-    expect(await intro.evaluate((p) => getComputedStyle(p).fontSize)).toBe('15px');
+    expect(await intro.evaluate((p) => getComputedStyle(p).fontSize)).toBe(size.width >= 861 ? '16px' : '15px');
     // Nothing is cut off: every paragraph shows in full.
     const cut = await page.evaluate(() => [...document.querySelectorAll('main .intro p')].filter((p) => p.scrollHeight > p.clientHeight + 1).length);
     expect(cut).toBe(0);

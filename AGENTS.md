@@ -78,6 +78,10 @@ Use these terms and only these. If you need a new term, add it here first.
 | drill | One of BeepBeep's own practice screens: Copy drill, Send drill. | |
 | round | One run of a Pocket quiz. | stage |
 | prompt | One thing a drill plays for you to copy, or shows for you to send. In Pocket it is a question. | item, card |
+| Pause, Resume | Stop the clock and the sound of a running drill, and carry on with the same prompt. | |
+| Short combinations | Pocket's round of letters often sent together, such as CQ, DE and ING. | chunks |
+| Find the keys | An unscored round in Time to recognise that shows a character for you to press on the keyboard. | |
+| Save log | The button on Progress that saves the QSO log as a .csv file. | export (for the log) |
 | callsign | One word. | call sign |
 | QSO | A contact between two stations. Explain it the first time it appears on a screen. | |
 | your turn | The part of a QSO you send. "over" only with an explanation. | over (alone) |

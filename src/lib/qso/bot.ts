@@ -18,7 +18,7 @@ export const FORMATS: { id: Format; name: string; exchange: string }[] = [
   { id: 'pota', name: 'POTA', exchange: 'Answer a Parks on the Air station operating from a park: exchange callsigns, 5NN (the signal report 599) and regions.' },
   { id: 'sota', name: 'SOTA', exchange: 'Answer a Summits on the Air station operating from a hilltop: exchange callsigns, signal reports and regions.' },
   { id: 'contest', name: 'Contest', exchange: 'Exchange callsigns, 5NN (the signal report 599) and serial numbers.' },
-  { id: 'pileup', name: 'DX pileup', exchange: 'Several stations call you at once. Choose one callsign and reply to that station.' },
+  { id: 'pileup', name: 'DX pileup', exchange: 'Several distant (DX) stations call you at once. Choose one callsign and reply to that station.' },
 ];
 
 /** Formats with short exchanges, where K at the end is optional. */

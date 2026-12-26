@@ -12,6 +12,7 @@
   import Select from '../../ui/Select.svelte';
   import SpeedSteps from '../../ui/SpeedSteps.svelte';
   import RhythmView from '../../ui/RhythmView.svelte';
+  import { follow, played, sounding } from '../../lib/audio/sounding.svelte';
   import { engine } from '../../lib/audio/engine';
   import { confusions } from '../../lib/state/db';
   import { route } from '../../lib/state/router.svelte';
@@ -148,7 +149,7 @@
     for (const [k, t] of both.entries()) {
       if (k) await wait(300);
       if (me !== turn || mine !== hearing) return;
-      await (await playCw(t, { plain: true })).done;
+      await follow(`pair ${t}`, await playCw(t, { plain: true })).done;
     }
   }
 
@@ -244,9 +245,9 @@
     {#if choices.length > 1}<Segmented label="Characters" bind:value={chosen} options={choices.map((p) => ({ value: idOf(p), label: `${displayToken(p[0])} and ${displayToken(p[1])}` }))} />{/if}
     <div class="pads preview">
       {#each pair as t, k (t)}
-        <button type="button" class="pad mono" onclick={() => playCw(t, { plain: true })} aria-label="Hear {displayToken(t)}"
+        <button type="button" class="pad mono" onclick={() => hear(t)} aria-label="Hear {displayToken(t)}"
           ><span class:prosign={isProsign(t)}>{displayToken(t)}</span>
-          {#if !strict()}<span class="bars"><RhythmView rows={[{ label: '', marks: rows[k].marks, tone: 'rx' }]} labelWidth={0} fixedSpan={span} center /></span>{/if}</button
+          {#if !strict()}<span class="bars"><RhythmView rows={[{ label: '', marks: rows[k].marks, tone: 'rx', played: played(`pair ${t}`) }]} labelWidth={0} fixedSpan={span} center /></span>{/if}</button
         >
       {/each}
     </div>
@@ -272,12 +273,13 @@
         <button
           type="button"
           class="pad mono"
+          class:sounds={stage === 'missed' && sounding.id === `pair ${t}`}
           class:it={(stage === 'missed' || (right && !strict())) && t === item}
           class:not={stage === 'missed' && t !== item}
           aria-label={stage === 'missed' ? `Hear ${displayToken(t)} again` : undefined}
           onclick={() => (stage === 'missed' ? hear(t) : choose(t))}
           ><span class:prosign={isProsign(t)}>{displayToken(t)}</span>{#if stage === 'missed'}<span class="bars"
-              ><RhythmView rows={[{ label: '', marks: rows[k].marks, tone: t === item ? 'ok' : 'miss' }]} labelWidth={0} fixedSpan={span} center /></span
+              ><RhythmView rows={[{ label: '', marks: rows[k].marks, tone: t === item ? 'ok' : 'miss', played: played(`pair ${t}`) }]} labelWidth={0} fixedSpan={span} center /></span
             ><span class="again" aria-hidden="true"><Icon name="play" size={14} /> Hear it</span>{:else}<span class="key" aria-hidden="true">{k ? '→' : '←'}</span>{/if}</button
         >
       {/each}
@@ -369,8 +371,16 @@
     border-color: var(--ink);
   }
 
+  /* Pressed: it answers at once, before the result is known. */
   .pad:active {
+    border-color: var(--ink);
     background: var(--surface-2);
+  }
+
+  /* After a miss: the one you are hearing now. */
+  .pad.sounds {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
   }
 
   .pad.it {

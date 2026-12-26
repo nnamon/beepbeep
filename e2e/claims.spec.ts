@@ -89,7 +89,8 @@ test('TTR: an answer given early does not start the bar of the next character', 
 
 test('Sound surfing: stopped early, it does not raise the overall speed', async ({ page }) => {
   await instrument(page);
-  await settings(page, { ...BASE, ...LAST, charWpm: 25, effectiveWpm: 12, autoTaper: true });
+  // The last lesson before the prosigns, so every character is one key.
+  await settings(page, { ...BASE, ...KOCH, level: { koch: 'koch-39', licw: 'licw-bc1-REA' }, charWpm: 25, effectiveWpm: 12, autoTaper: true });
   await page.goto('./#/practice/ifr');
   await start(page);
   const text = await heard(page, 0);

@@ -24,7 +24,7 @@
   signal.receiving = true;
 
   let idx = $state(0);
-  let stage = $state<'ready' | 'intro' | 'playing' | 'scored' | 'revealed' | 'done'>('ready');
+  let stage = $state<'ready' | 'intro' | 'playing' | 'tried' | 'scored' | 'revealed' | 'done'>('ready');
   let hits = $state(0);
   let occurrences = $state(0);
   let extra = $state(0);
@@ -35,6 +35,14 @@
   /** Which of the three it is on, while it plays alone. */
   let example = $state(0);
   let rounds = 0;
+  /** Trying it out: 5 sounds, each answer named at once, and nothing saved. */
+  let trial = $state(false);
+  let said = $state<'' | 'yes' | 'no'>('');
+  /** Taps so far, and a short change of colour for each one: it says the tap was heard, not whether it was right. */
+  let count = $state(0);
+  let pulse = $state(false);
+  let pulseTimer: ReturnType<typeof setTimeout> | null = null;
+  let heardChars: { token: string; start: number; end: number }[] = [];
   /** Bumped on each play and on leaving, so a stream still to come doesn't start. */
   let run = 0;
   /** Of the 20 sounds, how many are the new one, and how many of those to catch. */
@@ -44,24 +52,28 @@
   const LATE = 1.2;
   const target = $derived(targets[idx]);
 
-  function stream(t: string): string[] {
+  function stream(t: string, n: number, want: number): string[] {
     const others = [...new Set([...level.known.filter((k) => k !== t)])];
     const pool = others.length ? others : ['E', 'T', 'M', 'I'];
     const seq: string[] = [];
-    const n = 20;
-    const want = TIMES;
     const slots = shuffle(rng, Array.from({ length: n }, (_, k) => k)).slice(0, want);
     for (let k = 0; k < n; k++) seq.push(slots.includes(k) ? t : pick(rng, pool));
     return seq;
   }
 
-  async function play() {
+  async function play(tryOut = false) {
     if (stage === 'intro' || stage === 'playing') return;
     const me = ++run;
-    if (!rounds) practice.start();
-    else practice.touch();
-    const seq = stream(target);
+    trial = tryOut;
+    if (!tryOut) {
+      if (!rounds) practice.start();
+      else practice.touch();
+    }
+    const seq = tryOut ? stream(target, 5, 2) : stream(target, 20, TIMES);
     taps = [];
+    count = 0;
+    said = '';
+    heardChars = [];
     void keepAwake(true);
     const sp = receiveSpeeds();
     // The one to catch, on its own first.
@@ -75,20 +87,38 @@
     stage = 'playing';
     const pb = await playCw(seq.join(' '), { charWpm: sp.charWpm, effectiveWpm: sp.effectiveWpm, plain: true });
     startTime = pb.startTime;
+    heardChars = pb.schedule!.chars.filter((c) => c.token !== ' ');
     await pb.done;
     if (me !== run) return;
     // The last sound has as long to be caught as the others.
     await wait(LATE * 1000);
     if (me !== run) return;
-    score(pb.schedule!.chars.filter((c) => c.token !== ' '));
+    score(heardChars);
   }
 
   function tap() {
-    if (stage === 'playing') taps.push(engine.now - startTime);
+    if (stage !== 'playing') return;
+    const t = engine.now - startTime;
+    taps.push(t);
+    count++;
+    pulse = true;
+    if (pulseTimer) clearTimeout(pulseTimer);
+    pulseTimer = setTimeout(() => (pulse = false), 140);
+    if (trial) said = heardChars.some((c) => c.token === target && t >= c.start && t <= c.end + LATE) ? 'yes' : 'no';
+  }
+
+  // A screen reader or a switch presses the button without a pointer: that is a tap too, but not one twice.
+  let pointed = 0;
+  function press() {
+    pointed = performance.now();
+    tap();
+  }
+  function click(e: MouseEvent) {
+    if (e.detail === 0 && performance.now() - pointed > 700) tap();
   }
 
   function score(chars: { token: string; start: number; end: number }[]) {
-    rounds++;
+    if (!trial) rounds++;
     const windows = chars.filter((c) => c.token === target).map((c) => ({ a: c.start, b: c.end + LATE, hit: false }));
     let falseTaps = 0;
     for (const t of taps) {
@@ -99,6 +129,10 @@
     occurrences = windows.length;
     hits = windows.filter((w) => w.hit).length;
     extra = falseTaps;
+    if (trial) {
+      stage = 'tried';
+      return;
+    }
     all = { hits: all.hits + hits, of: all.of + occurrences, extra: all.extra + falseTaps };
     if (hits >= NEED && falseTaps <= 2) {
       stage = 'revealed';
@@ -153,11 +187,11 @@
     if (e.code === 'Space') {
       e.preventDefault();
       // Held down, Space repeats: that is still one tap.
-      if (!e.repeat) tap();
+      if (!e.repeat) press();
     } else if (e.key === 'Enter') {
       e.preventDefault();
       if (!targets.length) return;
-      if (stage === 'ready' || stage === 'scored') void play();
+      if (stage === 'ready' || stage === 'scored' || stage === 'tried') void play();
       else if (stage === 'revealed') nextTarget();
     }
   }
@@ -170,16 +204,21 @@
     <p class="lead">{level.name} doesn't add any new characters, so there is nothing to spot here.</p>
   {:else if stage === 'ready'}
     <p class="lead">Listen to the same sound 3 times. Then tap whenever you hear it among the other sounds.</p>
-    <p class="muted lead">It is one of your lesson's new characters, and it plays {TIMES} times. Catch at least {NEED} of them and make no more than 2 extra taps to see its name.</p>
+    <p class="muted lead">The new sound plays {TIMES} times. Catch at least {NEED} and make no more than 2 extra taps to see its name. You can try it with 5 sounds first.</p>
   {:else if stage === 'intro' || stage === 'playing'}
     <Display label="Receiving" tone="rx" live>
       <p class="big">{stage === 'intro' ? 'Listen for this sound.' : 'Tap whenever you hear it.'}</p>
-      <p class="muted">{stage === 'intro' ? `Playing ${Math.min(example, 3)} of 3` : 'Other characters are playing too.'}</p>
+      {#if stage === 'intro'}
+        <p class="three"><span class="visually-hidden">Playing {Math.min(example, 3)} of 3</span>{#each [1, 2, 3] as k (k)}<span aria-hidden="true" class:past={example >= k}>{k}</span>{/each}</p>
+      {:else}<p class="muted" role="status">{said === 'yes' ? 'Yes, that was it.' : said === 'no' ? 'That was another sound.' : 'Other characters are playing too.'}</p>{/if}
     </Display>
-    <button type="button" class="tap" aria-disabled={stage === 'intro'} onpointerdown={tap}>Tap<span class="muted">{stage === 'intro' ? 'Listen first' : 'Space'}</span></button>
+    <button type="button" class="tap" class:pulse aria-disabled={stage === 'intro'} onpointerdown={press} onclick={click}>{stage === 'intro' ? 'Listen first' : 'Tap'}<span class="muted">{stage === 'intro' ? 'Tap here when the round starts.' : count ? `${count} ${count === 1 ? 'tap' : 'taps'}` : 'or press Space'}</span></button>
+  {:else if stage === 'tried'}
+    <p class="big">You caught {hits} of {occurrences}{extra ? `, with ${extra} extra ${extra === 1 ? 'tap' : 'taps'}` : ''}.</p>
+    <p class="muted lead">This try isn't saved. The round has 20 sounds, and {TIMES} of them are the new one.</p>
   {:else if stage === 'scored'}
     <p class="big">You caught {hits} of {occurrences}{extra ? `, with ${extra} extra ${extra === 1 ? 'tap' : 'taps'}` : ''}.</p>
-    <p class="muted">Catch at least {NEED} of the {occurrences} sounds, with no more than 2 extra taps, to learn its name. Press Again to hear the sound on its own first.</p>
+    <p class="muted lead">Catch at least {NEED}, with no more than 2 extra taps, to see its name. Press Again to hear the sound 3 times before the next round.</p>
   {:else if stage === 'revealed'}
     <Display label="It was" tone="ok">
       <TokenText tokens={[{ t: target }]} size="display" />
@@ -194,11 +233,15 @@
     {#if !targets.length}
       <Button kind="primary" href="#/practice">Back to Practice</Button>
     {:else if stage === 'ready'}
-      <Button kind="primary" onclick={play} hint="Enter">Play</Button>
+      <Button kind="primary" onclick={() => play()} hint="Enter">Play</Button>
+      <Button onclick={() => play(true)}>Try 5 sounds first</Button>
+    {:else if stage === 'tried'}
+      <Button kind="primary" onclick={() => play()} hint="Enter">Start the round</Button>
+      <Button onclick={() => play(true)}>Try 5 sounds again</Button>
     {:else if stage === 'intro' || stage === 'playing'}
       <Button onclick={stop} hint="Esc">Stop</Button>
     {:else if stage === 'scored'}
-      <Button kind="primary" onclick={play} hint="Enter">Again</Button>
+      <Button kind="primary" onclick={() => play()} hint="Enter">Again</Button>
     {:else if stage === 'revealed'}
       <Button kind="primary" onclick={nextTarget} hint="Enter">{idx < targets.length - 1 ? 'Next character' : 'Finish'}</Button>
       {#if settings.voice !== 'off'}<Button onclick={() => say(target)}>Say it again</Button>{/if}
@@ -228,6 +271,7 @@
     justify-content: center;
     gap: var(--s-1);
     touch-action: manipulation;
+    transition: background-color var(--transition), border-color var(--transition);
   }
 
   .tap[aria-disabled='true'] {
@@ -244,8 +288,34 @@
     border-color: var(--ink);
   }
 
-  .tap:active {
-    background: var(--surface-2);
+  /* Each tap answers at once, from a finger, the mouse or Space. */
+  .tap.pulse {
+    border-color: var(--signal);
+    background: var(--signal-soft);
+    transition: none;
+  }
+
+  /* The 3 plays of the sound to catch, filled as they come. */
+  .three {
+    display: flex;
+    gap: var(--s-1);
+  }
+
+  .three > span[aria-hidden] {
+    display: grid;
+    place-content: center;
+    width: var(--s-4);
+    height: var(--s-4);
+    border: 1.5px solid var(--line-strong);
+    border-radius: 50%;
+    color: var(--muted);
+    font-size: var(--size-s);
+  }
+
+  .three > .past {
+    border-color: var(--rx);
+    background: var(--rx-soft);
+    color: var(--rx);
   }
 
   .big {

@@ -31,6 +31,8 @@ async function open(page: Page, extra: Record<string, unknown> = {}) {
 }
 
 async function setup(page: Page, format: string, opener: 'The station' | 'You', speed = 30) {
+  const more = page.getByRole('button', { name: 'Change format' });
+  if (await more.isVisible()) await more.click();
   await page.locator('.formats label', { has: page.locator('.name', { hasText: new RegExp(`^${format}$`) }) }).click();
   await page.getByRole('radiogroup', { name: 'Who sends CQ' }).getByRole('radio', { name: opener }).click();
   await page.getByLabel(/^Station (character )?speed$/).fill(String(speed));
@@ -191,7 +193,7 @@ test('the QSO log: SST has no report and says so; a city-state QTH shows once', 
   await open(page);
   // Progress opens the database; the log is written into it, then read again.
   await page.getByRole('link', { name: 'Progress' }).first().click();
-  await expect(page.getByText('Complete a practice session to see your results.')).toBeVisible();
+  await expect(page.getByText('Complete a practice session to see your results:')).toBeVisible();
   await page.evaluate(async () => {
     const db: IDBDatabase = await new Promise((res, rej) => {
       const r = indexedDB.open('beepbeep', 1);

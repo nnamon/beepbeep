@@ -462,7 +462,7 @@
       {/if}
       <!-- The detector's limits (detector.ts: at most 8 channels; peaks closer than findTuning.mergeHz share one). -->
       <p class="muted">
-        BeepBeep reads up to 8 signals at the same time. BeepBeep treats signals less than 25 Hz apart as one signal. Pitch is
+        BeepBeep reads up to 8 signals at the same time. Signals less than 25 Hz apart count as one. Pitch is
         shown in Hz and speed in wpm (words per minute).
       </p>
       {#if devices.length > 1}
@@ -580,7 +580,7 @@
         <details class="small about">
           <summary>About Radio</summary>
           <p class="muted">
-          By default, the main box follows whichever signal is sending and stays put while you scroll back. Pitch is in Hz,
+          BeepBeep follows the signal that is sending. It keeps the same signal while you scroll back. Pitch is in Hz,
           speed is in wpm (words per minute). Strength (strong, fair or weak) tells you how far the signal rises above the
           background noise. Quiet means nothing has been heard for 30 seconds, and ○ marks a character BeepBeep couldn't read.
           </p>
@@ -624,7 +624,7 @@
 
 <!-- Facts about a signal on one line, a dot between them; a screen reader hears commas. -->
 {#snippet facts(items: string[])}{#each items.filter(Boolean) as f, k (k)}<span>{#if k}<span class="sep" aria-hidden="true">·</span><span class="visually-hidden">, </span>{/if}<span
-      >{#if f.startsWith('strength: ')}<span class="pre">strength:</span>{' '}{f.slice(10)}{:else}{f}{/if}</span
+      >{#if f.startsWith('strength: ')}<span class="whole"><span class="pre">strength:</span>{' '}{f.slice(10)}</span>{:else}{f}{/if}</span
     ></span>{/each}{/snippet}
 
 {#snippet text(s: string)}{#each parts(s) as p, k (k)}{#if p.kind === 'prosign'}<span class="prosign">{p.text}</span>{:else if p.kind === 'unreadable'}<span
@@ -634,6 +634,10 @@
       >{:else}{p.text}{/if}{/each}{/snippet}
 
 <style>
+  .whole {
+    white-space: nowrap;
+  }
+
   .sizer {
     display: none;
     min-height: var(--target-min);
@@ -1078,7 +1082,7 @@
   /* A phone on its side: little height, so the box takes what there is. */
   @media (orientation: landscape) and (max-height: 500px) {
     .box {
-      --box-height: max(120px, calc(100dvh - 190px));
+      --box-height: max(100px, calc(100dvh - 252px));
 
       padding: var(--s-1) var(--s-2);
       font-size: var(--size-big);

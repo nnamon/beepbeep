@@ -30,7 +30,7 @@
   import type { BotIdentity } from '../lib/qso/bot';
   import { checkField, checkSend, type FieldCheck, type Verdict } from '../lib/qso/check';
   import { words } from '../lib/qso/parse';
-  import { followInput, playCw, receiveSpeeds, saveSession, sendInput, type PlayOpts } from '../lib/train/session';
+  import { followInput, playCw, receiveSpeeds, saveSession, sendInput, straightOnly, type PlayOpts } from '../lib/train/session';
   import { textTokens } from '../lib/util/text';
   import type { DecoderOutput } from '../lib/decoder/decoder';
   import { mulberry32, randomSeed } from '../lib/util/random';
@@ -407,7 +407,7 @@
   const KEY_WITH = $derived([
     { value: 'mic' as const, label: 'Microphone' },
     { value: 'touch' as const, label: 'Touch key' },
-    settings.input === 'iambicA' || settings.input === 'iambicB'
+    !straightOnly() && (settings.input === 'iambicA' || settings.input === 'iambicB')
       ? { value: settings.input, label: settings.input === 'iambicA' ? 'Paddles A' : 'Paddles B' }
       : { value: 'straight' as const, label: 'Straight key' },
   ]);
@@ -416,6 +416,12 @@
   const headline = (v: Verdict) => (v.result === 'pass' ? 'That matches.' : (v.notes[0] ?? 'Part of the reply is missing.'));
   const others = (v: Verdict) => (v.result === 'pass' ? v.notes : v.notes.slice(1));
   let speedsOpen = $state(false);
+  /** The form for your own details is open. */
+  let editing = $state(false);
+  /** The first lesson not finished yet, or the first of all. */
+  const upNext = $derived(LESSONS.find((l) => !done[l.id]) ?? LESSONS[0]);
+  /** The same kind of contact in the simulator. */
+  const tryIt = $derived(href('qso', 'try', lesson?.id === 'pota' ? 'pota' : 'ragchew', lesson?.id === 'call-cq' ? 'you' : 'bot'));
 </script>
 
 <svelte:window onkeydown={onkey} onkeyup={(e) => press(e, false)} onpointerdown={(e) => press(e, true)} onpointerup={(e) => press(e, false)} />
@@ -429,15 +435,29 @@
         <div><Button onclick={() => (practice.on = false)}>Use my own details</Button></div>
       {:else}
       {#if !ready}
-        <p>BeepBeep uses your callsign, name and location in your replies. Enter them below or use practice details.</p>
-        {#if !lesson}<div><Button kind="primary" onclick={() => (practice.on = true)}>Use practice details</Button></div>{/if}
+        <p>Enter your callsign, name and location, or start with practice details.</p>
       {/if}
       <StationFields />
       <p class="muted small">
-        The lessons put these details into the replies you send, and they are saved in Settings. Leave Region blank for a
-        city-state like Singapore.
+        BeepBeep uses these details in your replies and saves them in Settings. Leave Region blank for a city-state such as
+        Singapore.
       </p>
       {/if}
+{/snippet}
+
+{#snippet lessons()}
+    <ol class="lessons">
+      {#each LESSONS as l, i (l.id)}
+        <li>
+          <a href={href('qso', 'learn', l.id)}>
+            <span class="n num" class:did={done[l.id]}>{#if done[l.id]}<Icon name="check" size={18} />{:else}{i + 1}{/if}</span>
+            <span class="name">{l.name}</span>
+            <span class="text muted">{l.summary}</span>
+          </a>
+          {#if done[l.id]}<span class="done muted small">Done {done[l.id] === 1 ? 'once' : `${done[l.id]} times`}</span>{/if}
+        </li>
+      {/each}
+    </ol>
 {/snippet}
 
 {#if !lesson}
@@ -451,11 +471,30 @@
       each answer.
     </p>
 
-    <div class="you">
-      <h2>Your station</h2>
-      {@render station()}
+    <div class="you" class:slim={ready && !editing}>
+      {#if ready && !editing}
+        <p><span class="muted">{practice.on ? 'Practice details:' : 'Your station:'}</span> <span class="mono">{[me.call, me.name, me.qth, me.state].map((x) => x.trim().toUpperCase()).filter(Boolean).join(' · ')}</span></p>
+        <Button kind="quiet" onclick={() => (practice.on ? (practice.on = false) : (editing = true))}>{practice.on ? 'Use my own details' : 'Change'}</Button>
+      {:else if !ready && !editing}
+        <p>Your replies need a callsign, a name and a location. You can start with practice details: <span class="mono">{SAMPLE.call}</span>, <span class="mono">{SAMPLE.name}</span>, <span class="mono">{SAMPLE.qth}</span>.</p>
+        <div class="row">
+          <Button kind="primary" onclick={() => (practice.on = true)}>Use practice details</Button>
+          <Button onclick={() => (editing = true)}>Enter my details</Button>
+        </div>
+      {:else}
+        <h2>Your station</h2>
+        {@render station()}
+        <div><Button kind={ready ? 'primary' : 'secondary'} onclick={() => (editing = false)}>{ready ? 'Done' : 'Close'}</Button></div>
+      {/if}
     </div>
 
+    {#if ready && !editing}
+      <div><Button kind="primary" href={href('qso', 'learn', upNext.id)}>{done[upNext.id] ? 'Repeat' : 'Start'}: {upNext.name}</Button></div>
+    {/if}
+
+    {@render lessons()}
+
+    <h2 class="how">How you practise</h2>
     <div class="options">
       <div>
         <span class="label">What to send</span>
@@ -466,25 +505,13 @@
         <Segmented label="Your part" bind:value={settings.qsoInput} options={[{ value: 'key', label: 'Key it' }, { value: 'type', label: 'Type it' }]} />
       </div>
     </div>
-    <p class="muted small">You can type your reply or send it with a key. Choose how much of the reply you want to see.</p>
+    <p class="muted small">You can type your reply or send it with a key. These choices apply to every lesson.</p>
 
     <div class="speeds">
       <div><Button expanded={speedsOpen} onclick={() => (speedsOpen = !speedsOpen)}>{speedsOpen ? 'Close speeds' : 'Change speeds'}</Button></div>
       {#if speedsOpen}<SpeedSteps />{/if}
     </div>
 
-    <ol class="lessons">
-      {#each LESSONS as l, i (l.id)}
-        <li>
-          <a href={href('qso', 'learn', l.id)}>
-            <span class="n num" class:did={done[l.id]}>{#if done[l.id]}<Icon name="check" size={18} />{:else}{i + 1}{/if}</span>
-            <span class="name">{l.name}</span>
-            <span class="text muted">{l.summary}</span>
-          </a>
-          {#if done[l.id]}<span class="done muted small">Done {done[l.id] === 1 ? 'once' : `${done[l.id]} times`}</span>{/if}
-        </li>
-      {/each}
-    </ol>
   </section>
 {:else}
   <DrillFrame
@@ -498,7 +525,7 @@
     {:else if !steps.length}
       <p class="lead">{lesson.summary}</p>
       <div class="speeds"><SpeedSteps /></div>
-      <p class="muted">BeepBeep chooses a station when you start, and you can try any step again.</p>
+      <p class="muted">You can repeat a reply before moving on.</p>
     {:else if finished}
       <p class="big">You finished this lesson.</p>
       <p>You got {firstTry} of {checked} {checked === 1 ? 'step' : 'steps'} right on the first try.</p>
@@ -573,7 +600,7 @@
           {#if !verdict}
             <div class="keywith">
               <span class="label">Key with</span>
-              <Segmented label="Key with" bind:value={settings.input} options={KEY_WITH} />
+              <Segmented label="Key with" value={sendInput()} onchange={(v) => (settings.input = v)} options={KEY_WITH} />
             </div>
             <!-- A blocked or missing microphone: InputHelp says so and offers the touch key. -->
             {#if settings.input === 'mic' && !signal.error}
@@ -591,7 +618,7 @@
           <div class="result {verdict.result}">
             <p class="big">{headline(verdict)}</p>
             {#if others(verdict).length}<ul>{#each others(verdict) as n, i (i)}<li>{n}</li>{/each}</ul>{/if}
-            {#if extras.length}<p class="muted">Not needed here: {extras.join(' ')}.</p>{/if}
+            {#if extras.length}<p class="muted">You can leave out <span class="mono">{extras.join(' ')}</span>.</p>{/if}
           </div>
         {/if}
       {/if}
@@ -606,6 +633,7 @@
         {#if finished}
           {@const at = LESSONS.findIndex((l) => l.id === lesson.id)}
           {#if LESSONS[at + 1]}<Button href={href('qso', 'learn', LESSONS[at + 1].id)}>Next: {LESSONS[at + 1].name}</Button>{/if}
+          <Button href={tryIt}>Try this in a QSO</Button>
           <Button kind="quiet" href={href('qso', 'learn')}>All lessons</Button>
         {/if}
       {:else if step?.kind === 'note'}
@@ -684,6 +712,22 @@
     border: var(--hairline) solid var(--line);
     border-radius: var(--radius);
     background: var(--surface);
+  }
+
+  .you.slim {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--s-half) var(--s-1) var(--s-half) var(--s-2);
+  }
+
+  .slim p {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .how {
+    font-size: var(--size-m);
   }
 
   .fields label,

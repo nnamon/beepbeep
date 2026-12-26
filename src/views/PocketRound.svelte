@@ -10,7 +10,10 @@
   import Readout from '../ui/Readout.svelte';
   import TokenText from '../ui/TokenText.svelte';
   import RhythmView, { type RhythmRow } from '../ui/RhythmView.svelte';
-  import { engine } from '../lib/audio/engine';
+  import { engine, IS_IOS } from '../lib/audio/engine';
+  import { follow, played } from '../lib/audio/sounding.svelte';
+  import Correction from '../ui/Correction.svelte';
+  import { nameOf } from '../lib/train/compare';
   import { say } from '../lib/audio/speech';
   import { settings, strict } from '../lib/state/settings.svelte';
   import { signal } from '../lib/state/signal.svelte';
@@ -22,7 +25,6 @@
   import Typed from '../ui/Typed.svelte';
   import RoundBar from '../ui/RoundBar.svelte';
   import { drillFocus } from '../lib/state/focus.svelte';
-  import { encodePart } from '../lib/util/path';
   import { pickNext, type ItemStat } from '../lib/train/srs';
   import { items, type Material } from '../lib/train/generate';
   import { CHUNKS, COMMON_WORDS, QSO_WORDS, usesOnly, wordsFromKnown } from '../lib/train/words';
@@ -114,7 +116,15 @@
 
 
   onMount(() => {
-    if (untrack(() => now)) void begin();
+    if (!untrack(() => now)) return;
+    void (async () => {
+      if (IS_IOS) {
+        // Until a tap has turned sound on, nothing can be heard: wait for Start here instead of asking in silence.
+        await Promise.race([engine.ensure().catch(() => undefined), wait(600)]);
+        if (engine.ctx?.state !== 'running') return;
+      }
+      if (phase === 'ready') void begin();
+    })();
   });
 
   /** The questions you missed, once more. */
@@ -205,7 +215,7 @@
     // After a miss it plays again on its own; the answer is already in.
     if (phase === 'reveal') {
       engine.stopAll();
-      return void (await playCw(item, { plain: true }));
+      return void follow('sent', await playCw(item, { plain: true }));
     }
     replays++;
     engine.stopAll();
@@ -221,7 +231,7 @@
     for (const [k, t] of [last.item, last.got].entries()) {
       if (k) await wait(250);
       if (me !== turn || mine !== playing) return;
-      await (await playCw(t, { plain: true })).done;
+      await follow(k ? 'got' : 'sent', await playCw(t, { plain: true })).done;
     }
   }
 
@@ -295,12 +305,12 @@
     }
     last = { item, got, ok, rows };
     if (!ok) {
-      await (await playCw(item, { plain: true })).done;
+      await follow('sent', await playCw(item, { plain: true })).done;
       if (me !== turn) return;
       if (single && got && textTokens(got).length === 1) {
         await wait(250);
         if (me !== turn) return;
-        await (await playCw(got, { plain: true })).done;
+        await follow('got', await playCw(got, { plain: true })).done;
       }
     } else {
       void say(item);
@@ -362,8 +372,6 @@
     }
     return [...c.values()].sort((a, b) => b.n - a.n).slice(0, 5);
   });
-  /** The pair mixed up most, if both are characters of this lesson: Tell two apart practises it. */
-  const mixed = $derived(pairs.map((p) => [p.want, p.got]).find((p) => p.every((c) => level.known.includes(c))) ?? null);
   /** Prosigns by their letters, as they are written everywhere else. */
   const shownAs = (t: string) => textTokens(t).map(displayToken).join('');
   const right = $derived(log.filter((l) => l.ok).length);
@@ -383,6 +391,11 @@
     if (e.key === 'Escape') {
       if (log.length && (phase === 'quiz' || phase === 'reveal')) finishEarly();
       else go('pocket');
+      return;
+    }
+    if (e.altKey && e.code === 'KeyR' && phase === 'quiz') {
+      e.preventDefault();
+      if (!e.repeat) void replay();
       return;
     }
     if (forControl(e) || e.repeat) return;
@@ -449,8 +462,9 @@
     {#if opened}
       <p class="opened">You got {right} of {log.length} right. {opened.name} adds <span class="mono">{opened.added.map(displayToken).join(' ')}</span>.</p>
     {:else if stage === 'characters'}
-      <p class="muted">{repeat ? "You repeated the questions you missed. This round doesn't count towards the next lesson." : atEnd ? 'You have reached the last lesson. You can practise these characters again.' : `${log.length < ROUND ? `You answered ${log.length} of ${ROUND} questions. ` : ''}If you score at least ${Math.round(threshold * 100)}% in a full round, BeepBeep suggests the next lesson.`}</p>
+      <p class="muted">{repeat ? "You repeated the questions you missed. This round doesn't count towards the next lesson." : atEnd ? 'This is the last lesson. You can repeat the round.' : `${log.length < ROUND ? `You answered ${log.length} of ${ROUND} questions. ` : ''}If you score at least ${Math.round(threshold * 100)}% in a full round, BeepBeep suggests the next lesson.`}</p>
     {/if}
+    <Correction rows={log.map((l) => ({ want: l.item, got: l.got }))} />
     {#if missed.length}
       <Misses misses={missed.map((l) => ({ want: l.item, got: l.got, charWpm: receiveSpeeds().charWpm, effectiveWpm: receiveSpeeds().effectiveWpm }))} />
     {/if}
@@ -469,7 +483,6 @@
       {#if opened}<Button kind="primary" onclick={nextLesson}>Next lesson</Button>{/if}
       <Button kind={opened ? 'secondary' : againKind()} onclick={() => begin()}>{opened ? `Stay on ${level.name}` : 'Another round'}</Button>
       {#if missed.length}<Button onclick={missedAgain}>{missed.length === 1 ? 'Repeat the missed question' : `Repeat ${missed.length} missed questions`}</Button>{/if}
-      {#if mixed}<Button href={href('practice', 'pair', encodePart(mixed[0]), encodePart(mixed[1]))}>Tell {displayToken(mixed[0])} and {displayToken(mixed[1])} apart</Button>{/if}
       <Button href={href('pocket')}>All rounds</Button>
     </div>
   {:else}
@@ -480,7 +493,7 @@
       {#if phase === 'reveal' && last && !strict()}
         <span class="label">{last.ok ? 'Right' : 'It was'}</span>
         <Compare want={last.item} got={last.got} />
-        {#if last.rows.length && !strict()}<div class="rhythm"><RhythmView rows={last.rows} labelWidth={90} unit={1.2 / receiveSpeeds().charWpm} /></div>{/if}
+        {#if last.rows.length && !strict()}<div class="rhythm"><RhythmView rows={last.rows.map((r, k) => ({ ...r, played: played(k ? 'got' : 'sent') }))} labelWidth={90} unit={1.2 / receiveSpeeds().charWpm} /></div>{/if}
       {:else}
         <span class="muted">Tap to replay</span>
         <Typed {typed} caret={!single} />
@@ -608,6 +621,12 @@
     border-color: var(--signal);
     background: var(--signal);
     color: var(--signal-ink);
+  }
+
+  /* Pressed: it gives a little, as the answer keys do. */
+  .play:active:not(:disabled) {
+    transform: translateY(1px);
+    border-color: var(--ink);
   }
 
   .play:disabled {

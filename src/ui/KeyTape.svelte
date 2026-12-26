@@ -29,7 +29,7 @@
       const css = getComputedStyle(canvas);
       const dpr = window.devicePixelRatio || 1;
       // Nothing moved: the last mark has left the tape, or motion is reduced and no mark ended.
-      const key = `${width} ${dpr} ${css.color} ${marks.length} ${!still.matches && (open !== null || (last && now - last.end < seconds)) ? now : ''}`;
+      const key = `${width} ${dpr} ${css.color} ${marks.length} ${last?.end ?? ''} ${!still.matches && (open !== null || (last && now - last.end < seconds)) ? now : ''}`;
       if (key === drawn) return;
       drawn = key;
       canvas.width = Math.round(width * dpr);

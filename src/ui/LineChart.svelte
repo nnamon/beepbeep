@@ -120,7 +120,7 @@
       aria-valuetext="{fmt(points[active ?? points.length - 1].y)} {unit}, {date(points[active ?? points.length - 1].t)}"
       tabindex="0"
       onpointermove={move}
-      onpointerleave={() => (active = null)}
+      onpointerleave={(e) => { if (e.pointerType === 'mouse') active = null; }}
       onkeydown={key}
       onblur={() => (active = null)}
     >

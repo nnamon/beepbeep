@@ -9,7 +9,7 @@ import { notify, signal, startMic } from '../state/signal.svelte';
 import type { LiveDecoder } from '../audio/live';
 import { DEFAULT_CAROUSEL, KOCH_LEVELS, licwLevels, type Level, type TrackId } from './courses';
 import { classById } from './classes';
-import { addConfusion, addSession, getItems, getKv, putItem, setKv, type SessionRecord } from '../state/db';
+import { addConfusion, addSession, getItems, getKv, putItem, saveLater, setKv, type SessionRecord } from '../state/db';
 import { newStat, recordAnswer, type ItemStat } from './srs';
 import { sendsOf, slipsOf } from '../state/records';
 import { randomSeed } from '../util/random';
@@ -202,12 +202,10 @@ export async function answer(
   if (/\s$/.test(key)) return map.get(key) ?? newStat(key);
   const s = recordAnswer(map.get(key) ?? newStat(key), right, ms, slowMs);
   map.set(key, s);
-  try {
+  saveLater(async () => {
     await putItem(s);
     if (!right && confusion && confusion.got.trim()) await addConfusion(confusion.want, confusion.got);
-  } catch {
-    /* storage unavailable: keep in memory */
-  }
+  });
   return s;
 }
 

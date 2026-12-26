@@ -4,7 +4,6 @@
   import Readout from '../ui/Readout.svelte';
   import TimingGauge from '../ui/TimingGauge.svelte';
   import { okRanges } from '../lib/train/scoring';
-  import TokenText from '../ui/TokenText.svelte';
   import Segmented from '../ui/Segmented.svelte';
   import RhythmView from '../ui/RhythmView.svelte';
   import { confusions, getItems, getKv, qsos, sessions, type QsoRecord, type SessionRecord } from '../lib/state/db';
@@ -16,7 +15,11 @@
   import { FORMATS } from '../lib/qso/bot';
   import Button from '../ui/Button.svelte';
   import DayBars from '../ui/DayBars.svelte';
-  import { modeName } from '../lib/train/modes';
+  import { modeName, routeOf } from '../lib/train/modes';
+  import { nameOf } from '../lib/train/compare';
+  import { speedText } from '../lib/train/classes';
+  import { logCsv } from '../lib/qso/logcsv';
+  import { follow, played } from '../lib/audio/sounding.svelte';
   import { advice, ago } from '../lib/train/advice';
   import { byDay, minutesByDay, sendingSeconds } from '../lib/train/daily';
   import { mixedPairs } from '../lib/train/pairs';
@@ -72,7 +75,11 @@
   // Each chart takes the sessions whose figure is a number; a damaged one is left out.
   const points = (key: 'wpm' | 'sentWpm' | 'ttrDelay' | 'recovery', keep: (s: SessionRecord) => boolean = () => true) =>
     byDay(list.filter((s) => isNum(s.at) && isNum(s[key]) && keep(s)).map((s) => ({ t: s.at, y: s[key] as number })));
-  const receive = $derived(points('wpm', (s) => !s.sending && s.mode !== 'familiarity' && s.wpm > 0));
+  /** Ordinary Copy drill rounds only: speeds chosen for listening, comfort or stretch say nothing about how fast you copy. */
+  const ordinary = (s: SessionRecord) => s.mode === 'copy' && !s.only && !s.comfort && !s.stretch && !s.partial && s.wpm > 0;
+  const receive = $derived(points('wpm', ordinary));
+  const sprint = $derived(points('wpm', (s) => s.mode === 'sprint' && s.wpm > 0));
+  const lastCopy = $derived(list.findLast((s) => ordinary(s) && isNum(s.at) && isNum(s.wpm) && isNum(s.accuracy)) ?? null);
   const sent = $derived(points('sentWpm', (s) => s.sentWpm! > 0));
   const ttr = $derived(points('ttrDelay', (s) => s.ttrDelay! > 0));
   const recovery = $derived(points('recovery'));
@@ -81,8 +88,9 @@
   const lastFistAt = $derived(lastSend && isNum(lastSend.at) ? lastSend.at : Date.now());
 
   const CHARTS = [
-    { tab: 'Copying', title: 'Copy practice speed', unit: 'wpm', digits: 0, lower: false, points: () => receive, sending: false },
+    { tab: 'Copying', title: 'Copy drill speed', unit: 'wpm', digits: 0, lower: false, points: () => receive, sending: false },
     { tab: 'Sending', title: 'Decoded sending speed', unit: 'wpm', digits: 0, lower: false, points: () => sent, sending: true },
+    { tab: 'Sprint', title: 'Highest speed copied in Callsign and word sprint', unit: 'wpm', digits: 0, lower: false, points: () => sprint, sending: false },
     { tab: 'TTR', title: 'Time to recognise (TTR) delay', unit: 's', digits: 2, lower: true, points: () => ttr, sending: false },
     { tab: 'Surfing', title: 'Sound surfing recovery', unit: 'characters', digits: 1, lower: true, points: () => recovery, sending: false },
   ];
@@ -106,14 +114,15 @@
     });
   });
   const since = $derived(Date.now() - days * 864e5);
-  /** Weakest first, then the ones with no answers yet, so the top of the grid is what to practise. */
+  let order = $state<'weak' | 'lesson'>('weak');
+  /** Weakest first, then the ones with no answers yet, so the top of the grid is what to practise; or as the lessons add them. */
   const chars = $derived(
     level.known.map((t) => {
       const r = windowStats(rx.get(`rx:${t}`), since);
       const x = windowStats(tx.get(`tx:${t}`), since);
       const w = heatOf === 'rx' ? r : x;
       return { t, r, x, a: w?.accuracy ?? null, n: w?.n ?? 0 };
-    }).sort((p, q) => (p.a ?? 2) - (q.a ?? 2)),
+    }).sort((p, q) => (order === 'weak' ? (p.a ?? 2) - (q.a ?? 2) : 0)),
   );
   /** The character whose tile was pressed. */
   let picked = $state('');
@@ -123,7 +132,7 @@
     const m = mixes.filter((p) => (p.want === c.t || p.got === c.t) && level.known.includes(p.want) && level.known.includes(p.got)).sort((p, q) => q.count - p.count)[0];
     return { ...c, mix: m ? (m.want === c.t ? m.got : m.want) : '', from: trackLevels().find((l) => l.added.includes(c.t)) ?? null };
   });
-  const charRows = $derived(chars.filter((c) => c.r || c.x));
+  const charRows = $derived(chars.filter((c) => (heatOf === 'rx' ? c.r : c.x)));
   const pct = (v: number | null | undefined) => (v === null || v === undefined ? 'no data' : `${Math.round(v * 100)}%`);
   const SLIPS: { kind: Exclude<keyof SlipCounts, 'pairs'>; label: string }[] = [
     { kind: 'merged-words', label: 'Words ran together' },
@@ -157,9 +166,38 @@
     return short[short.length >> 1] ?? 0;
   }
 
+  /** The parts of the page there is something in. The address holds the screen's name, so these move the page themselves. */
+  const parts = $derived(
+    [
+      { id: 'work', name: 'What to work on', on: tips.length > 0 },
+      { id: 'charts', name: 'Charts', on: list.length > 0 },
+      { id: 'chars', name: 'Characters', on: list.length > 0 || rx.size > 0 || tx.size > 0 },
+      { id: 'sending', name: 'Sending', on: !!lastFist || sends.length > 0 },
+      { id: 'sessions', name: 'Sessions', on: recent.length > 0 },
+      { id: 'log', name: 'QSO log', on: log.length > 0 },
+    ].filter((p) => p.on),
+  );
+  function jump(id: string) {
+    if (id === 'sessions') recentOpen = true;
+    const h = document.getElementById(`progress-${id}`);
+    h?.scrollIntoView({ block: 'start' });
+    h?.focus({ preventScroll: true });
+  }
+
+  function saveLog() {
+    const url = URL.createObjectURL(new Blob([logCsv(log, fmtName)], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `beepbeep-qso-log-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  }
+
   const fmtName = (f: string) => FORMATS.find((x) => x.id === f)?.name ?? f;
   const times = (n: number) => (n === 1 ? 'once' : `${n} times`);
   const day = (t: number) => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  /** Side by side on a wide screen, the charts with nothing in them yet come last. */
+  const inOrder = $derived([...(strict() ? [...CHARTS.slice(3), ...CHARTS.slice(0, 3)] : CHARTS)].sort((a, b) => Number(!a.points().length) - Number(!b.points().length)));
 </script>
 
 <section class="progress">
@@ -167,7 +205,7 @@
 
   {#if loaded && !list.length}
     <div class="empty">
-      <p>Complete a practice session to see your results. This is what appears here:</p>
+      <p>Complete a practice session to see your results:</p>
       <ul class="muted">
         <li>Your practice minutes each day, and your speeds for copying and sending.</li>
         <li>Your accuracy for each character, and the characters you mix up most.</li>
@@ -177,9 +215,15 @@
     </div>
   {/if}
 
+  {#if parts.length > 1}
+    <nav class="jump" aria-label="On this page">
+      {#each parts as p (p.id)}<button type="button" onclick={() => jump(p.id)}>{p.name}</button>{/each}
+    </nav>
+  {/if}
+
   {#if tips.length}
     <div class="block">
-      <h2>What to work on</h2>
+      <h2 id="progress-work" tabindex="-1">What to work on</h2>
       <ol class="tips">
         {#each tips as t (t.id)}
           <li>
@@ -214,29 +258,34 @@
   {/if}
 
   {#if list.length}
+    <h2 id="progress-charts" tabindex="-1" class="visually-hidden">Charts</h2>
     <DayBars title="Minutes practised each day" days={daily} />
     <div class="which"><Segmented label="Chart" options={CHARTS.map((c, i) => ({ value: i, label: c.tab }))} bind:value={chart} /></div>
     <div class="charts">
-      {#each strict() ? [...CHARTS.slice(2), ...CHARTS.slice(0, 2)] : CHARTS as c (c.title)}
+      {#each inOrder as c (c.title)}
         <div class="chart" class:shown={CHARTS[chart] === c}><LineChart title={c.title} unit={c.unit} digits={c.digits} points={c.points()} lowerIsBetter={c.lower} sending={c.sending} /></div>
       {/each}
     </div>
-    <p class="muted small">Each point is one day, using the middle result from that day's sessions.</p>
+    <div class="under">
+      {#if lastCopy}<p>In your last full Copy drill round, {ago(lastCopy.at)}, you copied {Math.round(lastCopy.accuracy! * 100)}% at {isNum(lastCopy.effectiveWpm) ? speedText(Math.round(lastCopy.wpm), Math.round(lastCopy.effectiveWpm)) : `${Math.round(lastCopy.wpm)} wpm characters`}.</p>{/if}
+      <p class="muted small">Each point shows the middle result for that day.</p>
+    </div>
   {/if}
 
   {#if list.length || rx.size || tx.size}
   <div class="block">
     <div class="head">
-      <h2>Accuracy by character</h2>
+      <h2 id="progress-chars" tabindex="-1">Accuracy by character</h2>
       <div class="controls">
         <Segmented label="Accuracy of" bind:value={heatOf} options={[{ value: 'rx', label: 'Copying' }, { value: 'tx', label: 'Sending' }]} />
         <Segmented label="Period" bind:value={days} options={[{ value: 7, label: '7 days' }, { value: 30, label: '30 days' }]} />
+        {#if !charTable}<Segmented label="Order" bind:value={order} options={[{ value: 'weak', label: 'Weakest first' }, { value: 'lesson', label: 'Lesson order' }]} />{/if}
       </div>
     </div>
     <div class="note">
       <p class="muted small">
         {heatOf === 'rx' ? 'How accurately you copied each character' : 'How accurately the decoder read each character you sent'} over the
-        last {days} days. Characters with the lowest accuracy come first. BeepBeep uses up to your last 500 answers for each character.
+        last {days} days. BeepBeep uses up to your last 500 answers for each character.
       </p>
       {#if charRows.length}<button type="button" class="tbtn" onclick={() => (charTable = !charTable)}>{charTable ? 'Colour chart' : 'Table'}</button>{/if}
     </div>
@@ -245,21 +294,24 @@
       <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
       <div class="scroll" tabindex="0" role="region" aria-label="Accuracy by character, scrolls sideways">
         <table class="chars">
-          <thead><tr><th>Character</th><th>Copied</th><th>Answer time</th><th>Sent</th><th>Timing error</th></tr></thead>
+          <thead><tr><th>Character</th>{#if heatOf === 'rx'}<th>Copied</th><th>Answer time</th>{:else}<th>Sent</th><th>Timing error</th>{/if}</tr></thead>
           <tbody>
             {#each charRows as c (c.t)}
               <tr>
                 <td class="mono" class:prosign={isProsign(c.t)}>{displayToken(c.t)}</td>
+                {#if heatOf === 'rx'}
                 <td class="num">{pct(c.r?.accuracy)} <span class="muted">{c.r ? `of ${c.r.n}` : ''}</span></td>
                 <td class="num">{c.r?.value ? `${(c.r.value / 1000).toFixed(1)} s` : 'no data'}</td>
+                {:else}
                 <td class="num">{pct(c.x?.accuracy)} <span class="muted">{c.x ? `of ${c.x.n}` : ''}</span></td>
                 <td class="num">{c.x?.value ? `${Math.round(c.x.value / 10)}%` : 'no data'}</td>
+                {/if}
               </tr>
             {/each}
           </tbody>
         </table>
       </div>
-      <p class="muted small">For single characters, answer time runs from the end of the sound to your first key press. Timing error is how far your dits, dahs and gaps inside letters differed from standard timing, on average.</p>
+      <p class="muted small">{heatOf === 'rx' ? 'Answer time runs from the end of the sound to your first key press, for single characters.' : 'Timing error is how far your dits, dahs and gaps within a character differ from standard timing, on average.'}</p>
     {:else}
       <ul class="heat">
         {#each chars as c (c.t)}
@@ -278,12 +330,14 @@
             <p>
               {#if detail.r}You copied {Math.round(detail.r.accuracy * detail.r.n)} of {detail.r.n} correctly ({pct(detail.r.accuracy)}){detail.r.value ? `. Your average answer time was ${(detail.r.value / 1000).toFixed(1)} seconds` : ''}.{:else}You haven't copied this character in the last {days} days.{/if}
               {#if detail.x}BeepBeep read {Math.round(detail.x.accuracy * detail.x.n)} of the {detail.x.n} you sent correctly ({pct(detail.x.accuracy)}).{:else}You haven't sent this character in the last {days} days.{/if}
-              {#if detail.mix}You mix it up most often with <span class="mono">{displayToken(detail.mix)}</span>.{/if}
+              {#if detail.mix}You mix it up most often with <span class="mono">{nameOf(detail.mix)}</span>.{/if}
               {#if detail.from}You first met this character in <a href={href('practice', 'lessons', encodePart(detail.from.id))}>{detail.from.name}</a>.{/if}
             </p>
             <div class="detail-acts">
               <Button onclick={() => playCw(detail!.t, { plain: true })}>Hear it</Button>
-              {#if detail.mix}<Button href={href('practice', 'pair', encodePart(detail.t), encodePart(detail.mix))}>Tell {displayToken(detail.t)} and {displayToken(detail.mix)} apart</Button>{/if}
+              {#if heatOf === 'tx'}<Button href={href('practice', 'send', 'only', encodePart(detail.t))}>Practise sending {nameOf(detail.t)}</Button>
+              {:else if detail.mix}<Button href={href('practice', 'pair', encodePart(detail.t), encodePart(detail.mix))}>Tell {nameOf(detail.t)} and {nameOf(detail.mix)} apart</Button>
+              {:else}<Button href={href('practice', 'copy', 'only', encodePart(detail.t))}>Practise copying {nameOf(detail.t)}</Button>{/if}
             </div>
           </div>
         {:else}<p class="muted small">Press a character for its details.</p>{/if}
@@ -302,11 +356,11 @@
       <ul class="pairs">
         {#each pairs as p (p.pair)}
           <li>
-            <span class="said"><span class="muted">You typed</span> <TokenText tokens={[{ t: p.got }]} size="m" /> <span class="muted">instead of</span> <TokenText tokens={[{ t: p.want }]} size="m" /> <span class="num muted">{times(p.count)}</span></span>
+            <span class="said">You typed <strong class="mono" class:prosign={isProsign(p.got)}>{nameOf(p.got)}</strong> instead of <strong class="mono" class:prosign={isProsign(p.want)}>{nameOf(p.want)}</strong> <span class="muted">{times(p.count)}</span></span>
             <span class="acts">
-            <button type="button" class="play" onclick={() => playPair(p.want, p.got)}>Play both</button>
+            <button type="button" class="play" onclick={() => playPair(p.want, p.got)}>Play both<span class="visually-hidden">: {nameOf(p.want)}, then {nameOf(p.got)}</span></button>
             {#if level.known.includes(p.want) && level.known.includes(p.got)}
-              <a class="play" href={href('practice', 'pair', encodePart(p.want), encodePart(p.got))}>Practise<span class="visually-hidden"> {displayToken(p.want)} and {displayToken(p.got)}</span></a>
+              <a class="play" href={href('practice', 'pair', encodePart(p.want), encodePart(p.got))}>Practise<span class="visually-hidden"> {nameOf(p.want)} and {nameOf(p.got)}</span></a>
             {/if}
             </span>
           </li>
@@ -332,7 +386,7 @@
 
   {#if lastFist}
     <div class="block">
-      <h2>Timing of your last send</h2>
+      <h2 id="progress-sending" tabindex="-1">Timing of your last send</h2>
       <div class="gauges">
         <TimingGauge label="Gap between words" value={lastFist.wordGap ?? null} aim={7} low={ok.wordGap[0]} high={ok.wordGap[1]} unit="units" />
         <TimingGauge label="Gap between letters" value={lastFist.charGap ?? null} aim={3} low={ok.charGap[0]} high={ok.charGap[1]} unit="units" />
@@ -346,7 +400,7 @@
 
   {#if sends.length || settings.keepSends}
     <div class="block">
-      <h2>Recent sends</h2>
+      <h2 id={lastFist ? undefined : 'progress-sending'} tabindex="-1">Recent sends</h2>
       {#if sends.length}
         <ul class="sends">
           {#each sends as r, i (i)}
@@ -354,14 +408,14 @@
               <div class="send-head">
                 <span class="mono">{r.text || 'nothing decoded'}</span>
                 <span class="muted small">{time(r.at)}</span>
-                <button type="button" class="play" onclick={() => playMarks(r.marks)}>Replay</button>
+                <button type="button" class="play" onclick={async () => follow(`send${i}`, await playMarks(r.marks))}>Replay</button>
               </div>
-              {#if !strict()}<RhythmView rows={[{ label: '', marks: r.marks, tone: 'tx' }]} labelWidth={0} unit={ditOf(r.marks)} />{/if}
+              {#if !strict()}<RhythmView rows={[{ label: '', marks: r.marks, tone: 'tx', played: played(`send${i}`) }]} labelWidth={0} unit={ditOf(r.marks)} />{/if}
             </li>
           {/each}
         </ul>
       {:else}
-        <p class="muted small">Live decoder and Send drill keep your last 8 sends here. None are saved yet.</p>
+        <p class="muted small">You haven't saved any sending yet. Live decoder and Send drill keep your last 8 attempts.</p>
       {/if}
     </div>
   {:else if list.length}
@@ -370,15 +424,17 @@
 
   {#if recent.length}
     <div class="block">
-      <div><Button expanded={recentOpen} onclick={() => (recentOpen = !recentOpen)}>{recentOpen ? 'Hide recent sessions' : 'Show recent sessions'}</Button></div>
+      <h2 id="progress-sessions" tabindex="-1">Recent sessions</h2>
+      <div><Button expanded={recentOpen} onclick={() => (recentOpen = !recentOpen)}>{recentOpen ? 'Hide sessions' : `Show your last ${recent.length === 1 ? 'session' : `${recent.length} sessions`}`}</Button></div>
       {#if recentOpen}
-        <h2>Recent sessions</h2>
         <ul class="recent">
           {#each recent as s, i (s.id ?? i)}
+            {@const to = routeOf(s)}
             <li>
               <span class="what">{modeName(s)}</span>
               <span class="muted small">{time(s.at)}</span>
               <span class="num muted small">{[secs(s) < 60 ? `${secs(s)} s` : `${Math.round(secs(s) / 60)} min`, isNum(s.accuracy) ? `${Math.round(s.accuracy * 100)}% right` : '', isNum(s.wpm) && s.wpm > 0 ? `${Math.round(s.wpm)} wpm` : ''].filter(Boolean).join(' · ')}</span>
+              {#if to}<a class="play" href={href(...to)}>Practise again<span class="visually-hidden">: {modeName(s)}</span></a>{/if}
             </li>
           {/each}
         </ul>
@@ -388,7 +444,10 @@
 
   {#if log.length}
   <div class="block">
-    <h2>QSO log</h2>
+    <div class="head">
+      <h2 id="progress-log" tabindex="-1">QSO log</h2>
+      <Button onclick={saveLog}>Save log (.csv)</Button>
+    </div>
       <!-- A region that scrolls sideways must take keyboard focus (WCAG 2.1.1). -->
       <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
       <div class="scroll" tabindex="0" role="region" aria-label="QSO log, scrolls sideways">
@@ -419,6 +478,48 @@
 
   .small {
     font-size: var(--size-s);
+  }
+
+  .recent {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: var(--hairline) solid var(--line);
+  }
+
+  .recent li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--s-2);
+    min-height: var(--target);
+    padding: var(--s-half) 0;
+    border-bottom: var(--hairline) solid var(--line);
+  }
+
+  .recent .what {
+    flex: 1 1 200px;
+  }
+
+  .jump {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--s-3);
+    margin: calc(-1 * var(--s-3)) 0;
+  }
+
+  .jump button {
+    min-height: var(--target-min);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  h2:focus {
+    outline: none;
   }
 
   .strips {
@@ -607,6 +708,7 @@
   }
 
   :is(.heat li, .swatch).s3 {
+    border: var(--hairline) solid var(--line-strong);
     background: var(--heat-3);
   }
 
@@ -693,10 +795,21 @@
 
   .pairs li {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: var(--s-1);
+    gap: var(--s-half) var(--s-2);
+    padding: var(--s-half) 0;
     border-bottom: var(--hairline) solid var(--line);
     min-height: var(--target);
+  }
+
+  .said {
+    flex: 1 1 220px;
+  }
+
+  .acts {
+    display: flex;
+    gap: var(--s-1);
   }
 
   .play {

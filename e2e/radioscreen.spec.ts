@@ -503,6 +503,12 @@ for (const v of [
     observe(`header items: ${JSON.stringify(items.map((i) => `${i.name} ${i.l}-${i.r}`))}; overlaps: ${JSON.stringify(overlaps)}; page width ${width}`);
     await page.screenshot({ path: shot(`header-${v.width}x${v.height}-inset${v.inset}`) });
     expect(overlaps).toEqual([]);
+    // What the signal bar says stays inside its border.
+    const past = await page.getByRole('link', { name: /Listening\. Open input setup/ }).first().evaluate((bar) => {
+      const edge = bar.getBoundingClientRect();
+      return [...bar.querySelectorAll(':scope > *')].map((c) => c.getBoundingClientRect()).filter((r) => r.width > 1 && (r.right > edge.right + 0.5 || r.left < edge.left - 0.5)).length;
+    });
+    expect(past, 'parts of the bar past its border').toBe(0);
   });
 }
 

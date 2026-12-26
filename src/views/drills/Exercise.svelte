@@ -16,6 +16,7 @@
   import { signal } from '../../lib/state/signal.svelte';
   import { listTexts, type SavedText } from '../../lib/state/texts';
   import { atSpeed, classById, speedShort } from '../../lib/train/classes';
+  import { notesOf, textNote } from '../../lib/train/notes';
   import { cardsFromText, material, type Card } from '../../lib/train/cards';
   import { Player, type PlayerState } from '../../lib/train/player';
   import { playCw, saveSession, trackLevels, wait } from '../../lib/train/session';
@@ -60,7 +61,13 @@
   // A text deleted from another exercise falls back to the first one left, as the list shows.
   const chosen = $derived(useText ? (texts.find((t) => t.id === prefs.text) ?? texts[0]) : undefined);
   const speed = $derived(prefs.speed ?? ex?.speeds?.[0] ?? ex?.recipe.wpm ?? 12);
-  const recipe = $derived(ex ? atSpeed(ex.recipe, speed, ex.keepSpacing) : null);
+  const recipe = $derived.by(() => {
+    if (!ex) return null;
+    const r = atSpeed(ex.recipe, speed, ex.keepSpacing);
+    // With no voice to name it, the written answer needs time to be read.
+    return r.voice?.when === 'after' && settings.voice === 'off' && !strict() ? { ...r, voice: { ...r.voice, after: Math.max(1, r.voice.after ?? 0) } } : r;
+  });
+  const notes = $derived(ex ? notesOf(ex, settings.voice !== 'off') : null);
 
   function build(): Card[] {
     if (!ex) return [];
@@ -207,6 +214,7 @@
     if (strict()) return false;
     const when = ex.recipe.voice?.when;
     if (when === 'before' && i === st.index && st.phase !== 'gap') return true;
+    if (when === 'after' && i === st.index && st.phase === 'voice') return true;
     if (i < st.done) return prefs.show || when === 'before' || when === 'after';
     return false;
   }
@@ -232,7 +240,7 @@
   });
 
   const phaseText = $derived(
-    !st ? '' : st.phase === 'voice' ? 'Voice' : st.phase === 'cw' ? 'Listen' : st.phase === 'gap' ? '' : st.phase === 'paused' ? 'Paused' : st.phase === 'recap' ? 'Reading back' : '',
+    !st ? '' : st.phase === 'voice' ? (settings.voice === 'off' ? 'It was' : 'Voice') : st.phase === 'cw' ? 'Listen' : st.phase === 'gap' ? '' : st.phase === 'paused' ? 'Paused' : st.phase === 'recap' ? 'Reading back' : '',
   );
 
   function onkey(e: KeyboardEvent) {
@@ -269,7 +277,7 @@
 {:else}
   <DrillFrame title={ex.name} eyebrow="{cls.name}{cls.carousel ? ` · ${level.name.split(' · ')[1]}` : ''} · {st ? speedShort(st.wpm, st.fwpm) : speedShort(recipe.wpm, recipe.fwpm)}" {count} progress={st && player && st.phase !== 'ready' && !finishedRun ? (player.length ? st.elapsed / player.length : st.index / Math.max(1, st.total)) : null} running={!!st && st.phase !== 'ready' && !finishedRun} setup={!st || st.phase === 'ready'}>
     {#if !st || st.phase === 'ready'}
-      <p class="summary">{ex.summary}</p>
+      <p class="summary">{notes?.summary}</p>
       {#if left}
         <div class="left">
           <p>
@@ -301,7 +309,7 @@
         {#if texts.length}<Toggle label="Shuffle" checked={!!prefs.shuffle} onchange={(v) => setPref('shuffle', v)} />{/if}
       {/if}
       {#if !strict()}
-        <Toggle label="Show the text after each sound" detail="With this off, the text appears with the spoken answer, or when the exercise ends." checked={!!prefs.show} onchange={(v) => setPref('show', v)} />
+        <Toggle label="Show the text after each sound" detail={textNote(ex, !!prefs.show, settings.voice !== 'off')} checked={!!prefs.show} onchange={(v) => setPref('show', v)} />
       {/if}
       <Toggle label="Repeat" detail="The exercise starts again automatically when it finishes." checked={!!prefs.loop} onchange={(v) => setPref('loop', v)} />
       {#if !useText && !playable}
@@ -311,7 +319,7 @@
         </p>
       {/if}
       {#if ex.recipe.voice && settings.voice === 'off'}
-        <p class="warn">Spoken answers are off, so there is a silence where the voice would speak. <button type="button" class="link" onclick={() => (settings.voice = 'builtin')}>Turn them on</button></p>
+        <p class="warn">Spoken answers are off. <button type="button" class="link" onclick={() => (settings.voice = 'builtin')}>Turn them on</button></p>
       {/if}
     {:else}
       <div class="stage" aria-live="polite">
@@ -342,12 +350,12 @@
     {#snippet side()}
       <div class="guide">
         <h2 class="label">How</h2>
-        <p>{ex.how}</p>
+        <p>{notes?.how}</p>
         <h2 class="label">Aim</h2>
-        <p>{ex.aim}</p>
-        {#if ex.mind}
+        <p>{notes?.aim}</p>
+        {#if notes?.mind}
           <h2 class="label">Watch for</h2>
-          <p>{ex.mind}</p>
+          <p>{notes.mind}</p>
         {/if}
       </div>
     {/snippet}
@@ -357,7 +365,7 @@
         <Button kind={left ? 'secondary' : 'primary'} onclick={() => begin()} hint="Enter" disabled={!playable}>{left ? 'Start again' : 'Start'}</Button>
       {:else if finishedRun}
         <Button kind={againKind()} onclick={() => begin()} hint="Enter">Again</Button>
-        {#if ex.recipe.voice && st.phase === 'done'}<Button onclick={() => player?.recap()}>Read back</Button>{/if}
+        {#if ex.recipe.voice && settings.voice !== 'off' && st.phase === 'done'}<Button onclick={() => player?.recap()}>Read back</Button>{/if}
         <Button kind="quiet" onclick={() => { stop(); st = null; }}>Change options</Button>
       {:else}
         {#if st.phase === 'paused'}

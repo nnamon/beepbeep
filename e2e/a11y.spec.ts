@@ -176,32 +176,14 @@ test('Sprint: each result is announced', async ({ page }) => {
   expect(texts.some((t) => t && /You typed Q/.test(t))).toBe(true);
 });
 
-test('Practice: the pointer to the guide reads as one line of text', async ({ page }) => {
+test('Practice: the sentence for a new user and its buttons share one line on a computer', async ({ page }) => {
   await open(page, 'practice', { guideSeen: false });
-  const p = page.locator('section.start p');
-  await expect(p).toBeVisible();
-  const parts = await p.evaluate((el) => {
-    const range = document.createRange();
-    return [...el.childNodes]
-      .filter((n) => n.textContent!.trim())
-      .map((n) => {
-        let r: DOMRect;
-        if (n.nodeType === Node.TEXT_NODE) {
-          range.selectNodeContents(n);
-          r = range.getBoundingClientRect();
-        } else r = (n as Element).getBoundingClientRect();
-        return { text: n.textContent!.trim(), top: Math.round(r.top), bottom: Math.round(r.bottom), left: r.left, right: r.right };
-      });
-  });
-  expect(parts.map((x) => x.text)).toEqual([expect.stringMatching(/^You can start without a Morse key\./), 'Guide', 'explains each part of BeepBeep.']);
-  for (let i = 1; i < 3; i++) {
-    expect(Math.abs(parts[i].top - parts[0].top), `"${parts[i].text}" on the first line`).toBeLessThanOrEqual(2);
-    expect(parts[i].left - parts[i - 1].right, `space before "${parts[i].text}"`).toBeLessThan(9);
-  }
-  // Dismiss follows the sentence on the same line on a wide screen.
-  const dismiss = await page.getByRole('button', { name: 'Dismiss' }).boundingBox();
-  expect(dismiss!.y).toBeLessThan(parts[2].bottom);
-  expect(dismiss!.x).toBeGreaterThan(parts[2].right);
+  const start = page.locator('section.start');
+  await expect(start.getByText('You can start without a Morse key.')).toBeVisible();
+  const boxes = await Promise.all([start.locator('p'), start.getByRole('link', { name: 'Open Guide' }), start.getByRole('button', { name: 'Dismiss' })].map(async (l) => (await l.boundingBox())!));
+  const mid = boxes.map((b) => b.y + b.height / 2);
+  for (const m of mid) expect(Math.abs(m - mid[0])).toBeLessThanOrEqual(2);
+  for (let i = 1; i < boxes.length; i++) expect(boxes[i].x).toBeGreaterThanOrEqual(boxes[i - 1].x + boxes[i - 1].width);
 });
 
 test('a prosign overline sits just above its letters', async ({ page }) => {

@@ -1,6 +1,7 @@
 // What a recorded session was, by the name its screen has.
 
 import { classById } from './classes';
+import { encodePart } from '../util/path';
 
 const NAMES: Record<string, string> = {
   copy: 'Copy drill',
@@ -16,7 +17,24 @@ const NAMES: Record<string, string> = {
   live: 'Live decoder',
   qso: 'QSO simulator',
   'pocket-listen': 'Listen only',
+  'pocket-chunks': 'Pocket, short combinations',
 };
+
+/** Where a recorded session is practised again, or null when that has gone. The lesson and the speeds are the ones set now. */
+export function routeOf(x: { mode: string; stretch?: boolean; comfort?: boolean; only?: boolean; chars?: string[] }): string[] | null {
+  if (x.mode === 'copy') {
+    if (x.stretch) return ['practice', 'copy', 'stretch'];
+    if (x.comfort) return ['practice', 'copy', 'comfort'];
+    return x.only && x.chars?.length ? ['practice', 'copy', 'only', ...x.chars.map(encodePart)] : ['practice', 'copy'];
+  }
+  if (x.mode === 'pair') return x.chars?.length === 2 ? ['practice', 'pair', ...x.chars.map(encodePart)] : ['practice', 'pair'];
+  if (x.mode === 'qso') return ['qso'];
+  if (x.mode.startsWith('qso-learn')) return ['qso', 'learn', ...x.mode.split(':').slice(1).filter(Boolean)];
+  if (x.mode.startsWith('pocket-')) return ['pocket'];
+  const [, stage, id] = /^class:([^/]+)\/(.+)$/.exec(x.mode) ?? [];
+  if (stage) return classById(stage)?.exercises.some((e) => e.id === id) ? ['practice', 'class', stage, id] : null;
+  return NAMES[x.mode] && !x.mode.includes(':') ? ['practice', x.mode] : null;
+}
 
 /** The name of a session's drill, exercise or round. One from a newer version reads as Practice. */
 export function modeName(x: { mode: string; stretch?: boolean; comfort?: boolean }): string {

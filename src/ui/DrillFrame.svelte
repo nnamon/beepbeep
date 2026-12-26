@@ -10,6 +10,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import Icon from './Icon.svelte';
+  import Heard from './Heard.svelte';
   import RoundBar, { type Answered } from './RoundBar.svelte';
   import { drillFocus } from '../lib/state/focus.svelte';
   import { go, href } from '../lib/state/router.svelte';
@@ -26,6 +27,7 @@
     flow = false,
     dock = false,
     setup = false,
+    chars,
     waiting,
     leave,
     back = 'practice',
@@ -52,6 +54,8 @@
     dock?: boolean;
     /** Not started yet. Where there is room, the choices and Start share one panel. */
     setup?: boolean;
+    /** The characters the drill can play: before it starts, where there is room, each one can be heard. */
+    chars?: readonly string[];
     /** The next prompt is playing or waiting for its answer. Without it: whenever a round runs and no answer is showing. */
     waiting?: boolean;
     /** What ends the round early. On an upright phone it shows at the top; elsewhere the drill puts it in its footer. */
@@ -81,7 +85,7 @@
   }}
 />
 
-<section class="drill" class:wide={!!side} class:review class:flow class:dock>
+<section class="drill" class:setup class:wide={!!side} class:review class:flow class:dock>
   <div class="top">
     <a class="back" href={href(back)} aria-label="Back"><Icon name="back" size={18} /></a>
     <div class="titles">
@@ -100,6 +104,7 @@
     <div class="main" class:panel>
       {@render children()}
       {#if footer && panel}<div class="footer">{@render footer()}</div>{/if}
+      {#if panel && chars?.length}<Heard {chars} />{/if}
     </div>
     {#if side}<aside class="side" class:first={sideFirst}>{@render side()}</aside>{/if}
   </div>
@@ -118,6 +123,16 @@
 
   .drill.wide {
     max-width: 1080px;
+  }
+
+  @media (min-width: 861px) and (min-height: 700px) {
+    .drill {
+      padding-top: clamp(0px, 5dvh, var(--s-8));
+    }
+
+    .drill:not(.wide) {
+      max-width: 820px;
+    }
   }
 
   .progress {
@@ -216,10 +231,14 @@
   /* The choices and Start in one panel, and the speeds in another beside it. */
   .panel,
   .has-side:has(> .panel) .side.first {
-    padding: var(--s-3);
+    padding: var(--s-4);
     border: var(--hairline) solid var(--line);
     border-radius: var(--radius);
     background: var(--surface);
+  }
+
+  .has-side:has(> .panel) .side.first {
+    padding: var(--s-3);
   }
 
   .panel > .footer {
@@ -321,6 +340,22 @@
       flex: 1 1 100%;
     }
 
+    /* Before the start, however long the choices are, the button to begin is in reach. */
+    .setup .footer {
+      position: sticky;
+      bottom: var(--tabbar);
+      z-index: 4;
+      margin: 0 calc(-1 * var(--s-2));
+      padding: var(--s-1) var(--s-2);
+      border-top: var(--hairline) solid var(--line);
+      background: var(--bg);
+    }
+
+    /* With the touch key out, above its pad. */
+    :global(.shell.keying) .setup .footer {
+      bottom: calc(120px + var(--s-3) + var(--safe-bottom));
+    }
+
     .dock {
       flex: 1;
     }
@@ -328,6 +363,11 @@
     .dock .main {
       flex: 1;
       justify-content: flex-end;
+    }
+
+    /* The pads take the height, and are the same size before and after a miss. */
+    .dock .main > :global(.pads) {
+      flex: 0 1 60dvh;
     }
 
     /* One row of buttons before and after a miss, so the pads don't move. */

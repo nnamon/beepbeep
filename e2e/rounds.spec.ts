@@ -176,8 +176,9 @@ test('Learn QSOs: practice details are for the lesson and leave Settings as they
   const you = await page.evaluate(() => JSON.parse(localStorage.getItem('beepbeep.settings.v1')!).you);
   expect(you).toEqual({ call: '', name: 'MEI', qth: '', state: '', skcc: '' });
   await page.goto('./#/qso/learn');
-  await expect(page.getByText('Your station settings stay the same.')).toBeVisible();
+  await expect(page.getByText('Practice details: N0CALL · SAM')).toBeVisible();
   await page.getByRole('button', { name: 'Use my own details' }).click();
+  await page.getByRole('button', { name: 'Enter my details' }).click();
   await expect(page.getByLabel('Name')).toHaveValue('MEI');
 });
 

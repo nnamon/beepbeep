@@ -59,7 +59,7 @@
   import { LiveDecoder } from '../lib/audio/live';
   import { settings, strict, effectiveMix } from '../lib/state/settings.svelte';
   import { signal, touchKeyArea, startMic } from '../lib/state/signal.svelte';
-  import { href } from '../lib/state/router.svelte';
+  import { href, route } from '../lib/state/router.svelte';
   import { QsoBot as Bot, FORMATS, reportSent } from '../lib/qso/bot';
   import { whenSent } from '../lib/qso/fields';
   import { pauseLeft, sendScore } from '../lib/qso/score';
@@ -79,6 +79,9 @@
 
   /** Your station: your own details, or the practice ones Learn QSOs uses too. */
   const you = $derived(practice.on ? { ...SAMPLE, skcc: '' } : settings.you);
+
+  /** The list of formats is open. On a wide screen it always is. */
+  let formatsOpen = $state(false);
 
   const FIELDS: Record<Format, FieldKey[]> = {
     ragchew: ['rst', 'name', 'qth'],
@@ -156,6 +159,13 @@
   let armedKey = 0;
 
   const fields = $derived(FIELDS[format]);
+
+  // Opened from a lesson: the same kind of contact is chosen already.
+  if (route.path[1] === 'try') {
+    const f = FORMATS.find((x) => x.id === route.path[2]);
+    if (f) format = f.id;
+    if (route.path[3] === 'you') opener = 'you';
+  }
 
   // Coming back to a QSO you left: it waits, paused, where you were.
   {
@@ -671,6 +681,11 @@
     const up = (s: string, other: string) => s.trim().toUpperCase() || other;
     return { call: up(y.call, 'N0CALL'), name: up(y.name, 'SAM'), qth: up(y.qth, 'SINGAPORE'), state: up(y.state, ''), skcc: up(y.skcc, '') };
   });
+  /** The station's speed, as the drills play theirs. */
+  function hearSpeed() {
+    engine.stopAll();
+    void engine.playText('PARIS', { charWpm: botWpm, effectiveWpm: Math.min(botEff, botWpm), pitch: settings.pitch });
+  }
   const toks = (s: string): Tok[] => textTokens(s).map((t) => ({ t }));
   const mins = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
@@ -716,24 +731,28 @@
   <section class="setup">
     <div class="title">
       <h1>QSO</h1>
-      <div class="begin"><Button kind="primary" onclick={start} disabled={signal.starting}>Start QSO</Button></div>
+      <div class="begin">
+        {#if you.call.trim()}<Button kind="primary" onclick={start} disabled={signal.starting}>Start QSO</Button>
+        {:else}<Button kind="primary" onclick={() => ((practice.on = true), void start())} disabled={signal.starting}>Start with practice details</Button>{/if}
+      </div>
     </div>
-    <p class="learn">
-      Practise a QSO (a contact between two stations) with a simulated station that answers what you send. If this is your
-      first contact, <a href={href('qso', 'learn')}>Learn QSOs</a> explains each reply.
-    </p>
+    <div class="learn">
+      <p>A QSO is a contact between two stations. Send a reply and the other station will answer. The lessons in <a href={href('qso', 'learn')}>Learn QSOs</a> explain each reply.</p>
+      <Button href={href('qso', 'learn', 'answer-cq')}>Learn to answer a call</Button>
+    </div>
     <div class="grid">
       <div class="col field">
         <h3>Format</h3>
-        <div class="formats" role="radiogroup" aria-label="Format">
+        <div class="formats" class:open={formatsOpen} role="radiogroup" aria-label="Format">
           {#each FORMATS as f (f.id)}
             <label class:on={format === f.id}>
-              <input type="radio" name="format" value={f.id} bind:group={format} />
+              <input type="radio" name="format" value={f.id} bind:group={format} onchange={() => (formatsOpen = false)} />
               <span class="name">{f.name}</span>
               <span class="muted ex">{f.exchange}</span>
             </label>
           {/each}
         </div>
+        <div class="more-formats"><Button expanded={formatsOpen} onclick={() => (formatsOpen = !formatsOpen)}>{formatsOpen ? 'Close formats' : 'Change format'}</Button></div>
       </div>
       <div class="col">
         {#if format !== 'pileup'}
@@ -746,6 +765,7 @@
         {/if}
         <Slider label="Station character speed" bind:value={botWpm} min={5} least={8} max={40} unit="wpm" onchange={() => (botEff = Math.min(botEff, botWpm))} />
         <Slider label="Station overall speed" bind:value={botEff} min={5} max={40} limit={botWpm} unit="wpm" />
+        <div><Button onclick={hearSpeed}><Icon name="play" size={16} /> Hear this speed</Button></div>
         <p class="muted small">Setting overall speed lower than character speed adds extra space between characters.</p>
         {#if format === 'sst'}<p class="muted small">SST runs at 20 wpm or slower.</p>{/if}
         <Toggle bind:checked={transcriptOn} label="Show transcript" detail="Each transmission appears once it finishes. The results show the whole contact either way." />
@@ -756,14 +776,13 @@
             <div><Button onclick={() => (practice.on = false)}>Use my own details</Button></div>
           {:else}
           {#if !settings.you.call.trim()}
-            <p>The station needs a callsign to answer. Enter your details below or use practice details.</p>
+            <p>Send your callsign when you answer. You can use practice details if you don't have one: <span class="mono">{SAMPLE.call}</span>, <span class="mono">{SAMPLE.name}</span>, <span class="mono">{SAMPLE.qth}</span>.</p>
             <div><Button onclick={() => (practice.on = true)}>Use practice details</Button></div>
           {/if}
           <StationFields skcc={format === 'skcc'} />
           <p class="muted small">
-            Your details are saved for next time, and you can also edit them under Your station in
-            <a href={href('settings')}>Settings</a>. Leave Region blank for a city-state like Singapore so it isn't sent
-            twice.
+            BeepBeep saves your details in <a href={href('settings')}>Settings</a>. Leave Region blank for a city-state such
+            as Singapore.
           </p>
           {/if}
         </div>
@@ -820,7 +839,7 @@
         <div class="said">{#if overTokens.length}<TokenText tokens={overTokens} size="l" />{:else}<p class="muted">Nothing yet.</p>{/if}</div>
         <KeyTape live={() => live} />
         <div class="hand" aria-hidden="true"><span style:width="{(handover ?? 0) * 100}%"></span></div>
-        <p class="small muted hand-text">{handover === null ? `Press End my turn, or stop sending for ${settings.overTimeout} seconds.` : 'Your turn is ending. Keep sending to go on.'}</p>
+        <p class="small muted hand-text">{handover === null ? `Press End my turn, or stop sending for ${settings.overTimeout} seconds.` : 'Your turn is ending. Send again to continue your turn.'}</p>
       </div>
     {:else if stage === 'copying'}
       <p class="note">Enter what you copied, then press Score. Replay last plays the station's last reply.</p>
@@ -990,6 +1009,34 @@
     overflow: hidden;
     border: var(--hairline) solid var(--line);
     border-radius: var(--radius);
+  }
+
+  .learn {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-1) var(--s-3);
+  }
+
+  .learn p {
+    flex: 1 1 320px;
+    max-width: var(--reading);
+  }
+
+  .more-formats {
+    display: none;
+  }
+
+  /* On a phone the chosen format shows, and the others are behind a button. */
+  @media (max-width: 760px) {
+    .formats:not(.open) label:not(.on) {
+      display: none;
+    }
+
+    .more-formats {
+      display: block;
+    }
   }
 
   .formats label {

@@ -68,6 +68,34 @@
   /** Waiting for the microphone: another Start (or Enter) does nothing until it is on. */
   let starting = false;
 
+  // Pause: the one you were on plays again when you go on.
+  let hold = $state(false);
+  let release: (() => void) | null = null;
+  function pause() {
+    if (!running || hold) return;
+    hold = true;
+    practice.pause();
+    engine.stopAll();
+  }
+  function resume() {
+    if (!hold) return;
+    hold = false;
+    practice.touch();
+    release?.();
+    release = null;
+  }
+  /** Plays the one you are on; again from the start if you paused in it. */
+  async function present(wpm: number) {
+    do {
+      if (hold) await new Promise<void>((r) => (release = r));
+      if (stopFlag) return;
+      phase = 'listen';
+      const pb = await engine.playText(current, { charWpm: wpm, pitch: settings.pitch });
+      if (hold) engine.stopAll();
+      await pb.done;
+    } while (hold && !stopFlag);
+  }
+
   async function run() {
     if (running || starting) return;
     if (settings.input === 'mic' && !signal.micOn) {
@@ -91,15 +119,19 @@
       current = material === 'characters'
         ? items(rng, 'characters', known, 1)[0]
         : (items(rng, 'words', known, 1)[0] ?? items(rng, 'groups', known, 1)[0]);
-      phase = 'listen';
-      const pb = await engine.playText(current, { charWpm: wpm, pitch: settings.pitch });
-      await pb.done;
+      await present(wpm);
       if (stopFlag) break;
       let what: 'next' | 'again' = 'next';
       let first = true;
       do {
       phase = 'send';
-      const got = await listen(wpm);
+      let got = await listen(wpm);
+      while (hold && !stopFlag) {
+        await present(wpm);
+        if (stopFlag) break;
+        phase = 'send';
+        got = await listen(wpm);
+      }
       keyed += got.keyed;
       if (stopFlag) break;
       practice.touch();
@@ -156,7 +188,7 @@
     listening = live;
     await waitUntil(
       () => {
-        if (stopFlag || finished) return true;
+        if (stopFlag || finished || hold) return true;
         if (last) return performance.now() - last > gapMs(wpm);
         const wait = PATIENCE - (performance.now() - began);
         left = wait <= 3000 ? Math.max(0, Math.ceil(wait / 1000)) : 0;
@@ -203,6 +235,9 @@
 
   function stop() {
     stopFlag = true;
+    hold = false;
+    release?.();
+    release = null;
     decide?.('next');
     engine.stopAll();
   }
@@ -210,6 +245,7 @@
   onDestroy(() => {
     gone = true;
     stopFlag = true;
+    release?.();
     decide?.('next');
     engine.stopAll();
     void keepAwake(false);
@@ -227,20 +263,23 @@
   answers={running || done ? results.map((r) => (strict() && running ? 'in' : r.ok ? 'ok' : 'miss')) : undefined}
   {total}
   setup={!running && !done}
+  chars={material === 'characters' ? currentLevel().known : undefined}
   waiting={running && phase !== 'shown'}
 >
   {#if !running && !done}
     <div class="intro">
       <Segmented label="Material" bind:value={material} options={[{ value: 'characters', label: 'Characters' }, { value: 'words', label: 'Words' }]} />
       <p class="muted">
-        Listen to each character or word, then send it back within 8 seconds. Pause or press Done when you finish.
+        Listen to each character or word, then send it back. Start sending within 8 seconds, and pause or press Done when you finish.
         {strict() ? 'In strict mode you see what BeepBeep read at the end of the round.' : 'BeepBeep then shows what it read.'} {course ? '' : `The first ${SET} play at ${settings.comfortWpm} wpm and the next ${SET} at ${settings.comfortWpm + 4} wpm.`}
       </p>
       <InputHelp />
     </div>
   {:else if running}
     <div class="stage" aria-live="polite">
-      {#if phase === 'listen'}
+      {#if hold}
+        <Display label="Paused"><p class="cue">Paused</p><p class="muted">It plays again when you go on.</p></Display>
+      {:else if phase === 'listen'}
         <Display label="Receiving" tone="rx" live meta="{speedFor(i)} wpm"><p class="cue rx">Listen</p></Display>
       {:else if phase === 'send'}
         {#snippet tape()}<KeyTape live={() => listening} />{/snippet}
@@ -262,7 +301,7 @@
     </div>
   {:else}
     <div class="summary">
-      <p class="big">BeepBeep read {results.filter((r) => r.ok).length} of {results.length} correctly.</p>
+      <p class="big">Your sending matched {results.filter((r) => r.ok).length} of {results.length} prompts.</p>
       <ul class="list">
         {#each results as r, k (k)}
           <li>
@@ -285,7 +324,11 @@
         <Button kind="primary" onclick={() => go('next')} hint="Enter">Next</Button>
         <Button onclick={() => go('again')} hint="A">Send it again</Button>
         <Button onclick={() => engine.playText(lastResult!.want, { charWpm: speedFor(i), pitch: settings.pitch })} hint="R">Hear it again</Button>
-      {:else if phase === 'send'}<Button onclick={() => (finished = true)}>Done</Button>{/if}
+      {:else if hold}<Button kind="primary" onclick={resume}>Resume</Button>
+      {:else}
+        {#if phase === 'send'}<Button kind="primary" onclick={() => (finished = true)}>Done</Button>{/if}
+        {#if phase !== 'shown'}<Button onclick={pause}>Pause</Button>{/if}
+      {/if}
       <Button kind="quiet" onclick={stop} hint="Esc">Stop</Button>
     {:else}
       <Button kind={done ? againKind() : 'primary'} onclick={run} hint="Enter">{done ? 'Another set' : 'Start'}</Button>

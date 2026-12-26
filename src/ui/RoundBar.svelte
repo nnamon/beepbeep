@@ -39,10 +39,14 @@
     flex: 1;
     height: 4px;
     background: var(--line);
+    transition: background-color var(--transition), height var(--transition);
   }
 
+  /* The one you are on: an outline, as tall as a miss, waiting to be filled. */
   .now {
-    background: var(--muted);
+    height: var(--s-1);
+    border: 1.5px solid var(--ink);
+    background: none;
   }
 
   .ok {

@@ -158,7 +158,7 @@ test('Spot the new character: the pad is there from the start, and Stop leaves t
   await settings(page, { ...BASE });
   await page.goto('./#/practice/familiarity');
   await page.getByRole('button', { name: 'Play' }).click();
-  const pad = page.getByRole('button', { name: /^Tap/ });
+  const pad = page.locator('button.tap');
   await expect(pad).toBeVisible();
   await expect(pad).toHaveAttribute('aria-disabled', 'true');
   await page.getByRole('button', { name: 'Stop' }).click();
@@ -197,7 +197,7 @@ test('Learn QSOs: practice details stand in for an empty station', async ({ page
   await page.getByRole('button', { name: 'Start with practice details' }).click();
   await expect(page.getByText(/Step 1 of/)).toBeVisible();
   await page.goto('./#/qso/learn');
-  await expect(page.getByText('You are using practice details: N0CALL, SAM')).toBeVisible();
+  await expect(page.getByText('Practice details: N0CALL · SAM')).toBeVisible();
 });
 
 test('Progress: a tile shows what is known about its character', async ({ page }) => {

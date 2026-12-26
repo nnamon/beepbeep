@@ -5,11 +5,13 @@
   import TokenText, { type Tok } from './TokenText.svelte';
 
   let { rows }: { rows: { sent: Tok[]; got: string; ok: boolean }[] } = $props();
+  const right = $derived(rows.filter((r) => r.ok).length);
   const last = $derived(rows.map((r, i) => ({ ...r, n: i + 1 })).reverse().slice(0, 8));
 </script>
 
 <div class="log">
   <h2>This round</h2>
+  <p class="figure"><span class="num">{right}</span> right{#if rows.length}{' '}<span class="muted">of {rows.length} · {Math.round((right / rows.length) * 100)}%</span>{/if}</p>
   {#if last.length}
     <ol>
       {#each last as r (r.n)}
@@ -29,6 +31,16 @@
   h2 {
     margin-bottom: var(--s-1);
     font-size: var(--size-m);
+  }
+
+  .figure {
+    margin-bottom: var(--s-2);
+  }
+
+  .figure .num {
+    font-size: var(--size-xl);
+    font-weight: var(--weight-strong);
+    line-height: 1;
   }
 
   ol {

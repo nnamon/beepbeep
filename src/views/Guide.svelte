@@ -17,6 +17,7 @@
     { id: 'lessons', name: 'Lessons' },
     { id: 'inputs', name: 'Inputs' },
     { id: 'keys', name: 'Keys' },
+    { id: 'wrong', name: 'When something goes wrong' },
   ];
 
   /** The address holds the screen's name after the #, so these move the page themselves. */
@@ -46,11 +47,11 @@
 
   const START = [
     { when: 'A phone and a few minutes', go: 'Pocket', to: ['pocket'], what: 'Type what you hear on your keyboard or the on-screen keys.' },
-    { when: 'A phone, to practise sending', go: 'Touch key', to: ['setup'], what: 'Pick Touch key as your input. A keying pad appears at the bottom of the screen during sending drills.' },
+    { when: 'A phone to send with', go: 'Touch key', to: ['setup'], what: 'Pick Touch key as your input. A keying pad appears at the bottom of the screen during sending drills.' },
     { when: 'A key with a radio or a practice buzzer', go: 'Setup', to: ['setup'], what: 'Start the microphone and send V V V to calibrate, then open Send drill under Practice.' },
     { when: 'A computer and no key', go: 'Setup', to: ['setup'], what: 'Hold Space to send with a straight key on the keyboard, or use [ and ] (or Z and X) as paddles.' },
     { when: 'A key and a VBand USB adapter', go: 'Setup', to: ['setup'], what: 'A VBand USB adapter plugs a real straight key or paddles into a computer as keyboard keys. Plug it in, then pick Straight key or Paddles A or B in Setup. Left Ctrl works the straight key or dit paddle; right Ctrl works the dah paddle.' },
-    { when: 'A few characters learned, to try a whole contact', go: 'QSO', to: ['qso'], what: 'Choose a kind of contact. A simulated station answers what you send.' },
+    { when: 'Enough characters for a contact', go: 'QSO', to: ['qso'], what: 'Choose a kind of contact. A simulated station answers what you send.' },
     { when: 'A radio to listen to', go: 'Radio', to: ['radio'], what: "Run your radio's audio into the microphone, or put your device near its speaker, and press Start to decode live." },
   ];
 
@@ -65,7 +66,13 @@
       what: 'Radio decodes Morse off a real radio. It reads up to 8 signals at the same time. The signal you follow shows in large text and the rest are listed by pitch. Copy any signal or save a timestamped .txt transcript.',
     },
     { name: 'Settings', to: ['settings'], what: 'Change your speeds, the pitch, spoken answers, band conditions and how you key, and back up your progress.' },
-    { name: 'Signal bar', to: ['setup'], what: 'The signal bar is at the top right on larger screens. On phones it is under the header, on screens that use an input. It shows your input, the pitch it hears and a light while your key is down. On Radio it shows how loud the sound is, and on a phone it goes away while Radio is listening. Select it to open Setup.' },
+    { name: 'Signal bar', to: ['setup'], what: 'The signal bar shows your input. With the microphone on, it also shows the pitch. Press it to open Setup.' },
+  ];
+
+  const WRONG = [
+    { name: 'I cannot hear the Morse', to: ['settings'], what: 'Under Sound in Settings, press Play a test tone, then raise the volume there and on your device.' },
+    { name: 'The microphone cannot hear my key', to: ['setup'], what: 'In Setup, start the microphone and move it closer to the key. The input level rises when it hears the tone. Test your input shows what BeepBeep reads.' },
+    { name: 'I cannot find a character', to: ['practice', 'lessons'], what: 'In All lessons, type it under Find a character to see which lesson adds it.' },
   ];
 
   const INPUTS = [
@@ -131,7 +138,7 @@
     <ul>
       <li>Pressing Start on Practice opens the first step of today's checklist. As you finish each step, a button above the drill takes you to the next one.</li>
       <li>Most drills use your lesson's characters. Some use full contacts or your own text. Move between lessons with the arrows on Practice or Pocket, or open All lessons to pick one directly.</li>
-      <li>If you score at least 90% (80% on the LICW track) in a full round of Copy drill or Pocket Characters, BeepBeep suggests the next lesson. You can also change lesson at any time with the arrows.</li>
+      <li>A full Copy drill round with your lesson's characters, or a full Pocket Characters round, can suggest the next lesson. You need at least 90% on the Koch course and 80% on the LICW track.</li>
       <li>Koch lessons add 1 character at a time, starting with 2. LICW lessons add up to 3 characters at a time across BC1 and BC2. If you are in an LICW class, turn on In an LICW class in Settings to start the carousel where you joined.</li>
       <li>On the LICW track, Practice lists the syllabus exercises for BC1 through ADV 3, TTR+ and OverLearn, each with short instructions. Any exercise can also play your own pasted text or a .txt file.</li>
       <li>LICW strict mode (in Settings) hides rhythm drawings and the character reference. In scored copying rounds the written answers appear at the end. Live decoder shows the text after you pause. In BC1 and BC2, strict mode hides the paddle options. You can use the microphone, Touch key or Straight key on the keyboard.</li>
@@ -158,11 +165,22 @@
     <ul>
       <li><span class="mono">Enter</span> starts a drill. <span class="mono">Esc</span> stops a running drill (or finishes early in Copy drill, Callsign and word sprint and Pocket), and leaves it otherwise.</li>
       <li>On Radio, <span class="mono">Enter</span> starts listening, <span class="mono">Esc</span> stops it, and the arrow keys move through the signal list.</li>
-      <li><span class="mono">Alt + ↑</span> and <span class="mono">Alt + ↓</span> adjust receive speed, unless LICW lesson speeds are active.</li>
-      <li>On a computer, <span class="mono">?</span> opens the full list while no drill is running. <button type="button" class="open" onclick={() => (shortcuts.open = true)}>Show keyboard shortcuts</button></li>
+      <li><span class="mono">Alt + ↑</span> and <span class="mono">Alt + ↓</span> change your character speed, unless your lesson sets it.</li>
+      <li>On a computer, <span class="mono">?</span> opens the list of shortcuts while no drill is running. <button type="button" class="open" onclick={() => (shortcuts.open = true)}>Show keyboard shortcuts</button></li>
+      <li><span class="mono">Alt + R</span> replays the sound while you type an answer in Copy drill, Callsign and word sprint or Pocket.</li>
       <li>On a phone or tablet, use the controls in each drill. You can change speeds in Practice or Settings.</li>
       <li>On iPhone and iPad, tap Turn sound on to check that you can hear a sound. You may hear Morse even when the silent switch is on.</li>
     </ul>
+    {@render up()}
+  </div>
+
+  <div class="block">
+    <h2 id="guide-wrong" tabindex="-1">When something goes wrong</h2>
+    <dl class="areas">
+      {#each WRONG as w (w.name)}
+        <div><dt><a href={href(...w.to)}>{w.name}</a></dt><dd>{w.what}</dd></div>
+      {/each}
+    </dl>
     {@render up()}
   </div>
 </section>

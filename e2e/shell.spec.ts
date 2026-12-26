@@ -163,7 +163,7 @@ test('An LICW exercise left part-way can carry on from there', async ({ page }) 
 test('Pocket says which rounds need a later lesson: those the lesson has too little for', async ({ page }) => {
   await settings(page, { ...BASE, track: 'koch', level: { koch: 'koch-1', licw: 'licw-bc1-REA' } });
   await page.goto('./#/pocket');
-  await expect(page.locator('.closed', { hasText: 'Chunks' })).toContainText('Opens at Lesson 2');
+  await expect(page.locator('.closed', { hasText: 'Short combinations' })).toContainText('Opens at Lesson 2');
 });
 
 test('a later LICW stage stands in for the lesson, and your carousel lesson is kept', async ({ page }) => {
@@ -258,7 +258,7 @@ test('the Send drill says when your lesson cannot make the chosen material yet',
   await page.goto('./#/practice/send');
   await page.getByRole('radio', { name: 'Callsigns' }).click();
   await page.getByRole('button', { name: /Start/ }).click();
-  await expect(page.getByText("Your lesson doesn't have enough characters for callsigns yet, so the drill uses groups.")).toBeVisible();
+  await expect(page.getByText("There aren't enough characters in your lesson to make callsigns yet. You are sending groups instead.")).toBeVisible();
 });
 
 test('the version number opens the version history, and Back returns', async ({ page }) => {

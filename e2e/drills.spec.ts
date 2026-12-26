@@ -34,11 +34,11 @@ test('Copy drill: Next lesson moves the drill on to the new lesson', async ({ pa
   await instrument(page);
   await settings(page, { ...BASE, track: 'koch', level: { koch: 'koch-1', licw: 'licw-bc1-REA' } });
   await page.goto('./#/practice/copy/groups');
-  await expect(page.locator('.intro')).toContainText("your lesson\'s 2 characters");
+  await expect(page.locator('.intro')).toContainText('groups made from K and M');
   await copyRound(page, 'right');
   await page.getByRole('button', { name: 'Next lesson' }).click();
   await expect(page.locator('.eyebrow')).toContainText('Lesson 2');
-  await expect(page.locator('.intro')).toContainText("your lesson\'s 3 characters");
+  await expect(page.locator('.intro')).toContainText('groups made from K, M and R');
 });
 
 test('Copy drill: Replay after the answer is shown does not take a second answer', async ({ page }) => {

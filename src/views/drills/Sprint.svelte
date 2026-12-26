@@ -11,6 +11,10 @@
   import Keyboard, { keysDrawn } from '../../ui/Keyboard.svelte';
   import Typed from '../../ui/Typed.svelte';
   import { practiceClock } from '../../lib/util/clock';
+  import Correction from '../../ui/Correction.svelte';
+  import RhythmView from '../../ui/RhythmView.svelte';
+  import { follow, played } from '../../lib/audio/sounding.svelte';
+  import { buildSchedule } from '../../lib/morse/schedule';
   import Misses from '../../ui/Misses.svelte';
   import { href } from '../../lib/state/router.svelte';
   import Compare from '../../ui/Compare.svelte';
@@ -22,7 +26,7 @@
   import { usesOnly } from '../../lib/train/words';
   import { forControl } from '../../lib/util/keys';
   import { sameText } from '../../lib/util/text';
-  import { mulberry32, pick, randomSeed } from '../../lib/util/random';
+  import { mulberry32, pick, randomSeed, shuffle } from '../../lib/util/random';
   import { keepAwake } from '../../lib/util/wakelock';
 
   const ROUND = 20;
@@ -40,6 +44,9 @@
   /** Bumped each time something plays, so only the newest one says when it has finished. */
   let playing = 0;
   let pool: string[] = [];
+  /** The ones missed in the last round, played again at the speeds they came at. */
+  let repeat = $state<{ item: string; wpm: number }[] | null>(null);
+  const total = $derived(repeat?.length ?? ROUND);
   let tooFew = $state(false);
   $effect(() => {
     void material;
@@ -59,10 +66,11 @@
   // Callsigns need digits: until the lesson has some, start on words.
   if (buildPool('callsigns').length < 2) material = 'words';
 
-  async function start() {
+  async function start(again: { item: string; wpm: number }[] | null = null) {
     if (stage !== 'ready' && stage !== 'done') return;
+    repeat = again;
     pool = buildPool();
-    tooFew = pool.length < 2;
+    tooFew = !again && pool.length < 2;
     if (tooFew) return;
     wpm = receiveSpeeds().charWpm;
     n = 0;
@@ -75,8 +83,9 @@
   async function next() {
     const me = ++turn;
     engine.stopAll();
-    if (n >= ROUND) return finish();
-    item = pick(rng, pool);
+    if (n >= total) return finish();
+    item = repeat ? repeat[n].item : pick(rng, pool);
+    if (repeat) wpm = repeat[n].wpm;
     typed = [];
     await play(me);
   }
@@ -116,7 +125,7 @@
     const ok = sameText(item, got);
     log.push({ item, got, wpm, ok });
     n++;
-    wpm = Math.max(5, wpm + (ok ? 2 : -2));
+    if (!repeat) wpm = Math.max(5, wpm + (ok ? 2 : -2));
     // Strict mode holds answers until the end of the round.
     if (strict()) void next();
     else stage = 'shown';
@@ -125,7 +134,7 @@
   /** Plays it again at the speed it came in. While it is still to be answered, the answer waits for the end. */
   async function replay() {
     engine.stopAll();
-    if (stage === 'shown' && last) return void playCw(last.item, { charWpm: last.wpm, effectiveWpm: last.wpm });
+    if (stage === 'shown' && last) return void follow('sprint', await playCw(last.item, { charWpm: last.wpm, effectiveWpm: last.wpm }));
     await play(turn);
   }
 
@@ -143,7 +152,7 @@
     void saveSession({
       mode: 'sprint',
       seconds: clock.seconds(),
-      partial: log.length < ROUND,
+      partial: !!repeat || log.length < ROUND,
       sending: false,
       items: log.length,
       accuracy: log.filter((l) => l.ok).length / Math.max(1, log.length),
@@ -162,19 +171,24 @@
   const inline = $derived(!keysDrawn() && (stage === 'playing' || stage === 'typing'));
   const top = $derived(Math.max(0, ...log.filter((l) => l.ok).map((l) => l.wpm)));
   const last = $derived(log[log.length - 1]);
+  const missed = $derived(log.filter((l) => !l.ok));
+  const kind = $derived(material === 'callsigns' ? 'callsign' : 'word');
+  /** Drawn only once the answer is in. */
+  const drawn = $derived(stage === 'shown' && last && !strict() ? buildSchedule(last.item, { charWpm: last.wpm, leadIn: 0, tail: 0 }) : null);
 </script>
 
 {#snippet controls()}
-  <Button onclick={replay}>Replay</Button>
+  <Button onclick={replay} hint="Alt+R">Replay</Button>
   {#if log.length}<Button kind="quiet" onclick={finishEarly} hint="Esc">Finish now</Button>{/if}
 {/snippet}
 
-<DrillFrame title="Callsign and word sprint" eyebrow={material === 'callsigns' ? 'Callsigns' : 'Words'} count={stage !== 'ready' && stage !== 'done' ? `${stage === 'shown' ? n : Math.min(n + 1, ROUND)} / ${ROUND}` : ''}
+<DrillFrame title="Callsign and word sprint" eyebrow={material === 'callsigns' ? 'Callsigns' : 'Words'} count={stage !== 'ready' && stage !== 'done' ? `${stage === 'shown' ? n : Math.min(n + 1, total)} / ${total}` : ''}
   running={stage !== 'ready' && stage !== 'done'}
   review={stage === 'shown'}
   leave={log.length && stage !== 'ready' && stage !== 'done' ? { label: 'Finish now', onclick: finishEarly } : undefined}
   answers={stage !== 'ready' ? log.map((l) => (strict() && stage !== 'done' ? 'in' : l.ok ? 'ok' : 'miss')) : undefined}
-  total={ROUND}
+  {total}
+  chars={buildPool().length > 1 ? currentLevel().known : undefined}
   setup={stage === 'ready'}
 >
   {#if stage === 'ready'}
@@ -196,6 +210,9 @@
         { label: 'Copied', value: `${log.filter((l) => l.ok).length} of ${log.length}` },
       ]}
     />
+    {#if repeat}<p class="muted">You repeated the {kind}s you missed, at the speeds they first played.</p>
+    {:else if log.length < ROUND}<p class="muted">You answered {log.length} of {ROUND} {kind}s.</p>{/if}
+    <Correction rows={log.map((l) => ({ want: l.item, got: l.got }))} />
     <Misses misses={log.filter((l) => !l.ok).map((l) => ({ want: l.item, got: l.got, charWpm: l.wpm }))} />
     <ul class="list">
       <li class="heads" aria-hidden="true"><span>wpm</span><span>Sent</span><span>You typed</span></li>
@@ -208,7 +225,8 @@
       {#if stage === 'shown' && last}
         <Display label={last.ok ? 'Right' : 'Missed'} tone={last.ok ? 'ok' : 'miss'} meta="{last.wpm} wpm">
           <Compare want={last.item} got={last.got} />
-          <p class="muted">{n >= ROUND ? 'That was the last one.' : wpm === last.wpm ? `The next one stays at ${wpm} wpm.` : `The next one plays at ${wpm} wpm.`}</p>
+          <p class="muted">{n >= total ? `You have answered all ${total} ${kind}s.` : repeat ? `The next one plays at ${repeat[n].wpm} wpm.` : wpm === last.wpm ? `The next one stays at ${wpm} wpm.` : `The next one plays at ${wpm} wpm.`}</p>
+          {#snippet foot()}{#if drawn}<RhythmView rows={[{ label: '', marks: drawn.marks, chars: drawn.chars, tone: 'rx', played: played('sprint') }]} labelWidth={0} height={14} unit={1.2 / last!.wpm} center />{/if}{/snippet}
         </Display>
       {:else}
         <Display label={stage === 'playing' ? 'Listen' : 'Type what you heard'} tone="rx" live={stage === 'playing'} meta="{wpm} wpm">
@@ -226,7 +244,8 @@
       <Button onclick={replay} hint={stage === 'shown' ? 'R' : ''}>Replay</Button>
       {#if log.length && !upright.current}<Button kind="quiet" onclick={finishEarly} hint="Esc">Finish now</Button>{/if}
     {:else}
-      <Button kind={stage === 'done' ? againKind() : 'primary'} onclick={start} hint="Enter">{stage === 'done' ? 'Again' : 'Start'}</Button>
+      <Button kind={stage === 'done' ? againKind() : 'primary'} onclick={() => start()} hint="Enter">{stage === 'done' ? 'Again' : 'Start'}</Button>
+      {#if stage === 'done' && missed.length}<Button onclick={() => start(shuffle(rng, missed.map((l) => ({ item: l.item, wpm: l.wpm }))))}>{missed.length === 1 ? `Repeat the missed ${kind}` : `Repeat ${missed.length} missed ${kind}s`}</Button>{/if}
     {/if}
   {/snippet}
 </DrillFrame>
@@ -238,6 +257,9 @@
     if (e.key === 'Escape' && log.length && stage !== 'ready' && stage !== 'done') {
       e.preventDefault();
       finishEarly();
+    } else if (e.altKey && e.code === 'KeyR' && (stage === 'playing' || stage === 'typing')) {
+      e.preventDefault();
+      if (!e.repeat) void replay();
     } else if (e.key === 'Enter' && (stage === 'ready' || stage === 'done') && !forControl(e)) {
       e.preventDefault();
       void start();

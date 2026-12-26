@@ -26,8 +26,8 @@ describe('an answer beside what it should have been', () => {
   });
 
   it('names the first mistake in a sentence', () => {
-    expect(firstMistake('OIO', 'OI', 'sent')).toBe('The last O was missing.');
-    expect(firstMistake('KMR', 'MR', 'typed')).toBe('The first K was missing.');
+    expect(firstMistake('OIO', 'OI', 'sent')).toBe('The O at the end was missing.');
+    expect(firstMistake('KMR', 'MR', 'typed')).toBe('The K at the start was missing.');
     expect(firstMistake('KMR', 'KR', 'typed')).toBe('The M after K was missing.');
     expect(firstMistake('KM', 'KQ', 'typed')).toBe('You typed Q instead of M.');
     expect(firstMistake('KM', 'KQ', 'sent')).toBe('Your M was read as Q.');
@@ -38,7 +38,7 @@ describe('an answer beside what it should have been', () => {
     expect(firstMistake('KM', `K${UNKNOWN}`, 'sent')).toBe('The M could not be read.');
     expect(firstMistake('DE <AR>', 'DE K', 'typed')).toBe('You typed K instead of AR.');
     expect(firstMistake('.', 'Q', 'typed')).toBe('You typed Q instead of a full stop.');
-    expect(firstMistake('K?', 'K', 'typed')).toBe('The last question mark was missing.');
+    expect(firstMistake('K?', 'K', 'typed')).toBe('The question mark at the end was missing.');
     expect(firstMistake('K', '', 'typed')).toBe('You typed nothing.');
     expect(firstMistake('K', '', 'sent')).toBe("BeepBeep didn't read any Morse.");
     expect(firstMistake('KMR', 'QMS', 'typed')).toBe('You typed Q instead of K. There is 1 other difference.');

@@ -13,7 +13,8 @@
   import { voices } from '../lib/audio/speech';
   import { clearAll, exportAll, importAll, readExport, stored } from '../lib/state/db';
   import type { TrackId } from '../lib/train/courses';
-  import { courseSpeedsInUse, playCw, sendInput, straightOnly } from '../lib/train/session';
+  import { speedText } from '../lib/train/classes';
+  import { courseSpeedsInUse, playCw, receiveSpeeds, sendInput, straightOnly } from '../lib/train/session';
   import type { InputSource } from '../lib/audio/live';
   import { textsOf } from '../lib/state/records';
   import { reloadFresh } from '../lib/state/update';
@@ -253,7 +254,7 @@
     <Toggle
       bind:checked={settings.useCourseSpeeds}
       label="Use lesson speeds"
-      detail="On the LICW track, receive drills and Hear it, send it use each lesson's speed instead of the sliders below: 12 wpm characters (8 wpm overall in BC1, 10 wpm overall in BC2), then each stage's speed up to ADV 3. TTR+ and OverLearn still use the sliders below."
+      detail="On the LICW track, use the speeds set for your current lesson or stage. TTR+ and OverLearn use your own speeds."
     />
     <p class="muted small">
       Classic Koch order: K M R S U A P T L O W I . N J E F 0 Y , V G 5 / Q 9 Z H 3 8 B ? 4 2 7 C 1 D 6 X, followed by
@@ -271,18 +272,22 @@
       <Slider label="Comfort speed" bind:value={settings.comfortWpm} min={5} max={45} unit="wpm" />
       <Slider label="Stretch speed" bind:value={settings.stretchWpm} min={5} max={50} unit="wpm" />
     </div>
+    <div class="hear-line">
+      <p>You will hear {speedText(receiveSpeeds().charWpm, receiveSpeeds().effectiveWpm)}.</p>
+      <Button onclick={() => { engine.stopAll(); void playCw('PARIS', { plain: true }); }}>Hear this speed</Button>
+    </div>
     <p class="muted small">
       A longer session gives you more rounds of each step in Today.
       Character speed sets how fast each character sounds; overall speed adds extra space between characters. Comfort and
       stretch set the speeds for those extra copy sessions on Practice.
     </p>
     {#if courseSpeedsInUse()}
-      <p class="muted small">LICW lesson speeds are active, so receive drills use your lesson's speed rather than the two receive sliders above.</p>
+      <p class="muted small">Your lesson sets the receive speeds. Turn off Use lesson speeds to change them.</p>
     {/if}
     <Toggle
       bind:checked={settings.autoTaper}
       label="Raise the overall speed automatically"
-      detail="A score of at least 85% in a full lesson round of Copy drill, Sound surfing or Head copy raises overall speed by 1 wpm, up to character speed. LICW strict mode does this even when this is off. It doesn't happen while LICW lesson speeds are on."
+      detail="A score of at least 85% in a full lesson round of Copy drill, Sound surfing or Head copy raises overall speed by 1 wpm, up to character speed. LICW strict mode does this even when this is off. It doesn't happen while your lesson sets the speeds."
     />
   </div>
 
@@ -307,9 +312,9 @@
       />
     </div>
     {#if settings.voice === 'builtin'}
-      <p class="muted small">Built-in clips speak characters and prosigns; your device voice speaks words.</p>
+      <p class="muted small">BeepBeep plays recordings of characters and prosigns. Your device reads words aloud.</p>
     {:else if settings.voice === 'recorded'}
-      <p class="muted small">Any character without a recording falls back to the built-in clip.</p>
+      <p class="muted small">If you haven't recorded a character, BeepBeep uses its own recording.</p>
     {/if}
     {#if settings.voice === 'system' && voiceList.length}
       <label class="select">
@@ -341,7 +346,7 @@
     </div>
     <p class="muted small">
       A light at the top of the screen shows when the app is playing Morse. Steady stays on until the sound ends.
-      Flashing follows each dit and dah, which can give an answer away, so LICW strict mode always uses Steady.
+      Flashing follows each dit and dah, which can give an answer away. If the light is on, it stays steady in LICW strict mode.
     </p>
   </div>
 
@@ -671,5 +676,12 @@
   .file:focus-within {
     outline: 2px solid var(--signal);
     outline-offset: 2px;
+  }
+
+  .hear-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-1) var(--s-2);
   }
 </style>

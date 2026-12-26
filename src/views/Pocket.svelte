@@ -10,6 +10,7 @@
   import { ALL_TOKENS, DIGIT_TOKENS, LETTER_TOKENS, displayToken, isProsign } from '../lib/morse/code';
   import { items } from '../lib/train/generate';
   import { mulberry32 } from '../lib/util/random';
+  import { engine } from '../lib/audio/engine';
   import Button from '../ui/Button.svelte';
   import SpeedSteps from '../ui/SpeedSteps.svelte';
   import Icon from '../ui/Icon.svelte';
@@ -57,7 +58,7 @@
   // A round needs at least two different things to ask.
   const ROUNDS = $derived([
     { id: 'characters', name: 'Characters', count: level.known.length, unit: 'characters', note: level.name },
-    { id: 'chunks', name: 'Chunks', count: wordsFromKnown(CHUNKS, known).length, unit: 'chunks', note: 'Copy short combinations such as CQ, DE, TU, 5NN and ING.' },
+    { id: 'chunks', name: 'Short combinations', count: wordsFromKnown(CHUNKS, known).length, unit: 'combinations', note: 'Copy letters that often come together, such as CQ, DE, TU, 5NN and ING.' },
     { id: 'words', name: 'Words', count: wordsFromKnown([...QSO_WORDS, ...COMMON_WORDS], known).length, unit: 'words', note: 'Copy everyday words, and words used on the radio.' },
     { id: 'callsigns', name: 'Callsigns', count: enough('callsigns', known) ? null : 0, unit: '', note: 'Copy practice callsigns made with real prefixes.' },
     { id: 'phrases', name: 'Phrases', count: enough('phrases', known) ? null : 0, unit: '', note: 'Copy full lines from a QSO (a contact between two stations).' },
@@ -145,8 +146,8 @@
       </div>
     </div>
     <p class="muted lead">
-      Listen, then type what you heard. You don't need a key. A full quiz has 20 questions. If you score at least
-      {settings.track === 'licw' ? '80' : '90'}% in a full quiz of Characters, BeepBeep suggests the next lesson.
+      Listen, then type what you heard. You don't need a Morse key. A full quiz has 20 questions.
+      {idx < levels.length - 1 ? `If you score at least ${settings.track === 'licw' ? '80' : '90'}% in a full quiz of Characters, BeepBeep suggests the next lesson.` : ''}
     </p>
     {#if speedsOpen}<div id="pocket-speeds"><SpeedSteps /></div>{/if}
     <div class="speeds-toggle">
@@ -159,7 +160,7 @@
         <p class="big">Characters</p>
         <p class="muted">The round uses the {level.known.length} characters in your lessons so far. The ones you miss come up more often.</p>
       </div>
-      <Button kind="primary" href={href('pocket', 'round', 'characters')} onclick={() => (now = true)}>Start</Button>
+      <Button kind="primary" href={href('pocket', 'round', 'characters')} onclick={() => ((now = true), void engine.ensure().catch(() => undefined))}>Start</Button>
     </div>
     <h2>Other rounds</h2>
     <ul class="stages">

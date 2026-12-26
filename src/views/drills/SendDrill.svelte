@@ -37,6 +37,16 @@
   import { practiceClock } from '../../lib/util/clock';
   import type { DecodedChar } from '../../lib/decoder/decoder';
 
+  import { follow, sounding } from '../../lib/audio/sounding.svelte';
+  import { route } from '../../lib/state/router.svelte';
+  import { decodePart } from '../../lib/util/path';
+  import { nameOf } from '../../lib/train/compare';
+  import { listed } from '../../lib/util/list';
+  import Icon from '../../ui/Icon.svelte';
+
+  // From a link: /practice/send/only/<character>... Every group holds one of them.
+  const only = route.path[2] === 'only' ? [...new Set(route.path.slice(3).map(decodePart))].filter((c) => currentLevel().known.includes(c)) : [];
+
   // The touch key pad stays in place while this screen is open.
   $effect(() => touchKeyArea());
   // Switching input while sending (Use the touch key) moves the decoder over at once.
@@ -47,7 +57,7 @@
 
   type Stage = 'ready' | 'sending' | 'review';
 
-  let material = $state<Material | 'station' | 'text'>('words');
+  let material = $state<Material | 'station' | 'text'>(only.length ? 'characters' : 'words');
   let stage = $state<Stage>('ready');
   let prompt = $state('');
   let liveTokens = $state<Tok[]>([]);
@@ -103,7 +113,15 @@
     // Only what uses your lesson's characters; callsigns otherwise fall back to any.
     const list = items(rng, kind, known, kind === 'groups' ? 3 : 1).filter((x) => usesOnly(x, known));
     fellBack = !list.length;
-    prompt = list.length ? list.join(' ') : items(rng, 'groups', known, 3).join(' ');
+    prompt = (list.length ? list : items(rng, 'groups', known, 3)).map((g, k) => (only.length && kind === 'groups' ? withOne(g, only[k % only.length]) : g)).join(' ');
+  }
+
+  /** The group with this character in it, in place of one of the others if it isn't there. */
+  function withOne(g: string, c: string): string {
+    const t = textTokens(g);
+    if (t.includes(c)) return g;
+    t[Math.floor(rng() * t.length)] = c;
+    return t.join('');
   }
 
   /** The chosen material can't be made from the lesson's characters yet, so groups play instead. */
@@ -243,6 +261,8 @@
     const at = rhythmWords(prompt, received);
     const mine = heard.slice(at.got[0], at.got[1] + 1).flat();
     if (!mine.length) return [];
+    const before = (n: number, words: string[]) => words.slice(0, n).reduce((a, w) => a + buildSchedule(w, { charWpm: 20, leadIn: 0, tail: 0 }).marks.length, 0);
+    offset = { mine: heard.slice(0, at.got[0]).flat().reduce((a, c) => a + c.marks.length, 0), std: before(at.want[0], prompt.split(' ')) };
     const std = buildSchedule(prompt.split(' ').slice(at.want[0], at.want[1] + 1).join(' '), { charWpm: report.wpm, leadIn: 0, tail: 0 });
     return [
       {
@@ -255,13 +275,30 @@
     ];
   }
 
+  /** The drawing is of one word or two: how many sounds of the whole send come before it. */
+  let offset = { mine: 0, std: 0 };
+  /** The drawing, lit as it plays again. */
+  const lit = $derived(
+    rhythm.map((r, k) => {
+      const id = k ? 'std' : 'mine';
+      return sounding.id === id ? { ...r, played: Math.max(0, sounding.n - offset[id]) } : r;
+    }),
+  );
+
   async function replayMine() {
+    engine.stopAll();
     const marks = chars.flatMap((c) => c.marks.map((m) => ({ start: m.start, end: m.end })));
-    if (marks.length) await playMarks(marks);
+    if (marks.length) follow('mine', await playMarks(marks));
   }
 
   async function hearStandard() {
-    await engine.playText(prompt, { charWpm: Math.round(report?.wpm ?? settings.sendWpm), pitch: settings.pitch });
+    engine.stopAll();
+    follow('std', await engine.playText(prompt, { charWpm: Math.round(report?.wpm ?? settings.sendWpm), pitch: settings.pitch }));
+  }
+
+  function hearSpeed() {
+    engine.stopAll();
+    void engine.playText('PARIS', { charWpm: settings.sendWpm, pitch: settings.pitch });
   }
 
   /** Ends the session: what you sent is saved, and the choices come back. */
@@ -326,6 +363,7 @@
   flow
   sideFirst={stage === 'ready'}
   setup={stage === 'ready'}
+  chars={material === 'characters' ? currentLevel().known : undefined}
   leave={stage === 'ready' ? undefined : { label: 'Stop', onclick: stop }}
 >
   {#if stage === 'ready'}
@@ -346,7 +384,8 @@
         <p class="muted">Add your callsign under Your station in <a href={href('settings')}>Settings</a> to practise your own details. Until then, the drill uses practice phrases.</p>
       {/if}
       {#if material === 'text'}<TextPicker bind:texts value={textId} perLine onchange={(id) => ((settings.exercisePrefs.send = { ...settings.exercisePrefs.send, text: id }), (line = 0))} />{/if}
-      <p class="muted">Send the text on screen, then press Done to check your sending. After {settings.overTimeout} seconds of silence, BeepBeep checks it automatically. It may ignore a short sound.</p>
+      <p class="muted">Send the text on screen, then press Done to check your sending. After {settings.overTimeout} seconds of silence, BeepBeep checks it automatically. Very short sounds, such as a knock on the table, are ignored.</p>
+      {#if only.length}<p class="muted">Each group includes {listed(only.map(nameOf))}.</p>{/if}
       <InputHelp />
     </div>
   {:else if stage === 'sending'}
@@ -362,11 +401,11 @@
         <TokenText tokens={asked} graded size={prompt.length > 12 ? 'xl' : 'display'} />
       </Display>
       {#if ignored && !liveTokens.length}<p class="muted" role="status">BeepBeep heard only a short sound and ignored it. Send the whole text, then press Done.</p>{/if}
-      {#if fellBack}<p class="muted issue">Your lesson doesn't have enough characters for {material === 'station' ? 'phrases' : material} yet, so the drill uses groups.</p>{/if}
+      {#if fellBack}<p class="muted issue">There aren't enough characters in your lesson to make {material === 'station' ? 'phrases' : material} yet. You are sending groups instead.</p>{/if}
     </div>
   {:else}
     <div class="block">
-      {#snippet bars()}<RhythmView rows={rhythm} unit={1.2 / (report?.wpm || settings.sendWpm)} />{/snippet}
+      {#snippet bars()}<RhythmView rows={lit} unit={1.2 / (report?.wpm || settings.sendWpm)} />{/snippet}
       <Display foot={rhythm.length && !strict() ? bars : undefined} label="BeepBeep read" tone={received === prompt ? 'ok' : 'miss'} meta={report ? `${report.wpm.toFixed(0)} wpm` : ''}>
         {#if received.trim()}<Compare want={prompt} got={received} how="sent" onunknown={(k) => (inspecting = unknownMarks[k] ?? [])} />
         {:else}
@@ -382,7 +421,7 @@
   {/if}
 
   {#snippet side()}
-    {#if stage === 'ready'}<div class="speed"><h2>Speed</h2><Slider label="Your sending" bind:value={settings.sendWpm} min={5} max={45} unit="wpm" /></div>
+    {#if stage === 'ready'}<div class="speed"><h2>Speed</h2><Slider label="Your sending" bind:value={settings.sendWpm} min={5} max={45} unit="wpm" /><button type="button" class="hear" onclick={hearSpeed}><Icon name="play" size={14} /> Hear this speed</button></div>
     {:else if stage === 'sending' || report}<FistPanel {report} note={stage === 'review' ? null : note} />{/if}
   {/snippet}
 
@@ -405,6 +444,23 @@
 <style>
   .speed h2 {
     font-size: var(--size-m);
+  }
+
+  .hear {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-1);
+    min-height: var(--target-min);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font-size: var(--size-s);
+    text-decoration: underline;
+  }
+
+  .hear:hover {
+    color: var(--ink);
   }
 
   .intro {

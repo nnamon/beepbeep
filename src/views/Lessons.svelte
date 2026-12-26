@@ -12,7 +12,8 @@
   import { advanceThreshold, currentLevel, laterStage, playCw, receiveSpeeds, trackLevels } from '../lib/train/session';
   import { TRACK_NAMES, type Level } from '../lib/train/courses';
   import { windowStats, type ItemStat } from '../lib/train/srs';
-  import { displayToken, isProsign } from '../lib/morse/code';
+  import { displayToken, isProsign, tokenize } from '../lib/morse/code';
+  import { nameOf } from '../lib/train/compare';
 
   let rx = $state<Map<string, ItemStat>>(new Map());
   onMount(async () => {
@@ -27,7 +28,8 @@
       return it?.focus({ preventScroll: true });
     }
     const mine = document.querySelector<HTMLElement>('.lessons [aria-current="true"]');
-    if (mine && mine.getBoundingClientRect().bottom > window.innerHeight - 80) mine.scrollIntoView({ block: 'center' });
+    // A lesson that already shows at the bottom of the screen stays there: the title would scroll away for nothing.
+    if (mine && mine.getBoundingClientRect().top > window.innerHeight - 80) mine.scrollIntoView({ block: 'center' });
   });
 
   function toMine() {
@@ -40,6 +42,23 @@
   function hear(l: Level) {
     engine.stopAll();
     void playCw([...l.added, ...(l.addedWords ?? [])].join(' '), { charWpm: receiveSpeeds().charWpm, effectiveWpm: Math.min(8, receiveSpeeds().effectiveWpm), plain: true });
+  }
+  /** Which lesson adds a character: it comes into view with the focus on it, and is not chosen. */
+  let wanted = $state('');
+  let found = $state('');
+  function find(e: SubmitEvent) {
+    e.preventDefault();
+    const w = wanted.trim().toUpperCase();
+    const t = tokenize(w.length > 1 && !w.startsWith('<') ? `<${w}>` : w)[0];
+    const n = t ? levels.findIndex((l) => l.added.includes(t)) : -1;
+    if (n < 0) {
+      found = `No lesson in this course adds ${w}.`;
+      return;
+    }
+    found = `${levels[n].name} adds ${nameOf(t)}.`;
+    const it = document.querySelector<HTMLElement>(`.lessons [data-lesson="${n}"]`);
+    it?.scrollIntoView({ block: 'center' });
+    it?.focus({ preventScroll: true });
   }
   onDestroy(() => engine.stopAll());
   const list = (t: string[]) => (t.length > 1 ? `${t.slice(0, -1).join(', ')} and ${t[t.length - 1]}` : (t[0] ?? ''));
@@ -97,16 +116,23 @@
       <h1>Choose a lesson</h1>
       <p class="muted small">{TRACK_NAMES[settings.track]}</p>
     </div>
-    <button type="button" class="mine" onclick={toMine}>Go to my {here ? 'stage' : 'lesson'}</button>
   </div>
   <div class="sum">
-    <p>{here ? '' : `Lesson ${at} of ${levels.length} · `}<span class="num">{known}</span> of <span class="num">{total}</span> characters</p>
+    <div class="at">
+      <p>{here ? '' : `Lesson ${at} of ${levels.length} · `}<span class="num">{known}</span> of <span class="num">{total}</span> characters</p>
+      <button type="button" class="mine" onclick={toMine}>Go to my {here ? 'stage' : 'lesson'}</button>
+    </div>
     <div class="track" aria-hidden="true"><span style:width="{(known / total) * 100}%"></span></div>
   </div>
   <p class="muted lead">
-    Each lesson also uses the characters of the lessons before it. Press Play to hear the new characters without changing
+    Each lesson includes the characters you have already learnt. Press Play to hear the new characters without changing
     lessons. {#if rx.size}Each percentage is your accuracy for those characters in the last 30 days.{/if}
   </p>
+  <form class="find" onsubmit={find}>
+    <label><span class="label">Find a character</span><input class="mono" bind:value={wanted} maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="R" /></label>
+    <button type="submit" class="mine" disabled={!wanted.trim()}>Find</button>
+    <p role="status" class="muted">{found}</p>
+  </form>
   {#each groups as g (g.name)}
     {#if g.name}<h2>{g.name}</h2>{/if}
     <ol>
@@ -185,6 +211,48 @@
     min-width: var(--target);
     min-height: var(--target);
     margin-left: calc(-1 * var(--s-2));
+  }
+
+  .find {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: var(--s-1);
+  }
+
+  .find label {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .find input {
+    width: 8rem;
+    min-height: var(--target);
+    padding: 0 var(--s-1);
+    border: var(--hairline) solid var(--muted);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--ink);
+    font-size: var(--size-field);
+    text-transform: uppercase;
+  }
+
+  .find button {
+    width: auto;
+    margin-left: 0;
+    min-height: var(--target);
+    height: auto;
+  }
+
+  .find p {
+    align-self: center;
+  }
+
+  .at {
+    display: flex;
+    align-items: center;
+    gap: var(--s-2);
   }
 
   .sum {
@@ -270,6 +338,8 @@
   .stages button {
     display: flex;
     flex-direction: column;
+    justify-content: space-between;
+    min-height: 76px;
   }
 
   .lead {

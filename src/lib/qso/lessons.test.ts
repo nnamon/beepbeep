@@ -81,7 +81,7 @@ describe('their QTH', () => {
       return s.kind === 'listen' ? s.play : '';
     };
     const explain = steps.find((x) => x.title === 'The QTH')!.explain.join(' ');
-    return { part: play('The QTH'), over: play('Copy their first over'), explain };
+    return { part: play('The QTH'), over: play("Copy the station's first reply"), explain };
   };
   it('a city-state station sends its QTH once, twice over', () => {
     const sg = { ...newStation(mulberry32(1), 'world'), call: '9V1AB', qth: 'SINGAPORE', state: 'SINGAPORE' };

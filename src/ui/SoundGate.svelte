@@ -1,6 +1,6 @@
 <script module lang="ts">
-  /** True while the bar that turns sound on shows: its button plays a tone, so nothing else needs to offer one. */
-  export const soundGate = $state({ shut: false });
+  /** `shut`: the bar that turns sound on shows. `opened`: its button has played its tone, so nothing else needs to offer one. */
+  export const soundGate = $state({ shut: false, opened: false });
 </script>
 
 <script lang="ts">
@@ -27,6 +27,7 @@
   async function enable() {
     await engine.ensure();
     running = engine.ctx?.state === 'running';
+    soundGate.opened = running;
     void engine.playText('E', { charWpm: 20, pitch: settings.pitch });
   }
 </script>

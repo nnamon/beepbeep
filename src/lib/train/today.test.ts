@@ -85,7 +85,7 @@ describe("today's session", () => {
   it('adds a round on the two characters you mix up, last and optional', () => {
     const steps = todaySteps({ ...base, track: 'koch', mixed: { want: '?', got: '/' } });
     const pair = steps[steps.length - 1];
-    expect(pair).toMatchObject({ id: 'pair', optional: true, title: 'Tell two apart: ? and /' });
+    expect(pair).toMatchObject({ id: 'pair', optional: true, title: 'Tell two apart: question mark and slash' });
     // ? and / would end the address or split it: they go in encoded.
     expect(pair.to).toEqual(['practice', 'pair', '%3F', '%2F']);
     expect(todaySteps({ ...base, track: 'koch', mixed: null }).some((s) => s.id === 'pair')).toBe(false);

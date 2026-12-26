@@ -50,11 +50,16 @@
   /** The signals with their pitch written beside them: the one you follow, then the strongest that have room for it. */
   const tagged = $derived.by(() => {
     const at = (s: RadioSignal) => (pct(s.pitch) / 100) * width;
-    const out: RadioSignal[] = [];
+    // Two rows: a pitch with no room beside its neighbour's goes on the row below.
+    const rows: RadioSignal[][] = [[], []];
+    const out = new Map<number, number>();
     for (const s of [...signals].sort((a, b) => Number(b.id === followed) - Number(a.id === followed) || b.snr - a.snr)) {
-      if (out.every((o) => Math.abs(at(o) - at(s)) >= 48)) out.push(s);
+      const row = rows.findIndex((r) => r.every((o) => Math.abs(at(o) - at(s)) >= 48));
+      if (row < 0) continue;
+      rows[row].push(s);
+      out.set(s.id, row);
     }
-    return new Set(out.map((s) => s.id));
+    return out;
   });
 
   onMount(() => {
@@ -104,7 +109,7 @@
     <canvas bind:this={canvas} aria-hidden="true"></canvas>
     {#each signals as s (s.id)}
       <span class="mark" class:on={s.id === followed} class:quiet={quiet(s)} class:keying={s.keying} style:left="{pct(s.pitch)}%" aria-hidden="true"
-        >{#if tagged.has(s.id)}<span class="tag num" class:left={pct(s.pitch) > 82}>{Math.round(s.pitch)}</span>{/if}</span
+        >{#if tagged.has(s.id)}<span class="tag num" class:left={pct(s.pitch) > 82} class:low={tagged.get(s.id) === 1}>{Math.round(s.pitch)}</span>{/if}</span
       >
     {/each}
     {#if idle}<p class="idle">The band shows here while BeepBeep listens.</p>{/if}
@@ -191,6 +196,10 @@
     color: var(--muted);
   }
 
+  .mark .tag.low {
+    top: 26px;
+  }
+
   .mark:not(.on) .tag.left {
     right: 5px;
     left: auto;
@@ -242,7 +251,12 @@
   }
 
   @media (orientation: landscape) and (max-height: 500px) {
-    .scope {
+    .plot {
+      height: 32px;
+    }
+
+    .ticks,
+    .tag.low {
       display: none;
     }
   }

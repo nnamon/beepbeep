@@ -28,6 +28,10 @@
   import { keepAwake } from '../../lib/util/wakelock';
   import { forControl } from '../../lib/util/keys';
   import { practiceClock } from '../../lib/util/clock';
+  import { href } from '../../lib/state/router.svelte';
+  import { encodePart } from '../../lib/util/path';
+  import { listed } from '../../lib/util/list';
+  import { nameOf } from '../../lib/train/compare';
   import type { Playback } from '../../lib/audio/engine';
 
   const level = currentLevel();
@@ -84,7 +88,7 @@
     const t = engine.now - pb.startTime;
     if (t >= pb.duration) return text;
     return pb.schedule.chars
-      .filter((c) => c.start <= t)
+      .filter((c) => c.token === ' ' ? c.start <= t : c.end <= t)
       .map((c) => c.token)
       .join('')
       .trim();
@@ -139,12 +143,19 @@
       .filter((o) => o.op !== 'ins')
       .map((o) => ({ t: o.op === 'del' || o.op === 'sub' ? o.want : o.want, state: o.op === 'match' ? 'ok' : 'miss' }));
   });
+  /** The characters missed, most often first, up to 5: a Copy drill practises them. */
+  const missed = $derived.by(() => {
+    if (!result) return [];
+    const m = new Map<string, number>();
+    for (const o of align(textTokens(text), textTokens(typed.join('')))) if ((o.op === 'sub' || o.op === 'del') && level.known.includes(o.want)) m.set(o.want, (m.get(o.want) ?? 0) + 1);
+    return [...m.entries()].sort((a, b) => b[1] - a[1]).map(([c]) => c).slice(0, 5);
+  });
   const rec = $derived(result ? recoveryLength(result) : null);
 </script>
 
 {#snippet speed()}<div class="speed"><h2>Speed</h2><SpeedSteps overall={false} /></div>{/snippet}
 
-<DrillFrame title="Sound surfing" eyebrow="{level.name} · {receiveSpeeds().charWpm} wpm" running={stage === 'playing'} leave={stage === 'playing' ? { label: 'Stop', onclick: finish } : undefined} side={stage === 'ready' ? speed : undefined} sideFirst setup={stage === 'ready'} progress={stage === 'playing' ? gone : null}>
+<DrillFrame title="Sound surfing" eyebrow="{level.name} · {receiveSpeeds().charWpm} wpm" running={stage === 'playing'} leave={stage === 'playing' ? { label: 'Stop', onclick: finish } : undefined} side={stage === 'ready' ? speed : undefined} sideFirst setup={stage === 'ready'} chars={level.known} progress={stage === 'playing' ? gone : null}>
   {#if stage === 'ready'}
     <div class="intro">
       <Segmented
@@ -153,8 +164,8 @@
         options={[{ value: '45', label: '45 s' }, { value: '90', label: '90 s' }, { value: '180', label: '3 min' }]}
       />
       <p class="muted">
-        A steady stream plays with no extra space between characters. Type along as you listen. If you miss a character,
-        continue with the next one. Your results appear at the end.
+        Listen and type as the Morse plays. The gaps between characters are the usual length, with nothing added. If you
+        miss a character, continue with the next one. Your results appear at the end.
       </p>
     </div>
   {:else if stage === 'playing'}
@@ -174,7 +185,7 @@
       ]}
     />
     <p class="muted">
-      {!result.missRuns.length ? 'You missed no characters.' : rec === null ? '' : `You missed an average of ${rec.toFixed(1)} ${rec === 1 ? 'character' : 'characters'} before you next copied one correctly.`}
+      {!result.missRuns.length ? 'You missed no characters.' : rec === null ? '' : `After a mistake, you missed an average of ${rec.toFixed(1)} ${rec === 1 ? 'character' : 'characters'} before you caught up.`}
       {result.unrecovered ? `You missed the last ${result.unrecovered === 1 ? 'character' : `${result.unrecovered} characters`}.` : ''}
       {result.extra ? `You also typed ${result.extra} extra ${result.extra === 1 ? 'character' : 'characters'}.` : ''}
     </p>
@@ -188,6 +199,7 @@
       {#if !upright.current}<Button onclick={finish} hint="Esc">Stop</Button>{/if}
     {:else}
       <Button kind={stage === 'done' ? againKind() : 'primary'} onclick={start} hint="Enter">{stage === 'done' ? 'Again' : 'Start'}</Button>
+      {#if stage === 'done' && missed.length}<Button href={href('practice', 'copy', 'only', ...missed.map(encodePart))}>Practise {listed(missed.map(nameOf))}</Button>{/if}
     {/if}
   {/snippet}
 </DrillFrame>

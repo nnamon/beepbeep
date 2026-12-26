@@ -6,14 +6,27 @@
 <script lang="ts">
   import Button from './Button.svelte';
 
-  const KEYS: [string, string][] = [
-    ['Enter', 'Start a drill or a round, or go to the next question.'],
-    ['Esc', 'Stop what is running. Copy drill, Callsign and word sprint and Pocket finish early and keep your result.'],
-    ['Space', 'Hold it to send with Straight key. In LICW exercises and Listen only it pauses and resumes.'],
-    ['[ and ], or Z and X', 'Send dits and dahs with Paddles A or B.'],
-    ['← and →', 'Go to the previous or next line in an LICW exercise.'],
-    ['Alt + ↑ and Alt + ↓', 'Change your character speed, unless your lesson sets it.'],
-    ['?', 'Open this list while no drill is running.'],
+  const KEYS: { name: string; keys: [string, string][] }[] = [
+    { name: 'Drills', keys: [
+      ['Enter', 'Start a drill or a round, check your answer, or go to the next question.'],
+      ['Esc', 'Stop what is running. Copy drill, Callsign and word sprint and Pocket finish early and keep your result.'],
+      ['Alt + R', 'Replay the sound while you type an answer.'],
+      ['R', 'Replay after an answer. In Send drill it replays what you sent.'],
+      ['A', 'Send it again in Send drill and Hear it, send it.'],
+      ['S', 'Play the standard timing after you send in Send drill.'],
+      ['← and →', 'Choose a character in Tell two apart, or go to the previous or next line in an LICW exercise.'],
+      ['Space', 'Tap in Spot the new character. Pause or resume an LICW exercise or Listen only.'],
+    ] },
+    { name: 'Sending from the keyboard', keys: [
+      ['Space, [ or ]', 'Hold one to send with Straight key.'],
+      ['[ and ], or Z and X', 'Send dits and dahs with Paddles A or B.'],
+      ['Left and right Ctrl', 'A VBand USB adapter (it plugs a real key or paddles into a computer) uses these. Left is the straight key or the dit paddle, and right is the dah paddle.'],
+    ] },
+    { name: 'Everywhere', keys: [
+      ['Alt + ↑ and Alt + ↓', 'Change your character speed, unless your lesson sets it.'],
+      ['↑ and ↓', 'Move through the list of signals on Radio.'],
+      ['?', 'Open this list while no drill is running.'],
+    ] },
   ];
   let box = $state<HTMLDialogElement | null>(null);
   $effect(() => {
@@ -26,9 +39,12 @@
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
   <dialog bind:this={box} aria-labelledby="keys-h" onclose={() => (shortcuts.open = false)} onkeydown={(e) => e.stopPropagation()}>
     <h2 id="keys-h">Keyboard shortcuts</h2>
-    <dl>
-      {#each KEYS as [key, what] (key)}<div><dt>{key}</dt><dd>{what}</dd></div>{/each}
-    </dl>
+    {#each KEYS as g (g.name)}
+      <h3>{g.name}</h3>
+      <dl>
+        {#each g.keys as [key, what] (key)}<div><dt>{key}</dt><dd>{what}</dd></div>{/each}
+      </dl>
+    {/each}
     <Button onclick={() => box?.close()}>Close</Button>
   </dialog>
 {/if}
@@ -44,8 +60,18 @@
     color: var(--ink);
   }
 
+  dialog::backdrop {
+    background: var(--scrim);
+  }
+
+  h3 {
+    margin-top: var(--s-2);
+    font-size: var(--size-s);
+    color: var(--muted);
+  }
+
   dl {
-    margin: var(--s-2) 0;
+    margin: var(--s-half) 0 var(--s-2);
     border-top: var(--hairline) solid var(--line);
   }
 

@@ -137,6 +137,22 @@
     min-height: 200px;
   }
 
+  /* On a computer the drill is the screen: the display takes a good part of its height. */
+  @media (min-width: 861px) and (min-height: 700px) {
+    .tall .face {
+      min-height: clamp(240px, 38dvh, 440px);
+    }
+
+    .edge {
+      min-height: var(--s-5);
+      padding: 0 var(--s-3);
+    }
+
+    .foot {
+      padding: var(--s-3);
+    }
+  }
+
   .foot {
     padding: var(--s-2);
     border-top: var(--hairline) solid var(--line);

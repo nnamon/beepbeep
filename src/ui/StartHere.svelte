@@ -3,18 +3,21 @@
   // a test sound. How they will send can wait until a drill needs a key.
   import Button from './Button.svelte';
   import { playCw } from '../lib/train/session';
+  import { nameOf } from '../lib/train/compare';
+  import { soundGate } from './SoundGate.svelte';
   import { href } from '../lib/state/router.svelte';
   import { settings } from '../lib/state/settings.svelte';
 
   /** The first step is Spot the new character, which has its own Play. */
-  let { spot = false }: { spot?: boolean } = $props();
+  let { spot = false, first = 'V' }: { spot?: boolean; /** The lesson's first new character: the sound to check with. */ first?: string } = $props();
 </script>
 
 <section class="start" aria-labelledby="start-h">
   <h2 id="start-h">Start here</h2>
-  <p>You can start without a Morse key. {spot ? 'Press Start, then Play to hear the first sound.' : "Press Start to open today's first step."} The <a href={href('guide')}>Guide</a> explains each part of BeepBeep.</p>
+  <p>You can start without a Morse key. {spot ? "Press Start to open today's first step, then Play to hear the first sound." : "Press Start to open today's first step."}</p>
   <div class="acts">
-    <Button onclick={() => playCw('V', { plain: true })}>Check sound</Button>
+    {#if !soundGate.opened}<Button onclick={() => playCw(first, { plain: true })}>Hear {nameOf(first)}</Button>{/if}
+    <Button kind="quiet" href={href('guide')}>Open Guide</Button>
     <Button kind="quiet" onclick={() => (settings.guideSeen = true)}>Dismiss</Button>
   </div>
 </section>

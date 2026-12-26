@@ -172,7 +172,7 @@
       <Toggle bind:checked={notesAllowed} label="Allow notes" detail="You can write up to 3 words while you listen." />
     </div>
   {:else if stage === 'playing'}
-    <Display label="Receiving" tone="rx" live meta="{at.charWpm} wpm"><p class="big">Listening</p></Display>
+    <Display label="Receiving" tone="rx" live meta="{at.charWpm} wpm"><p class="big">Listen</p></Display>
     {#if notesAllowed}
       <label class="notes">
         <span class="label">Notes, up to 3 words</span>
@@ -204,13 +204,13 @@
         </label>
       {/each}
       <fieldset class="q">
-        <legend class="label">They asked about</legend>
+        <legend class="label">What the station asked about</legend>
         <div class="choices">
           {#each ASKS as a (a.label)}
             <label><input type="radio" name="ask" value={a.label} bind:group={answers.ask} disabled={stage === 'done'} /> {a.label}</label>
           {/each}
         </div>
-        {#if stage === 'done'}<span class="mark" class:ok={marks.ask}>{marks.ask ? 'Copied' : 'Missed'}</span>{#if !marks.ask}<span class="was">They asked about: {ask.label.toLowerCase()}</span>{@render part('ask')}{/if}{/if}
+        {#if stage === 'done'}<span class="mark" class:ok={marks.ask}>{marks.ask ? 'Copied' : 'Missed'}</span>{#if !marks.ask}<span class="was">It asked about: {ask.label.toLowerCase()}</span>{@render part('ask')}{/if}{/if}
       </fieldset>
       {#if stage === 'questions'}<Button kind="primary" type="submit">Check</Button>{/if}
     </form>
@@ -224,7 +224,7 @@
     {#if stage === 'ready' || stage === 'done'}
       <Button kind={stage === 'done' ? againKind() : 'primary'} onclick={start} hint="Enter">{stage === 'done' ? 'Another one' : 'Play'}</Button>
     {/if}
-    {#if stage === 'done'}<Button onclick={() => (engine.stopAll(), void playCw(text, at))}>Play it again</Button>{/if}
+    {#if stage === 'done'}<Button onclick={() => (engine.stopAll(), void playCw(text, at))}>Hear the whole message again</Button>{/if}
   {/snippet}
 </DrillFrame>
 

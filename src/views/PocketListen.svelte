@@ -161,8 +161,9 @@
   {:else}
     {#if heard}<Readout big items={[{ label: 'Heard', value: heard, unit: heard === 1 ? 'character' : 'characters' }]} />{/if}
     <p>
-      The {level.known.length} characters of your lesson play in a mixed order. After each one there is a short pause, then
-      {settings.voice === 'off' ? 'its name appears on screen' : 'a voice names it'}. {settings.listenMinutes ? `It stops after about ${settings.listenMinutes} minutes.` : 'It goes on until you press Stop.'}
+      The {level.known.length} characters of your lesson play in a mixed order.
+      {silent ? '' : settings.voice === 'off' ? 'After each one there is a short pause, then its name appears on screen.' : 'After each one there is a short pause, then a voice names it.'}
+      {settings.listenMinutes ? `The round stops after about ${settings.listenMinutes} minutes.` : 'The round continues until you press Stop.'}
     </p>
     <div class="field">
       <span class="label">Pause before the name</span>
@@ -173,7 +174,7 @@
       <Segmented label="Play for" bind:value={settings.listenMinutes} options={[{ value: 0, label: 'No time limit' }, ...[2, 5, 10].map((v) => ({ value: v, label: `${v} minutes` }))]} />
     </div>
     {#if settings.voice === 'off'}
-      <p>{silent ? "Turn on spoken answers to hear each character's name in strict mode." : "Spoken answers are off. Turn them on to hear each character's name."}</p>
+      <p>{silent ? 'Listen only needs spoken answers in strict mode. Turn them on to start.' : "Spoken answers are off. Turn them on to hear each character's name."}</p>
       <div><Button kind={silent ? 'primary' : 'secondary'} onclick={() => (settings.voice = 'builtin')}>Turn on spoken answers</Button></div>
     {/if}
     {#if mute}

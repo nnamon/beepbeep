@@ -107,6 +107,7 @@
 
   .sign {
     display: block;
+    margin-bottom: var(--s-half);
     font-size: var(--size-s);
     line-height: 1.3;
   }

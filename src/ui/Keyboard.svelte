@@ -74,7 +74,8 @@
   /** Ten keys of 44 px side by side need this much. With less, the full keyboard has 7 to a row. */
   const TEN = 467;
   let width = $state(typeof innerWidth === 'number' ? innerWidth : TEN);
-  const narrow = $derived(width < TEN);
+  /** On a touch screen always, upright or on its side: a key stays where you learned to find it. */
+  const narrow = $derived(width < TEN || !desk);
   /** Seven to a row, letters in order, so each one is where you would look for it. */
   const all = $derived(layer === 'abc' ? ABC.flat().sort() : rows.flat());
   /** Only the switch between the two keyboards is left at the bottom: a link, well apart from the answers. */

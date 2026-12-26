@@ -8,9 +8,11 @@
   import { settings, strict } from '../lib/state/settings.svelte';
   import { CAROUSEL_GROUPS, TRACK_NAMES, type TrackId } from '../lib/train/courses';
   import { CLASSES, EXERCISE_GROUPS, classById, groupOf, type ClassId } from '../lib/train/classes';
+  import { notesOf, routineOf } from '../lib/train/notes';
+  import SpeedSteps from '../ui/SpeedSteps.svelte';
   import Select from '../ui/Select.svelte';
   import Exercise from './drills/Exercise.svelte';
-  import { courseSpeedsInUse, currentLevel, laterStage, playCw, receiveSpeeds, trackLevels } from '../lib/train/session';
+  import { currentLevel, laterStage, playCw, receiveSpeeds, trackLevels } from '../lib/train/session';
   import type { Step } from '../lib/train/today';
   import { doneBySession, isDone, lastDone, licwStage, nextStep, practised, roundsOf, setRunning, steps, toggle } from '../lib/state/today.svelte';
   import Segmented from '../ui/Segmented.svelte';
@@ -92,7 +94,7 @@
   /** The first 2 groups make the left column and the other 2 the right one: as many drills in each. */
   const MODES = $derived([
     { group: 'Listen and recognise', items: [
-      { id: 'familiarity', name: 'Spot the new character', text: 'Tap whenever a new character plays.' },
+      { id: 'familiarity', name: 'Spot the new character', text: 'Listen to a new sound 3 times. Then tap whenever you hear it.' },
       { id: 'pair', name: 'Tell two apart', text: 'Choose which of 2 characters you heard.' },
       { id: 'ttr', name: 'Time to recognise (TTR)', text: 'Type each character before the time runs out.' },
       { id: 'head-copy', name: 'Head copy', text: 'Listen to a station, then answer 6 questions. You can take short notes.' },
@@ -100,11 +102,11 @@
     { group: 'Send and copy', items: [
       { id: 'hear-send', name: 'Hear it, send it', text: 'Listen to a character or word, then key it straight back.' },
       { id: 'qso-learn', name: 'Learn QSOs', text: 'Practise a QSO (a contact between two stations) one reply at a time.', href: href('qso', 'learn') },
-      { id: 'qso', name: 'QSO simulator', text: 'Practise whole contacts with a simulated station that answers what you send.', href: href('qso') },
+      { id: 'qso', name: 'QSO simulator', text: 'Practise a whole contact. The other station answers what you send.', href: href('qso') },
     ] },
     { group: 'Copy', items: [
-      { id: 'copy', name: 'Copy drill', text: "Type what you hear, from your lesson's characters or your own text." },
-      { id: 'ifr', name: 'Sound surfing', text: 'Copy a continuous stream with no pauses between words.' },
+      { id: 'copy', name: 'Copy drill', text: "Practise with your lesson's characters or your own text. Type what you hear." },
+      { id: 'ifr', name: 'Sound surfing', text: 'Listen and type as the Morse plays. There are no pauses between words.' },
       { id: 'sprint', name: 'Callsign and word sprint', text: 'The speed rises after a right answer and falls after a miss.' },
       { id: 'comfort', name: 'Comfort session', text: `Copy a round at your comfort speed, ${settings.comfortWpm} wpm.`, href: href('practice', 'copy', 'comfort') },
       { id: 'stretch', name: 'Stretch session', text: `Copy a round at your stretch speed, ${settings.stretchWpm} wpm.`, href: href('practice', 'copy', 'stretch') },
@@ -175,7 +177,7 @@
     </section>
 
     <!-- On an iPhone the bar that turns sound on comes first: one thing to do at a time. -->
-    {#if welcome && !soundGate.shut}<div class="wide"><StartHere spot={next?.to.join('/') === 'practice/familiarity'} /></div>{/if}
+    {#if welcome && !soundGate.shut}<div class="wide"><StartHere spot={next?.to.join('/') === 'practice/familiarity'} first={level.added[0]} /></div>{/if}
 
     <section class="today" aria-labelledby="today-h">
       <div class="today-head">
@@ -246,7 +248,7 @@
           <Button kind="secondary" label="Next lesson" disabled={idx >= levels.length - 1} onclick={() => step(1)}><Icon name="forward" size={18} /></Button>
         </div>
         <div class="new">
-          <span class="label">New in this lesson · tap to hear</span>
+          <span class="label">Press a new character to hear it</span>
           <CharTiles tokens={level.added} />
         </div>
       {/if}
@@ -258,12 +260,7 @@
       {/if}
         {#if speedsOpen}
           <div class="speeds" id="lesson-speeds">
-            {#if courseSpeedsInUse()}
-              <p class="muted">This {later ? 'stage' : 'lesson'} sets the receive speeds. To choose your own, turn off Use lesson speeds in <a href={href('settings')}>Settings</a>.</p>
-            {:else}
-              <Slider label="Character speed" bind:value={settings.charWpm} min={3} least={5} max={45} unit="wpm" onchange={() => (settings.effectiveWpm = Math.min(settings.effectiveWpm, settings.charWpm))} />
-              <Slider label="Overall speed" bind:value={settings.effectiveWpm} min={3} max={45} limit={settings.charWpm} unit="wpm" />
-            {/if}
+            <SpeedSteps />
             <Slider label="Your sending speed" bind:value={settings.sendWpm} min={5} max={45} unit="wpm" />
           </div>
         {/if}
@@ -291,7 +288,7 @@
         </div>
         <ul class="routine">
           {#if cls.carousel && settings.licwEnrolled}<li>Pick the lesson where you joined the carousel, then use the lesson arrows above to match where your class is now.</li>{/if}
-          {#each cls.routine as r (r)}<li>{r}</li>{/each}
+          {#each routineOf(cls, settings.voice !== 'off') as r (r)}<li>{r}</li>{/each}
         </ul>
         {#each exerciseGroups as { g, items } (g)}
           <h3 class="ex-group">{g}</h3>
@@ -300,7 +297,7 @@
               <li>
                 <a href={e.drill ? href('practice', ...e.drill) : href('practice', 'class', cls.id, e.id)}>
                   <span class="name">{e.name}</span>
-                  <span class="text muted">{e.summary}</span>
+                  <span class="text muted">{notesOf(e, settings.voice !== 'off').summary}</span>
                   <span class="chev"><Icon name="forward" size={16} /></span>
                 </a>
               </li>

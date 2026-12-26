@@ -168,7 +168,7 @@ test('Progress lists recent sessions by the names of their screens', async ({ pa
   await page.goto('./#/progress');
   await seed(page);
   await page.reload();
-  await page.getByRole('button', { name: 'Show recent sessions' }).click();
+  await page.getByRole('button', { name: /^Show your last/ }).click();
   const rows = page.locator('.recent li');
   expect(await rows.count()).toBeLessThanOrEqual(15);
   await expect(rows.first()).toBeVisible();

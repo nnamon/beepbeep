@@ -348,7 +348,12 @@
       {/if}
     </div>
 
-    {#if signal.micOn}
+    {#if !signal.micOn}
+      <div class="block">
+        <h2>Your tone</h2>
+        <p class="spec waiting muted">Your key's sound and its pitch show here when the microphone is on.</p>
+      </div>
+    {:else}
       <div class="block">
         <h2>Your tone</h2>
         <div class="spec-wrap" bind:clientWidth={specWidth}>
@@ -388,8 +393,8 @@
           {/if}
         </div>
         <p class="muted small">
-          Pin a pitch to make BeepBeep listen near it first. If you keep sending at a different pitch, BeepBeep can move to
-          it. Press a peak in the picture to pin it, or send a few Vs and pin the pitch BeepBeep hears.
+          Press the top of the line at the pitch you want BeepBeep to follow, or send a few Vs and pin the pitch it hears. If
+          you keep sending at a different pitch, BeepBeep can move to it.
         </p>
         <div class="row between">
           <p class="muted small">
@@ -627,5 +632,16 @@
     flex-direction: column;
     gap: var(--s-half);
     max-width: var(--reading);
+  }
+
+  .waiting {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 96px;
+    padding: var(--s-2);
+    border-radius: var(--radius);
+    background: var(--well);
+    text-align: center;
   }
 </style>
