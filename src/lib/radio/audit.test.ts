@@ -95,25 +95,25 @@ describe('audit: static in the audio a new channel hears again', () => {
 });
 
 describe('audit: talking in the audio a new channel hears again', () => {
-  it('a station that starts while someone has been talking for a while reads about as well as one that starts first', () => {
-    // The voice nearby scenario's voice (3 dB), the station starting at 0.6 s or
-    // at 15 s. At 15 s the new channel hears the 6 seconds before the station
-    // began again, and the talking at its pitch comes out as marks ahead of the
-    // call (T T E, ...) and throws the reading of the whole over.
-    // Over 12 voices and noises: on any one of them either start can read 20% better by chance.
-    const cer = (at: number, seed: number) => {
-      const band: Band = { stations: [{ name: 'A', pitch: 700, wpm: 20, sends: [{ text: 'EI7HDK DE CT1EHK = R TNX SEAN K', at }] }], seconds: at + 22, noise: { snrDb: 18 }, voice: { db: 3 }, passband: SSB, seed };
-      const b = renderBand(band, FS);
-      const heard = listenPlain(b.samples, FS);
-      const s = scoreBand(b.truth, heard.channels.map((x) => ({ pitch: x.hz, text: x.settled })));
-      return s.stations[0].cer;
-    };
-    const seeds = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 23];
-    const mean = (at: number) => seeds.reduce((sum, seed) => sum + cer(at, seed), 0) / seeds.length;
-    const first = mean(0.6);
-    const later = mean(15);
-    console.log(`voice +3 dB, ${seeds.length} clips: station first ${(first * 100).toFixed(1)}%; after 15 s of talking ${(later * 100).toFixed(1)}%`);
-    expect(later).toBeLessThanOrEqual(first + 0.1);
+  // The voice nearby scenario's voice (3 dB) for 15 seconds, then a station at 700 Hz. A new channel hears
+  // buffered audio again, and 0.5.0 passed the talking at its pitch on as marks ahead of the call (T T E, ...).
+  // Measured in 0.5.0: 32 such marks over these 12 clips, and 97% of clip 23's characters wrong.
+  // The average error over many clips does not show this (0.5.0 passes a check on it), so it is not used.
+  const AT = 15;
+  const listenTo = (seed: number) => {
+    const band: Band = { stations: [{ name: 'A', pitch: 700, wpm: 20, sends: [{ text: 'EI7HDK DE CT1EHK = R TNX SEAN K', at: AT }] }], seconds: AT + 22, noise: { snrDb: 18 }, voice: { db: 3 }, passband: SSB, seed };
+    const b = renderBand(band, FS);
+    const heard = listenPlain(b.samples, FS);
+    const early = heard.channels.filter((c) => Math.abs(c.hz - 700) < 30).flatMap((c) => c.marks).filter((m) => m.start < AT - 0.05).length;
+    return { early, cer: scoreBand(b.truth, heard.channels.map((x) => ({ pitch: x.hz, text: x.settled }))).stations[0].cer };
+  };
+
+  it('talking before a station starts is hardly ever passed on as its marks', () => {
+    const clips = [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24].map(listenTo);
+    const early = clips.reduce((n, c) => n + c.early, 0);
+    console.log(`talking passed on as marks: ${early} over ${clips.length} clips; clip 23 ${(clips[10].cer * 100).toFixed(1)}% wrong`);
+    expect(early).toBeLessThanOrEqual(clips.length);
+    expect(clips[10].cer).toBeLessThan(0.5);
   }, 120_000);
 });
 
