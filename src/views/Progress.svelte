@@ -1,6 +1,9 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import LineChart from '../ui/LineChart.svelte';
+  import Readout from '../ui/Readout.svelte';
+  import TimingGauge from '../ui/TimingGauge.svelte';
+  import { okRanges } from '../lib/train/scoring';
   import TokenText from '../ui/TokenText.svelte';
   import Segmented from '../ui/Segmented.svelte';
   import RhythmView from '../ui/RhythmView.svelte';
@@ -68,11 +71,12 @@
   const lastFist = $derived([...list].reverse().map((s) => fistOf(s.fist)).find((f) => f) ?? null);
 
   const CHARTS = [
-    { title: 'Copy practice speed', unit: 'wpm', digits: 0, lower: false, points: () => receive },
-    { title: 'Decoded sending speed', unit: 'wpm', digits: 0, lower: false, points: () => sent },
-    { title: 'Time to recognise (TTR) delay', unit: 's', digits: 2, lower: true, points: () => ttr },
-    { title: 'Sound surfing recovery', unit: 'characters', digits: 1, lower: true, points: () => recovery },
+    { title: 'Copy practice speed', unit: 'wpm', digits: 0, lower: false, points: () => receive, sending: false },
+    { title: 'Decoded sending speed', unit: 'wpm', digits: 0, lower: false, points: () => sent, sending: true },
+    { title: 'Time to recognise (TTR) delay', unit: 's', digits: 2, lower: true, points: () => ttr, sending: false },
+    { title: 'Sound surfing recovery', unit: 'characters', digits: 1, lower: true, points: () => recovery, sending: false },
   ];
+  const ok = $derived(okRanges(settings.sendTolerance));
   const DAYS = 28;
   const daily = $derived(minutesByDay(list.filter((s) => isNum(s.at)).map((s) => ({ at: s.at, seconds: secs(s), sending: s.sending === true })), DAYS));
 
@@ -132,16 +136,25 @@
 <section class="progress">
   <h1>Progress</h1>
 
-  <dl class="tiles">
-    <div><dt class="label">Sessions, 7 days</dt><dd class="value">{week.length}</dd></div>
-    <div><dt class="label">Minutes, 7 days</dt><dd class="value">{minutes}</dd></div>
-    <div>
-      <dt class="label">Sending share</dt>
-      <dd class="value">{sendShare === null ? 'none yet' : `${sendShare}%`}</dd>
-      <dd class="aim muted">aim 20% or more</dd>
-    </div>
-    <div><dt class="label">QSOs</dt><dd class="value">{log.length}</dd></div>
-  </dl>
+  <div class="strips">
+    <Readout
+      big
+      items={[
+        { label: 'Minutes, 7 days', value: minutes },
+        { label: 'Sessions, 7 days', value: week.length },
+        { label: 'Sending share', value: sendShare === null ? 'none yet' : `${sendShare}%`, note: 'aim 20% or more', tone: sendShare !== null && sendShare >= 20 ? 'ok' : '' },
+        { label: 'QSOs', value: log.length },
+      ]}
+    />
+    <Readout
+      items={[
+        { label: 'Lesson', value: level.name },
+        { label: 'Characters known', value: level.known.length },
+        { label: 'Comfort speed', value: settings.comfortWpm, unit: 'wpm' },
+        { label: 'Stretch speed', value: settings.stretchWpm, unit: 'wpm' },
+      ]}
+    />
+  </div>
 
   {#if loaded && !list.length}
     <div class="empty">
@@ -168,7 +181,7 @@
     <DayBars title="Minutes practised each day" days={daily} />
     <div class="charts">
       {#each strict() ? [...CHARTS.slice(2), ...CHARTS.slice(0, 2)] : CHARTS as c (c.title)}
-        <LineChart title={c.title} unit={c.unit} digits={c.digits} points={c.points()} lowerIsBetter={c.lower} />
+        <LineChart title={c.title} unit={c.unit} digits={c.digits} points={c.points()} lowerIsBetter={c.lower} sending={c.sending} />
       {/each}
     </div>
     <p class="muted small">Each point is one day, using the middle result from that day's sessions.</p>
@@ -245,11 +258,7 @@
   {#if slips && slipTotal}
     <div class="block">
       <h2>Spacing slips</h2>
-      <dl class="fist">
-        {#each SLIPS as k (k.kind)}
-          <div><dt class="label">{k.label}</dt><dd class="num">{slips[k.kind]}</dd></div>
-        {/each}
-      </dl>
+      <Readout items={SLIPS.map((k) => ({ label: k.label, value: slips![k.kind] }))} />
       {#if slipPairs.length}
         <ul class="slips">
           {#each slipPairs as [d, n] (d)}
@@ -263,13 +272,13 @@
   {#if lastFist}
     <div class="block">
       <h2>Your latest sending timing</h2>
-      <dl class="fist">
-        <div><dt class="label">Speed</dt><dd class="num">{lastFist.wpm.toFixed(0)} wpm</dd></div>
-        <div><dt class="label">Dah length in dits</dt><dd class="num">{lastFist.dahRatio?.toFixed(1) ?? 'not measured'} <span class="muted">aim 3</span></dd></div>
-        <div><dt class="label">Gap between letters</dt><dd class="num">{lastFist.charGap === null || lastFist.charGap === undefined ? 'none sent' : `${lastFist.charGap.toFixed(1)} units`} <span class="muted">aim 3</span></dd></div>
-        <div><dt class="label">Gap between words</dt><dd class="num">{lastFist.wordGap === null || lastFist.wordGap === undefined ? 'none sent' : `${lastFist.wordGap.toFixed(1)} units`} <span class="muted">aim 7</span></dd></div>
-        <div><dt class="label">Dit to inner gap</dt><dd class="num">{lastFist.weighting?.toFixed(2) ?? 'not measured'} <span class="muted">aim 1.0</span></dd></div>
-      </dl>
+      <div class="gauges">
+        <TimingGauge label="Gap between words" value={lastFist.wordGap ?? null} aim={7} low={ok.wordGap[0]} high={ok.wordGap[1]} unit="units" />
+        <TimingGauge label="Gap between letters" value={lastFist.charGap ?? null} aim={3} low={ok.charGap[0]} high={ok.charGap[1]} unit="units" />
+        <TimingGauge label="Dah length in dits" value={lastFist.dahRatio ?? null} aim={3} low={ok.dahRatio[0]} high={ok.dahRatio[1]} none="not measured" />
+        <TimingGauge label="Dit to inner gap" value={lastFist.weighting ?? null} aim={1} low={ok.weighting[0]} high={ok.weighting[1]} digits={2} none="not measured" />
+      </div>
+      <p>Speed: <span class="num">{lastFist.wpm.toFixed(0)}</span> wpm</p>
       <p class="muted small">One unit equals one dit at your sending speed.</p>
     </div>
   {/if}
@@ -328,37 +337,28 @@
   .progress {
     display: flex;
     flex-direction: column;
-    gap: var(--s-4);
+    gap: var(--s-5);
   }
 
-  .tiles {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-    gap: var(--s-2) var(--s-4);
-    margin: 0;
-  }
-
-  .tiles div {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    border-top: var(--hairline) solid var(--line);
-    padding-top: var(--s-1);
-  }
-
-  .tiles dd {
-    margin: 0;
-  }
-
-  .value {
-    font-size: var(--size-xl);
-    font-weight: var(--weight-strong);
-    line-height: 1.1;
-  }
-
-  .aim,
   .small {
     font-size: var(--size-s);
+  }
+
+  .strips {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-1);
+  }
+
+  .gauges {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+    gap: var(--s-2) var(--s-4);
+  }
+
+  .block > h2,
+  .head h2 {
+    font-size: var(--size-l);
   }
 
   .controls {
@@ -478,12 +478,11 @@
 
   :is(.heat li, .swatch).s4 {
     background: var(--heat-4);
-    color: var(--heat-4-ink);
   }
 
   :is(.heat li, .swatch).s5 {
     background: var(--heat-5);
-    color: var(--signal-ink);
+    color: var(--heat-5-ink);
   }
 
   .legend {
@@ -581,22 +580,6 @@
 
   .play + .play {
     margin-left: 0;
-  }
-
-  .fist {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s-2) var(--s-4);
-    margin: 0;
-  }
-
-  .fist div {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .fist dd {
-    margin: 0;
   }
 
   .scroll {

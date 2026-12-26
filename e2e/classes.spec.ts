@@ -139,7 +139,7 @@ test("Today: the session's steps in order, ticked by hand or by doing them", asy
   const names = today.locator('.steps .name');
   await expect(names.first()).toHaveText('Familiarity on T I N');
   await expect(names).toContainText(['Familiarity on T I N', 'Spot the new character', 'Recognition', 'TTR']);
-  await expect(today.getByText(/^0 of \d+ done · about 1[4-6] min$/)).toBeVisible();
+  await expect(today.getByText(/^0 of \d+ done · about 1[4-6] min left$/)).toBeVisible();
   // By hand.
   await today.getByRole('checkbox', { name: 'Done: Recognition' }).click();
   await expect(today.getByText(/^1 of \d+ done/)).toBeVisible();

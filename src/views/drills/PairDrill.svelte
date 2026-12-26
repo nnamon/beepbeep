@@ -4,6 +4,7 @@
   // strict mode the answers show at the end.
   import { onDestroy, onMount } from 'svelte';
   import DrillFrame from '../../ui/DrillFrame.svelte';
+  import Readout from '../../ui/Readout.svelte';
   import Button from '../../ui/Button.svelte';
   import Segmented from '../../ui/Segmented.svelte';
   import RhythmView from '../../ui/RhythmView.svelte';
@@ -149,6 +150,9 @@
     pair.map((t) => ({ label: displayToken(t), marks: buildSchedule(t, { charWpm: receiveSpeeds().charWpm, leadIn: 0, tail: 0 }).marks })),
   );
 
+  /** Both drawn to one scale, so their lengths compare. */
+  const span = $derived(Math.max(...rows.map((r) => r.marks[r.marks.length - 1].end - r.marks[0].start)));
+
   function onKey(e: KeyboardEvent) {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'Escape' && (stage === 'playing' || stage === 'missed')) {
@@ -175,23 +179,31 @@
 
 <svelte:window onkeydown={onKey} />
 
-<DrillFrame title="Tell two apart" eyebrow={level.name} count={stage === 'playing' || stage === 'missed' ? `${n} / ${ROUND}` : ''}>
+<DrillFrame title="Tell two apart" eyebrow={level.name} count={stage === 'playing' || stage === 'missed' ? `${n} / ${ROUND}` : ''} progress={stage === 'playing' || stage === 'missed' ? log.length / ROUND : null}>
   {#if stage === 'ready'}
     <p class="lead">
       Two characters play at random across {ROUND} prompts. Press whichever one you heard.
       {strict() ? 'Your score appears at the end.' : 'If you miss one, both play back to back so you can hear the difference.'}
     </p>
-    <Segmented label="Characters" bind:value={chosen} options={choices.map((p) => ({ value: idOf(p), label: `${displayToken(p[0])} and ${displayToken(p[1])}` }))} />
-    {#if !strict()}<div class="rhythm"><RhythmView {rows} labelWidth={32} /></div>{/if}
+    {#if choices.length > 1}<Segmented label="Characters" bind:value={chosen} options={choices.map((p) => ({ value: idOf(p), label: `${displayToken(p[0])} and ${displayToken(p[1])}` }))} />{/if}
+    <div class="pads preview">
+      {#each pair as t, k (t)}
+        <button type="button" class="pad mono" onclick={() => playCw(t, { plain: true })} aria-label="Hear {displayToken(t)}"
+          ><span class:prosign={isProsign(t)}>{displayToken(t)}</span>
+          {#if !strict()}<span class="bars"><RhythmView rows={[{ label: '', marks: rows[k].marks, tone: 'rx' }]} labelWidth={0} fixedSpan={span} /></span>{/if}</button
+        >
+      {/each}
+    </div>
+    <p class="muted">Press either one to hear it before you start.</p>
   {:else if stage === 'done'}
     {#if log.length}
-      <p class="big">{total} of {log.length} right</p>
-      <ul class="each">
-        {#each pair as t (t)}
-          {@const r = of(t)}
-          <li><span class="mono ch" class:prosign={isProsign(t)}>{displayToken(t)}</span><span>{r.n ? `${r.right} of ${r.n} right` : 'not played'}</span></li>
-        {/each}
-      </ul>
+      <Readout
+        big
+        items={[
+          { label: 'Right', value: `${total} of ${log.length}`, tone: total / log.length >= 0.9 ? 'ok' : '' },
+          ...pair.map((t) => ({ label: displayToken(t), value: of(t).n ? `${of(t).right} of ${of(t).n}` : 'not played' })),
+        ]}
+      />
     {:else}
       <p>You stopped before answering any prompt, so nothing was saved.</p>
     {/if}
@@ -200,13 +212,20 @@
       {#if stage === 'missed'}It was {displayToken(item)}. You pressed {displayToken(log[log.length - 1].got)}.{:else if right && !strict()}Right{:else}Which one did you hear?{/if}
     </p>
     <div class="pads" role="group" aria-label="Answers">
-      {#each pair as t (t)}
-        <button type="button" class="pad mono" class:it={(stage === 'missed' || (right && !strict())) && t === item} disabled={stage === 'missed'} onclick={() => choose(t)}
-          ><span class:prosign={isProsign(t)}>{displayToken(t)}</span></button
+      {#each pair as t, k (t)}
+        <button
+          type="button"
+          class="pad mono"
+          class:it={(stage === 'missed' || (right && !strict())) && t === item}
+          class:not={stage === 'missed' && t !== item}
+          disabled={stage === 'missed'}
+          onclick={() => choose(t)}
+          ><span class:prosign={isProsign(t)}>{displayToken(t)}</span>{#if stage === 'missed'}<span class="bars"
+              ><RhythmView rows={[{ label: '', marks: rows[k].marks, tone: t === item ? 'ok' : 'miss' }]} labelWidth={0} fixedSpan={span} /></span
+            >{:else}<span class="key" aria-hidden="true">{k ? '→' : '←'}</span>{/if}</button
         >
       {/each}
     </div>
-    {#if stage === 'missed'}<div class="rhythm"><RhythmView {rows} labelWidth={32} /></div>{/if}
   {/if}
 
   {#snippet footer()}
@@ -227,34 +246,45 @@
     max-width: var(--reading);
   }
 
-  .rhythm {
-    max-width: 360px;
-  }
-
-  .big {
+  .says {
+    min-height: 1.35em;
     font-size: var(--size-l);
     font-weight: var(--weight-strong);
-  }
-
-  .says {
-    min-height: 1.45em;
+    text-align: center;
   }
 
   .pads {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: var(--s-2);
-    max-width: 560px;
   }
 
   .pad {
-    min-height: 160px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--s-2);
+    min-width: 0;
+    min-height: 240px;
+    padding: var(--s-2);
     border: 1.5px solid var(--muted);
     border-radius: var(--radius);
     background: var(--surface);
-    font-size: var(--size-xl);
+    font-size: var(--size-display);
     font-weight: var(--weight-strong);
+    line-height: 1.1;
     touch-action: manipulation;
+  }
+
+  .preview .pad {
+    min-height: 168px;
+    border-color: var(--line);
+  }
+
+  .pad:hover:not(:disabled) {
+    border-color: var(--ink);
   }
 
   .pad:active:not(:disabled) {
@@ -263,37 +293,51 @@
 
   .pad:disabled {
     cursor: default;
-    color: var(--muted);
-  }
-
-  .pad.it {
-    border-color: var(--signal);
-    background: var(--signal-soft);
     color: var(--ink);
   }
 
-  .each {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    max-width: 360px;
+  .pad.it {
+    border-color: var(--ok);
+    background: var(--ok-soft);
   }
 
-  .each li {
-    display: flex;
-    align-items: baseline;
-    gap: var(--s-3);
-    padding: var(--s-1) 0;
-    border-bottom: var(--hairline) solid var(--line);
+  .pad.not {
+    border-color: var(--fault);
+    background: var(--fault-soft);
   }
 
-  .ch {
+  .bars {
+    width: min(100%, 200px);
+  }
+
+  .key {
+    color: var(--muted);
     font-size: var(--size-l);
-    min-width: 2ch;
+  }
+
+  @media (pointer: coarse) {
+    .key {
+      display: none;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .pads {
+      gap: var(--s-1);
+    }
+
+    .pad {
+      min-height: 200px;
+    }
+
+    .preview .pad {
+      min-height: 128px;
+    }
   }
 
   @media (orientation: landscape) and (max-height: 500px) {
-    .pad {
+    .pad,
+    .preview .pad {
       min-height: 96px;
     }
   }

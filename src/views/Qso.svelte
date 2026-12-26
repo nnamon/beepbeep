@@ -705,9 +705,9 @@
         </div>
         <p class="muted small">Band conditions (noise, fading, interference) are set in <a href={href('settings')}>Settings</a>.</p>
         <InputHelp />
-        <div><Button kind="primary" onclick={start} disabled={signal.starting}>Start QSO</Button></div>
       </div>
     </div>
+    <div class="begin"><Button kind="primary" onclick={start} disabled={signal.starting}>Start QSO</Button></div>
   </section>
 {:else}
   <section class="run">
@@ -719,20 +719,20 @@
       </div>
 
       <div class="bar">
-        <div class="status" class:you={turn === 'you' && stage === 'running'} role="status" aria-live="polite">
+        <div class="status" class:them={turn === 'bot' && stage === 'running'} class:you={turn === 'you' && stage === 'running'} role="status" aria-live="polite">
           {#if stage === 'ended' || stage === 'copying'}
             <span>QSO ended</span>
           {:else if stage === 'paused'}
             <span>Paused</span>
           {:else if turn === 'bot'}
-            <span>Station sending</span>
+            <span class="dot" aria-hidden="true"></span><span>Station sending</span>
           {:else}
             <span class="dot" aria-hidden="true"></span><span>Your turn</span>
           {/if}
         </div>
         <div class="actions">
           {#if stage === 'running'}
-            <Button kind="primary" onclick={endOver} disabled={turn !== 'you'} hint="Enter">End my turn</Button>
+            <Button kind={turn === 'you' ? 'primary' : 'secondary'} onclick={endOver} disabled={turn !== 'you'} hint="Enter">End my turn</Button>
             <Button onclick={replayLast} disabled={turn !== 'you' || !lastAudio}>Replay last</Button>
             <Button kind="quiet" onclick={stop} hint="Esc">Stop</Button>
           {:else if stage === 'copying'}
@@ -797,7 +797,7 @@
           </p>
         {/if}
         {#if transcriptOn || stage === 'ended'}
-          <div class="log">
+          <div class="log" class:empty={!lines.length}>
             {#each lines as l, k (k)}
               <div class="line" class:mine={l.from === 'you'}>
                 <span class="who mono muted">{l.from === 'you' ? 'You' : l.who}</span>
@@ -868,9 +868,9 @@
   }
 
   .formats {
-    display: flex;
-    flex-direction: column;
-    border-top: var(--hairline) solid var(--line);
+    overflow: hidden;
+    border: var(--hairline) solid var(--line);
+    border-radius: var(--radius);
   }
 
   .formats label {
@@ -878,14 +878,22 @@
     flex-direction: column;
     padding: var(--s-1) var(--s-2);
     border-bottom: var(--hairline) solid var(--line);
-    border-left: 2px solid transparent;
+    border-left: 3px solid transparent;
     cursor: pointer;
     min-height: var(--target);
   }
 
-  .formats label.on {
-    border-left-color: var(--signal);
+  .formats label:last-child {
+    border-bottom: 0;
+  }
+
+  .formats label:hover {
     background: var(--surface);
+  }
+
+  .formats label.on {
+    border-left-color: var(--ink);
+    background: var(--surface-2);
   }
 
   .formats input {
@@ -978,10 +986,19 @@
     background: var(--signal-soft);
   }
 
+  .status.them {
+    border: 1.5px solid var(--rx);
+    background: var(--rx-soft);
+  }
+
   .dot {
     width: 9px;
     height: 9px;
     border-radius: 50%;
+    background: var(--rx);
+  }
+
+  .you .dot {
     background: var(--signal);
   }
 
@@ -989,8 +1006,15 @@
     display: flex;
     flex-direction: column;
     gap: var(--s-half);
-    padding-bottom: var(--s-2);
-    border-bottom: var(--hairline) solid var(--line);
+    padding: var(--s-1) var(--s-2) var(--s-2);
+    border: var(--hairline) solid var(--line);
+    border-top: 2px solid var(--signal);
+    border-radius: var(--radius);
+    background: var(--well);
+  }
+
+  .over > .label {
+    color: var(--signal);
   }
 
   .note {
@@ -1002,32 +1026,62 @@
   .log {
     display: flex;
     flex-direction: column;
-    gap: var(--s-1);
+    gap: var(--s-2);
+    padding: var(--s-2);
+    border: var(--hairline) solid var(--line);
+    border-radius: var(--radius);
+    background: var(--well);
   }
 
+  .log.empty {
+    display: none;
+  }
+
+  /* Two sides: the station on the left in the receiving colour, you on the right in yours. */
   .line {
-    display: grid;
-    grid-template-columns: 7rem 1fr;
-    gap: var(--s-2);
-    align-items: baseline;
+    display: flex;
+    flex-direction: column;
+    align-self: flex-start;
+    max-width: 85%;
+    padding-left: var(--s-2);
+    border-left: 3px solid var(--rx);
+  }
+
+  .line.mine {
+    align-self: flex-end;
+    padding: 0 var(--s-2) 0 0;
+    border-right: 3px solid var(--signal);
+    border-left: 0;
+    text-align: right;
+  }
+
+  .line :global(.text) {
+    font-size: var(--size-l);
   }
 
   .who {
+    color: var(--rx);
     font-size: var(--size-s);
   }
 
+  .mine .who {
+    color: var(--signal);
+  }
+
   .side {
-    border-left: var(--hairline) solid var(--line);
-    padding-left: var(--s-3);
     display: flex;
     flex-direction: column;
     gap: var(--s-2);
+    padding: var(--s-2);
+    border: var(--hairline) solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
   }
 
   .res {
     border-collapse: collapse;
     width: 100%;
-    max-width: 480px;
+    max-width: 560px;
   }
 
   .res caption {
@@ -1050,7 +1104,7 @@
   }
 
   .miss {
-    color: var(--muted);
+    color: var(--fault);
     text-decoration: underline dotted;
   }
 
@@ -1074,14 +1128,28 @@
     }
 
     .side {
-      border-left: 0;
-      padding-left: 0;
       order: -1;
     }
 
-    .line {
-      grid-template-columns: 1fr;
-      gap: 0;
+    .copy {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  /* On a phone held upright Start stays on screen, above the tab bar, however long the list of formats is. */
+  @media (max-width: 760px) and (min-height: 501px) {
+    .begin {
+      position: sticky;
+      bottom: var(--tabbar);
+      z-index: 4;
+      margin: 0 calc(-1 * var(--s-2));
+      padding: var(--s-1) var(--s-2);
+      border-top: var(--hairline) solid var(--line);
+      background: var(--bg);
+    }
+
+    .begin :global(.btn) {
+      width: 100%;
     }
   }
 
@@ -1113,7 +1181,7 @@
       flex-direction: row;
       align-items: flex-start;
       gap: var(--s-2);
-      padding-bottom: var(--s-1);
+      padding: var(--s-half) var(--s-1);
     }
 
     .over .label {

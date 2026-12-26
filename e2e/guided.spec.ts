@@ -63,7 +63,7 @@ test('Copy drill: a round finished early is saved but opens no lesson', async ({
   await page.keyboard.press(item);
   await expect(page.getByText('Sent', { exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.getByText('100% of characters')).toBeVisible();
+  await expect(page.getByText('Characters right', { exact: true }).locator('..')).toContainText('100%');
   await expect(page.getByRole('button', { name: 'Next lesson' })).toHaveCount(0);
   await expect.poll(async () => (await sessions(page)).map((s) => [s.mode, s.items])).toEqual([['copy', 1]]);
   // Nothing plays on after the end.
@@ -110,7 +110,7 @@ test('Tell two apart: a miss shows and plays both, a right answer moves on, Stop
   await heard(page, 4);
   await expect(page.locator('.count')).toHaveText('3 / 20');
   await page.getByRole('button', { name: 'Stop' }).click();
-  await expect(page.getByText('1 of 2 right', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('Right', { exact: true }).locator('..')).toContainText('1 of 2');
   await expect.poll(async () => (await sessions(page)).map((s) => [s.mode, s.items, s.accuracy])).toEqual([['pair', 2, 0.5]]);
 });
 
@@ -151,7 +151,7 @@ test('a lesson chosen on the LICW track leaves a later stage for the carousel', 
 test('Start here: how you will send is kept, and Dismiss takes it away for good', async ({ page }) => {
   await page.goto('./#/practice');
   const start = page.locator('section', { has: page.getByRole('heading', { name: 'Start here' }) });
-  await start.getByRole('radio', { name: 'On the screen' }).click();
+  await start.getByRole('radio', { name: 'Touch key' }).click();
   await expect(start.getByText(/A touch pad appears at the bottom/)).toBeVisible();
   await noViolations(page);
   await start.getByRole('button', { name: 'Dismiss' }).click();
@@ -186,3 +186,47 @@ for (const theme of ['dark', 'light', 'paper']) {
     await expect(page.getByRole('radio', { name: 'H and 5' })).toBeChecked();
   });
 }
+
+test('Today: the line above a drill is still there after a reload', async ({ page }) => {
+  await settings(page, koch(5));
+  await page.goto('./#/practice');
+  await page.locator('.today').getByRole('link', { name: 'Start' }).click();
+  const bar = page.locator('.today-bar');
+  await expect(bar).toContainText('Today, step 1 of 4');
+  await page.reload();
+  await expect(bar).toContainText('Today, step 1 of 4');
+});
+
+test('Start here is only for someone who has not practised yet', async ({ page }) => {
+  await settings(page, koch(5, { guideSeen: false }));
+  await page.goto('./#/practice');
+  const start = page.getByRole('heading', { name: 'Start here' });
+  await expect(start).toBeVisible();
+  await seed(page);
+  await page.reload();
+  // The figures from the seeded sessions are read, so what was practised is known.
+  await expect(page.locator('.modes').getByText(/days ago|yesterday|today/).first()).toBeVisible();
+  await expect(start).toHaveCount(0);
+});
+
+test('All lessons on the LICW track lists the later stages too, and choosing one opens it', async ({ page }) => {
+  await settings(page, koch(1, { track: 'licw', licwAsked: true }));
+  await page.goto('./#/practice/lessons');
+  for (const name of ['BC3', 'INT 1', 'INT 2', 'INT 3', 'ADV 1', 'ADV 2', 'ADV 3', 'TTR+', 'OverLearn'])
+    await expect(page.getByRole('button', { name: new RegExp(`^${name.replace('+', '\\+')}`) })).toBeVisible();
+  await noViolations(page);
+  await page.getByRole('button', { name: /^INT 2/ }).click();
+  await expect(page.locator('.lesson')).toContainText('Stage INT 2');
+  // From a later stage the list is still one press away, and marks where you are.
+  await page.getByRole('link', { name: 'All lessons' }).click();
+  await expect(page.getByRole('button', { name: /^INT 2, your stage/ })).toBeVisible();
+});
+
+test('Progress shows your lesson and your comfort and stretch speeds', async ({ page }) => {
+  await settings(page, koch(5, { comfortWpm: 14, stretchWpm: 21 }));
+  await page.goto('./#/progress');
+  const figure = (name: string) => page.getByText(name, { exact: true }).locator('..');
+  await expect(figure('Lesson')).toContainText('Lesson 5');
+  await expect(figure('Comfort speed')).toContainText('14');
+  await expect(figure('Stretch speed')).toContainText('21');
+});

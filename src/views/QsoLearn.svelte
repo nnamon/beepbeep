@@ -6,6 +6,7 @@
   import { onDestroy, untrack } from 'svelte';
   import DrillFrame from '../ui/DrillFrame.svelte';
   import Button from '../ui/Button.svelte';
+  import Icon from '../ui/Icon.svelte';
   import Segmented from '../ui/Segmented.svelte';
   import TokenText, { type Tok } from '../ui/TokenText.svelte';
   import InputHelp from '../ui/InputHelp.svelte';
@@ -421,13 +422,14 @@
       <div class="fields">
         <label><span class="label">Callsign</span><input bind:value={settings.you.call} autocapitalize="characters" autocomplete="off" spellcheck="false" /></label>
         <label><span class="label">Name</span><input bind:value={settings.you.name} autocapitalize="characters" autocomplete="off" spellcheck="false" /></label>
-        <label><span class="label">QTH, where you are</span><input bind:value={settings.you.qth} autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="SALEM, LONDON, SINGAPORE" /></label>
+        <label><span class="label">QTH, where you are</span><input bind:value={settings.you.qth} autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="SINGAPORE" /></label>
         <label><span class="label">Region: state, province or country (optional)</span><input bind:value={settings.you.state} autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="NSW, ON, JAPAN" /></label>
       </div>
       <p class="muted small">
         The lessons put these details into the replies you send. If you don't have a licence yet, make one up (like
         N0CALL). Leave Region blank for a city-state like Singapore.
       </p>
+      {#if !ready}<p class="warn">Fill in your call, name and QTH first so the lessons can build your replies.</p>{/if}
     </div>
 
     <div class="options">
@@ -446,14 +448,14 @@
       {#each LESSONS as l, i (l.id)}
         <li>
           <a href={href('qso', 'learn', l.id)} aria-disabled={!ready}>
-            <span class="name"><span class="n num">{i + 1}</span>{l.name}</span>
+            <span class="n num" class:did={done[l.id]}>{#if done[l.id]}<Icon name="check" size={18} />{:else}{i + 1}{/if}</span>
+            <span class="name">{l.name}</span>
             <span class="text muted">{l.summary}</span>
           </a>
           {#if done[l.id]}<span class="done muted small">Done {done[l.id] === 1 ? 'once' : `${done[l.id]} times`}</span>{/if}
         </li>
       {/each}
     </ol>
-    {#if !ready}<p class="warn">Fill in your call, name and QTH first so the lessons can build your replies.</p>{/if}
   </section>
 {:else}
   <DrillFrame
@@ -506,9 +508,9 @@
         {/if}
       {:else if step.kind === 'send'}
         {#if settings.qsoHelp === 'text' || showModel}
-          <div class="model"><span class="label">Send this</span><TokenText tokens={textTokens(step.model).map((t) => ({ t }))} size="l" /></div>
+          <div class="model tx"><span class="label">Send this</span><TokenText tokens={textTokens(step.model).map((t) => ({ t }))} size="l" /></div>
         {:else if settings.qsoHelp === 'outline'}
-          <div class="model"><span class="label">Outline</span><p class="outline">{step.outline}</p></div>
+          <div class="model tx"><span class="label">Outline</span><p class="outline">{step.outline}</p></div>
         {/if}
         <div class="row">
           <Button onclick={() => hear(step.model, { charWpm: settings.sendWpm, effectiveWpm: settings.sendWpm, plain: true })}>Hear it</Button>
@@ -529,7 +531,7 @@
             />
           </label>
         {:else}
-          <div class="keyed" aria-live="polite">
+          <div class="keyed {verdict ? (verdict.result === 'pass' ? 'ok' : 'miss') : ''}" aria-live="polite">
             <span class="label">{verdict ? 'You sent' : 'Decoded'}</span>
             {#if verdict || !strict()}
               {#if keyed.length}<TokenText tokens={keyed} size="l" />{:else}<p class="muted">Key your reply whenever you are ready. It checks automatically {settings.overTimeout} seconds after you stop, or when you press Done.</p>{/if}
@@ -611,7 +613,9 @@
     display: flex;
     flex-direction: column;
     gap: var(--s-3);
+    width: 100%;
     max-width: 760px;
+    margin: 0 auto;
   }
 
   .head {
@@ -634,9 +638,20 @@
   }
 
   .fields {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 168px), 1fr));
+    align-items: end;
     gap: var(--s-2);
+  }
+
+  .you {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+    padding: var(--s-3);
+    border: var(--hairline) solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
   }
 
   .fields label,
@@ -692,8 +707,9 @@
 
   .lessons a {
     flex: 1;
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr);
+    column-gap: var(--s-2);
     padding: var(--s-2) 0;
     text-decoration: none;
   }
@@ -705,7 +721,6 @@
 
   .lessons a:hover .name {
     text-decoration: underline;
-    text-decoration-color: var(--signal);
     text-underline-offset: 3px;
   }
 
@@ -714,9 +729,22 @@
   }
 
   .n {
+    grid-row: 1 / 3;
+    align-self: center;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border: 2px solid var(--line);
+    border-radius: 50%;
     color: var(--muted);
-    font-weight: normal;
-    margin-right: var(--s-1);
+  }
+
+  .n.did {
+    border-color: var(--ok);
+    background: var(--ok);
+    color: var(--bg);
   }
 
   .small {
@@ -735,6 +763,27 @@
     display: flex;
     flex-direction: column;
     gap: 2px;
+    padding: var(--s-1) var(--s-2) var(--s-2);
+    border: var(--hairline) solid var(--line);
+    border-top: 2px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--well);
+  }
+
+  .model.tx {
+    border-top-color: var(--signal);
+  }
+
+  .sent {
+    border-top-color: var(--rx);
+  }
+
+  .keyed.ok {
+    border-top-color: var(--ok);
+  }
+
+  .keyed.miss {
+    border-top-color: var(--fault);
   }
 
   .outline {
@@ -746,7 +795,7 @@
   }
 
   .verdict.right {
-    color: var(--ink);
+    color: var(--ok);
   }
 
   .verdict.close,
@@ -755,15 +804,16 @@
   }
 
   .result {
-    border-left: 2px solid var(--line);
-    padding-left: var(--s-2);
+    padding: var(--s-2);
+    border-left: 3px solid var(--line);
+    background: var(--surface);
     display: flex;
     flex-direction: column;
     gap: var(--s-1);
   }
 
   .result.pass {
-    border-left-color: var(--signal);
+    border-left-color: var(--ok);
   }
 
   .result.try,

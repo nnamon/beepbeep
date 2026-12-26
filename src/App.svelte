@@ -163,14 +163,14 @@
     </nav>
     <!-- The visual cue light sits in the header's free space, clear of every control. -->
     <span class="cue-slot">{#if settings.visualCue}<VisualCue />{/if}</span>
-    <div class="signal"><SignalBar /></div>
+    <div class="signal" class:radio={top === 'radio'}><SignalBar /></div>
     <a class="guide-link" href={href('guide')} class:on={top === 'guide'}>Guide</a>
     <a class="gear" href={href('settings')} aria-label="Settings"><Icon name="settings" /></a>
   </header>
   <!-- Radio plays nothing, and its Start tap starts the audio, so it needs no sound banner. -->
   {#if top !== 'radio'}<SoundGate />{/if}
   <!-- On a phone the signal bar shows only where something listens; the other screens keep the room. -->
-  {#if listens(route.path)}<div class="signal-strip"><SignalBar compact /></div>{/if}
+  {#if listens(route.path)}<div class="signal-strip" class:radio={top === 'radio'}><SignalBar compact /></div>{/if}
   <TodayBar />
 
   <main class="main" id="main-content">
@@ -338,6 +338,11 @@
 
   .signal {
     min-width: 0;
+  }
+
+  /* On Radio the sound is what you receive, not your sending. */
+  :is(.signal, .signal-strip).radio {
+    --signal: var(--rx);
   }
 
   .gear {

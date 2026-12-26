@@ -14,16 +14,28 @@
   --signal: #f2a93b;
   --signal-soft: rgb(242 169 59 / 14%);
   --signal-ink: #0f1113;
-  --fault: #e5484d;
+  --fault: #f0686c;
+  --fault-soft: rgb(240 104 108 / 14%);
+
+  /*
+   * What the colours mean, everywhere: --signal is your sending, and the one thing to press next;
+   * --rx is what you receive; --ok is right or on target; --fault is a miss or off target.
+   * --well is a sunken surface for live displays (the tape, decoded text, the band), never for controls.
+   */
+  --well: #090b0c;
+  --rx: #86b3e0;
+  --rx-soft: rgb(134 179 224 / 14%);
+  --ok: #67c59a;
+  --ok-soft: rgb(103 197 154 / 16%);
   --scrim: rgb(0 0 0 / 55%);
 
-  /* Accuracy by character on Progress: five steps, each mixed from the theme's own colours. Text on 1 to 3 is --ink. */
-  --heat-1: color-mix(in srgb, var(--signal) 8%, var(--surface));
-  --heat-2: color-mix(in srgb, var(--signal) 22%, var(--surface));
-  --heat-3: color-mix(in srgb, var(--signal) 38%, var(--surface));
-  --heat-4: color-mix(in srgb, var(--signal) 68%, var(--surface));
-  --heat-5: var(--signal);
-  --heat-4-ink: #0f1113;
+  /* Accuracy by character on Progress: five steps from missed (red) to known (green). Text on 1 to 4 is --ink. */
+  --heat-1: color-mix(in srgb, var(--fault) 30%, var(--surface));
+  --heat-2: color-mix(in srgb, var(--fault) 13%, var(--surface));
+  --heat-3: color-mix(in srgb, var(--ok) 12%, var(--surface));
+  --heat-4: color-mix(in srgb, var(--ok) 32%, var(--surface));
+  --heat-5: var(--ok);
+  --heat-5-ink: var(--bg);
 
   /* Type */
   --font-ui: 'Atkinson Hyperlegible Next', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -34,6 +46,10 @@
   /* Main headings, and text read from across a room on a phone (Radio); wider screens use --size-xl there. */
   --size-big: 28px;
   --size-xl: 40px;
+  /* The one thing being heard, typed or sent, on a drill's display. */
+  --size-display: clamp(48px, 9vw, 72px);
+  /* Small labels on displays and gauges. Never for sentences. */
+  --size-xs: 12px;
   /* Text in text boxes. iOS Safari zooms into any text box under 16 px and stays zoomed, so touch screens get 16. */
   --size-field: var(--size-m);
   --weight-regular: 400;
@@ -70,7 +86,7 @@
 
 /*
  * Light: neutral off-white, the light theme the system setting uses.
- * Contrast on bg: ink 16.7, muted 6.0, signal 5.2, fault 5.3.
+ * Contrast on bg: ink 16.7, muted 6.0, signal 5.2, rx 6.6, ok 6.1, fault 5.9.
  */
 :root[data-theme='light'] {
   --bg: #f8f8f6;
@@ -82,7 +98,13 @@
   --signal: #985a00;
   --signal-soft: rgb(152 90 0 / 11%);
   --signal-ink: #fff;
-  --fault: #c42b30;
+  --fault: #b8262c;
+  --fault-soft: rgb(184 38 44 / 10%);
+  --well: #eceae4;
+  --rx: #1f5a99;
+  --rx-soft: rgb(31 90 153 / 10%);
+  --ok: #1b6b45;
+  --ok-soft: rgb(27 107 69 / 14%);
   --scrim: rgb(23 24 26 / 35%);
 
   color-scheme: light;
@@ -99,7 +121,13 @@
     --signal: #985a00;
     --signal-soft: rgb(152 90 0 / 11%);
     --signal-ink: #fff;
-    --fault: #c42b30;
+    --fault: #b8262c;
+    --fault-soft: rgb(184 38 44 / 10%);
+    --well: #eceae4;
+    --rx: #1f5a99;
+    --rx-soft: rgb(31 90 153 / 10%);
+    --ok: #1b6b45;
+    --ok-soft: rgb(27 107 69 / 14%);
     --scrim: rgb(23 24 26 / 35%);
 
     color-scheme: light;
@@ -108,7 +136,7 @@
 
 /*
  * Paper: warm cream, chosen explicitly.
- * Contrast on bg: ink 15.5, muted 5.5, signal 4.9, fault 5.1.
+ * Contrast on bg: ink 15.5, muted 5.5, signal 4.9, rx 6.4, ok 5.9, fault 5.7.
  */
 :root[data-theme='paper'] {
   --bg: #f5f3ee;
@@ -120,7 +148,13 @@
   --signal: #9a5b00;
   --signal-soft: rgb(154 91 0 / 12%);
   --signal-ink: #fff;
-  --fault: #c42b30;
+  --fault: #b8262c;
+  --fault-soft: rgb(184 38 44 / 10%);
+  --well: #efece4;
+  --rx: #1f5a99;
+  --rx-soft: rgb(31 90 153 / 10%);
+  --ok: #1b6b45;
+  --ok-soft: rgb(27 107 69 / 14%);
   --scrim: rgb(26 27 29 / 35%);
 
   color-scheme: light;

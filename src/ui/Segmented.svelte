@@ -86,6 +86,6 @@
     background: var(--surface-2);
     color: var(--ink);
     font-weight: var(--weight-strong);
-    box-shadow: inset 0 -2px 0 var(--signal);
+    box-shadow: inset 0 -2px 0 var(--ink);
   }
 </style>

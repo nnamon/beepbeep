@@ -4,6 +4,10 @@
     marks: { start: number; end: number }[];
     style?: 'filled' | 'outline';
     note?: string;
+    /** Whose it is: received or yours, right or missed. */
+    /** How many of the marks have sounded so far while it plays: drawn in the receiving colour. */
+    lit?: number;
+    tone?: 'rx' | 'tx' | 'ok' | 'miss';
   }
 </script>
 
@@ -39,7 +43,7 @@
             y={r.style === 'outline' ? 0.5 : 0}
             width={Math.max(2, x(r, m.end) - x(r, m.start))}
             height={r.style === 'outline' ? height - 1 : height}
-            class={r.style === 'outline' ? 'outline' : 'filled'}
+            class="{r.style === 'outline' ? 'outline' : 'filled'} {j < (r.lit ?? 0) ? 'rx' : (r.tone ?? '')}"
             vector-effect="non-scaling-stroke"
           />
         {/each}
@@ -91,6 +95,22 @@
 
   .filled {
     fill: var(--ink);
+  }
+
+  .filled.rx {
+    fill: var(--rx);
+  }
+
+  .filled.tx {
+    fill: var(--signal);
+  }
+
+  .filled.ok {
+    fill: var(--ok);
+  }
+
+  .filled.miss {
+    fill: var(--fault);
   }
 
   .outline {

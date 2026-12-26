@@ -168,6 +168,20 @@ for (const insets of [
   });
 }
 
+test('pressing a marker on the band follows that signal', async ({ page }) => {
+  await listen(page);
+  const now = async () => Number(/(\d+) Hz/.exec(await page.locator('.following').innerText())![1]);
+  const before = await now();
+  const marks = page.locator('.scope .mark');
+  await expect(marks).toHaveCount(3);
+  // The marker furthest right that is not the one followed.
+  const x = await marks.evaluateAll((all) => Math.max(...all.filter((m) => !m.classList.contains('on')).map((m) => m.getBoundingClientRect().left)));
+  const box = (await page.locator('.scope .plot').boundingBox())!;
+  await page.mouse.click(x, box.y + box.height / 2);
+  await expect.poll(now).not.toBe(before);
+  await expect(page.getByText('Following your chosen signal.')).toBeVisible();
+});
+
 test('axe passes with signals listed', async ({ page }) => {
   await listen(page);
   const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();

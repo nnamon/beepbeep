@@ -5,6 +5,8 @@
   // Stopping early scores only what had played.
   import { onDestroy } from 'svelte';
   import DrillFrame from '../../ui/DrillFrame.svelte';
+  import Display from '../../ui/Display.svelte';
+  import Readout from '../../ui/Readout.svelte';
   import Button from '../../ui/Button.svelte';
   import Segmented from '../../ui/Segmented.svelte';
   import Keyboard from '../../ui/Keyboard.svelte';
@@ -144,25 +146,30 @@
       </p>
     </div>
   {:else if stage === 'playing'}
-    <p class="typed mono" aria-live="off">{typed.slice(-40).join('') || ' '}</p>
+    <Display label="Receiving" tone="rx" live meta="{receiveSpeeds().charWpm} wpm">
+      <p class="typed mono" aria-live="off">{typed.slice(-14).join('')}<span class="caret" aria-hidden="true"></span></p>
+    </Display>
     <Keyboard {onkey} />
   {:else if result}
-    <dl class="facts">
-      <div><dt class="label">Copied</dt><dd class="num big">{Math.round(result.accuracy * 100)}%</dd></div>
-      <div><dt class="label">Times you fell behind</dt><dd class="num big">{result.missRuns.length}</dd></div>
-      <div><dt class="label">Missed in a row</dt><dd class="num big">{rec === null ? 'No misses' : `${rec.toFixed(1)} on average`}</dd></div>
-    </dl>
+    <Readout
+      big
+      items={[
+        { label: 'Copied', value: `${Math.round(result.accuracy * 100)}%`, tone: result.accuracy >= 0.9 ? 'ok' : '' },
+        { label: 'Times you fell behind', value: result.missRuns.length },
+        { label: 'Missed in a row', value: rec === null ? 'No misses' : rec.toFixed(1), unit: rec === null ? '' : 'on average' },
+      ]}
+    />
     <p class="muted">
       Missed in a row measures how many characters you lost each time you fell behind before catching back up (1.0 means
       you dropped only a single character; lower is better).
     </p>
     {#if tapered}<p>Overall speed moved up to {tapered} wpm, with slightly tighter spacing between characters.</p>{/if}
-    <TokenText tokens={marked} size="m" label="Sent text, misses underlined" />
+    <TokenText tokens={marked} size="l" graded label="Sent text, misses underlined" />
   {/if}
 
   {#snippet footer()}
     {#if stage === 'playing'}
-      <Button kind="primary" onclick={finish} hint="Esc">Stop</Button>
+      <Button onclick={finish} hint="Esc">Stop</Button>
     {:else}
       <Button kind="primary" onclick={start} hint="Enter">{stage === 'done' ? 'Again' : 'Start'}</Button>
     {/if}
@@ -191,25 +198,24 @@
     max-width: var(--reading);
   }
 
+  /* The newest at the right edge; what no longer fits goes off to the left. */
   .typed {
-    font-size: var(--size-l);
-    min-height: 1.4em;
-    white-space: pre;
-    overflow: hidden;
-  }
-
-  .facts {
     display: flex;
-    gap: var(--s-5);
-    flex-wrap: wrap;
-    margin: 0;
+    justify-content: flex-end;
+    align-items: center;
+    align-self: stretch;
+    min-height: 1.2em;
+    overflow: hidden;
+    font-size: var(--size-xl);
+    font-weight: var(--weight-strong);
+    white-space: pre;
   }
 
-  .facts dd {
-    margin: 0;
-  }
-
-  .big {
-    font-size: var(--size-l);
+  .caret {
+    flex: none;
+    width: 3px;
+    height: 0.8em;
+    margin: 0 50% 0 var(--s-half);
+    background: var(--signal);
   }
 </style>

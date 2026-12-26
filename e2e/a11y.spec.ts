@@ -75,7 +75,7 @@ test('each screen has its own title, and focus moves to its heading', async ({ p
   await expect(page).toHaveTitle('Pocket · BeepBeep');
   await expect(page.getByRole('heading', { level: 1, name: 'Pocket' })).toBeFocused();
 
-  await page.getByRole('link', { name: /^Characters/ }).click();
+  await page.locator('main').getByRole('link', { name: 'Start' }).click();
   await expect(page).toHaveTitle('Characters · Pocket · BeepBeep');
   await expect(page.locator('main')).toBeFocused();
 
@@ -191,8 +191,8 @@ test('Practice: the pointer to the guide reads as one line of text', async ({ pa
         return { text: n.textContent!.trim(), top: Math.round(r.top), bottom: Math.round(r.bottom), left: r.left, right: r.right };
       });
   });
-  // "The", "guide", "shows where to start…": one line, a space apart.
-  expect(parts.map((x) => x.text)).toEqual(['The', 'guide', expect.stringMatching(/^shows where to start/)]);
+  // "Read the", "guide", ", choose how you will send…": one line, a space apart.
+  expect(parts.map((x) => x.text)).toEqual(['Read the', 'guide', expect.stringMatching(/^, choose how you will send/)]);
   for (let i = 1; i < 3; i++) {
     expect(Math.abs(parts[i].top - parts[0].top), `"${parts[i].text}" on the first line`).toBeLessThanOrEqual(2);
     expect(parts[i].left - parts[i - 1].right, `space before "${parts[i].text}"`).toBeLessThan(9);

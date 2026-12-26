@@ -144,7 +144,7 @@
   }
 
   .receive {
-    fill: var(--muted);
+    fill: var(--rx);
   }
 
   .send {
@@ -172,7 +172,7 @@
   }
 
   .receive-s {
-    background: var(--muted);
+    background: var(--rx);
   }
 
   .send-s {

@@ -8,11 +8,16 @@
   let {
     onkey,
     showDone = true,
+    done = 'Done',
+    go = false,
     showSpace = true,
     disabled = false,
   }: {
     onkey: (k: string) => void;
     showDone?: boolean;
+    /** The name of the big key, and whether pressing it is the thing to do next. */
+    done?: string;
+    go?: boolean;
     showSpace?: boolean;
     disabled?: boolean;
   } = $props();
@@ -74,25 +79,25 @@
   {#each rows as row, ri (ri)}
     <div class="row" class:offset={layer === 'abc' && ri === 1}>
       {#if ri === 2}
-        <button type="button" class="key fn" onclick={() => (layer = layer === 'abc' ? '123' : 'abc')}>
+        <button type="button" class="key fn" aria-disabled={disabled || undefined} onclick={() => (layer = layer === 'abc' ? '123' : 'abc')}>
           {layer === 'abc' ? '123' : 'ABC'}
         </button>
       {/if}
       {#each row as k (k)}
-        <button type="button" class="key" onclick={() => press(k)} aria-label={k.startsWith('<') ? `prosign ${displayToken(k)}` : k}>
+        <button type="button" class="key" aria-disabled={disabled || undefined} onclick={() => press(k)} aria-label={k.startsWith('<') ? `prosign ${displayToken(k)}` : k}>
           <span class="mono" class:prosign={k.startsWith('<')}>{displayToken(k)}</span>
           {#if ALIAS[k]}<span class="alias">{ALIAS[k]}</span>{/if}
         </button>
       {/each}
       {#if ri === 2}
-        <button type="button" class="key fn" onclick={() => press('DEL')} aria-label="Delete">Del</button>
+        <button type="button" class="key fn" aria-disabled={disabled || undefined} onclick={() => press('DEL')} aria-label="Delete">Del</button>
       {/if}
     </div>
   {/each}
   {#if showSpace || showDone}
     <div class="row">
-      {#if showSpace}<button type="button" class="key space" onclick={() => press(' ')}>space</button>{/if}
-      {#if showDone}<button type="button" class="key done" onclick={() => press('DONE')}>Done</button>{/if}
+      {#if showSpace}<button type="button" class="key space" aria-disabled={disabled || undefined} onclick={() => press(' ')}>space</button>{/if}
+      {#if showDone}<button type="button" class="key done" class:go aria-disabled={disabled || undefined} onclick={() => press('DONE')}>{done}</button>{/if}
     </div>
   {/if}
 </div>
@@ -162,10 +167,16 @@
 
   .done {
     flex: 1.5 1 0;
-    border-color: var(--signal);
-    background: var(--signal-soft);
+    border-color: var(--muted);
     font-weight: var(--weight-strong);
-    font-size: var(--size-s);
+    font-size: var(--size-m);
+  }
+
+  .done.go,
+  .done.go:active {
+    border-color: var(--signal);
+    background: var(--signal);
+    color: var(--signal-ink);
   }
 
   .prosign {

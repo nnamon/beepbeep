@@ -1,22 +1,13 @@
 <script lang="ts">
-  // One note first, then the measured numbers against their aims.
+  // One note first, then each measurement on a scale against its aim. The shaded
+  // part of a scale is what earns no note at the tolerance set in Settings.
   import type { FistReport } from '../lib/train/fist';
-  import { strict } from '../lib/state/settings.svelte';
-  import Value from './Value.svelte';
+  import { okRanges } from '../lib/train/scoring';
+  import { settings } from '../lib/state/settings.svelte';
+  import TimingGauge from './TimingGauge.svelte';
 
   let { report, note = '' }: { report: FistReport | null; note?: string } = $props();
-
-  const rows = $derived(
-    report
-      ? [
-          { label: 'Gap between words', aim: 'aim 7 units', value: report.wordGap === null ? 'none sent' : report.wordGap.toFixed(1), unit: report.wordGap === null ? '' : 'units' },
-          { label: 'Gap between letters', aim: 'aim 3 units', value: report.charGap === null ? 'none sent' : report.charGap.toFixed(1), unit: report.charGap === null ? '' : 'units' },
-          { label: 'Dah length in dits', aim: 'aim 3', value: report.dahRatio === null ? 'not measured' : report.dahRatio.toFixed(1), unit: '' },
-          { label: 'Dit to inner gap', aim: 'aim 1.0', value: report.weighting === null ? 'not measured' : report.weighting.toFixed(2), unit: '' },
-          { label: 'Characters read cleanly', aim: '', value: `${Math.round(report.clean * 100)}%`, unit: '' },
-        ]
-      : [],
-  );
+  const ok = $derived(okRanges(settings.sendTolerance));
 </script>
 
 <div class="panel">
@@ -25,61 +16,56 @@
     <p class="note">{note || 'Send a few characters to see timing feedback.'}</p>
   </div>
   {#if report}
-    <div>
-      <h3>Measured</h3>
-      <dl>
-        {#each rows as r (r.label)}
-          <div class="row">
-            <dt class="muted">{r.label}{#if r.aim}<span class="aim"><span class="visually-hidden">, </span>{r.aim}</span>{/if}</dt>
-            <dd><Value value={r.value} unit={r.unit} /></dd>
-          </div>
-        {/each}
-        <div class="row" class:context={strict()}>
-          <dt class="muted">Speed</dt>
-          <dd><Value value={report.wpm.toFixed(0)} unit="wpm" /></dd>
-        </div>
-      </dl>
+    <div class="gauges">
+      <TimingGauge label="Gap between words" value={report.wordGap} aim={7} low={ok.wordGap[0]} high={ok.wordGap[1]} unit="units" />
+      <TimingGauge label="Gap between letters" value={report.charGap} aim={3} low={ok.charGap[0]} high={ok.charGap[1]} unit="units" />
+      <TimingGauge label="Dah length in dits" value={report.dahRatio} aim={3} low={ok.dahRatio[0]} high={ok.dahRatio[1]} none="not measured" />
+      <TimingGauge label="Dit to inner gap" value={report.weighting} aim={1} low={ok.weighting[0]} high={ok.weighting[1]} digits={2} none="not measured" />
     </div>
+    <dl>
+      <div><dt>Characters read cleanly</dt><dd class="num">{Math.round(report.clean * 100)}%</dd></div>
+      <div><dt>Speed</dt><dd><span class="num">{report.wpm.toFixed(0)}</span> wpm</dd></div>
+    </dl>
   {/if}
 </div>
 
 <style>
-  .panel {
+  .panel,
+  .gauges {
     display: flex;
     flex-direction: column;
     gap: var(--s-3);
   }
 
-  .note {
-    margin-top: var(--s-1);
-    font-size: var(--size-m);
-  }
-
-  dl {
-    margin: var(--s-1) 0 0;
-    display: flex;
-    flex-direction: column;
-    gap: var(--s-1);
-  }
-
-  .row {
-    display: flex;
-    justify-content: space-between;
+  .gauges {
     gap: var(--s-2);
   }
 
-  dt,
-  dd {
-    margin: 0;
+  .note {
+    margin-top: var(--s-half);
+    font-size: var(--size-l);
+    line-height: 1.35;
   }
 
-  /* The aim on a line of its own under the name, so it never breaks in two. */
-  .aim {
-    display: block;
+  dl {
+    margin: 0;
+    border-top: var(--hairline) solid var(--line);
     font-size: var(--size-s);
   }
 
-  .context {
-    opacity: 0.8;
+  dl div {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--s-2);
+    padding: var(--s-half) 0;
+    border-bottom: var(--hairline) solid var(--line);
+  }
+
+  dt {
+    color: var(--muted);
+  }
+
+  dd {
+    margin: 0;
   }
 </style>

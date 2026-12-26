@@ -7,14 +7,15 @@
   import Exercise from './drills/Exercise.svelte';
   import { currentLevel, laterStage, receiveSpeeds, trackLevels } from '../lib/train/session';
   import type { Step } from '../lib/train/today';
-  import { doneBySession, isDone, licwStage, nextStep, practised, setRunning, steps, toggle } from '../lib/state/today.svelte';
+  import { doneBySession, isDone, lastDone, licwStage, nextStep, practised, setRunning, steps, toggle } from '../lib/state/today.svelte';
   import Segmented from '../ui/Segmented.svelte';
   import Button from '../ui/Button.svelte';
   import CharTiles from '../ui/CharTiles.svelte';
+  import CourseStrip from '../ui/CourseStrip.svelte';
+  import Readout from '../ui/Readout.svelte';
   import StartHere from '../ui/StartHere.svelte';
   import Lessons from './Lessons.svelte';
   import PairDrill from './drills/PairDrill.svelte';
-  import Value from '../ui/Value.svelte';
   import Icon from '../ui/Icon.svelte';
   import LiveDecoder from './drills/LiveDecoder.svelte';
   import SendDrill from './drills/SendDrill.svelte';
@@ -60,7 +61,9 @@
     setRunning(true);
     settings.guideSeen = true;
   }
-  const welcome = $derived(!settings.guideSeen && practised() !== null);
+  const welcome = $derived(!settings.guideSeen && practised() === false);
+
+  const minutesLeft = $derived(required.filter((s) => !isDone(s)).reduce((a, s) => a + s.minutes, 0));
 
   function setTrack(t: TrackId) {
     settings.track = t;
@@ -154,50 +157,25 @@
 
     {#if welcome}<div class="wide"><StartHere /></div>{/if}
 
-    <section class="lesson" aria-labelledby="lesson-h">
-      <div class="lesson-head">
-        <h2 id="lesson-h">{later ? 'LICW syllabus' : TRACK_NAMES[settings.track]}</h2>
-        <div class="links">
-          {#if !later}<a href={href('practice', 'lessons')}>All lessons</a>{/if}
-          {#if !strict()}<a href={href('reference')}>Character reference</a>{/if}
-        </div>
-      </div>
-      {#if later}
-        <strong class="stage">Stage {later.name}</strong>
-      {:else}
-        <div class="stepper">
-          <Button kind="secondary" label="Previous lesson" disabled={idx <= 0} onclick={() => step(-1)}><Icon name="back" size={18} /></Button>
-          <strong>{level.name}</strong>
-          <Button kind="secondary" label="Next lesson" disabled={idx >= levels.length - 1} onclick={() => step(1)}><Icon name="forward" size={18} /></Button>
-        </div>
-        <div class="new">
-          <span class="label">New in this lesson · tap to hear</span>
-          <CharTiles tokens={level.added} />
-        </div>
-      {/if}
-      <dl class="facts">
-        <div><dt>Characters known</dt><dd class="num">{level.known.length}</dd></div>
-        <div>
-          <dt>Receive speed</dt>
-          <dd>
-            <Value value={speeds.charWpm} unit="wpm" />
-            {#if speeds.charWpm !== speeds.effectiveWpm}<span class="muted small">characters, {speeds.effectiveWpm} wpm overall</span>{/if}
-          </dd>
-        </div>
-      </dl>
-    </section>
-
     <section class="today" aria-labelledby="today-h">
       <div class="today-head">
         <h2 id="today-h">Today</h2>
-        <span class="muted">{doneCount} of {required.length} done · about {required.reduce((a, x) => a + x.minutes, 0)} min</span>
+        <span class="muted">{doneCount} of {required.length} done{#if next}{' · '}about {minutesLeft} min left{/if}</span>
+      </div>
+      <!-- One stretch per step, as long as the step takes. -->
+      <div class="line" aria-hidden="true">
+        {#each required as s (s.id)}<span class:full={isDone(s)} class:now={s.id === next?.id} style:flex-grow={s.minutes}></span>{/each}
       </div>
       <div class="go">
         {#if next}
+          <div class="up">
+            <span class="label">{doneCount ? 'Up next' : 'First up'}</span>
+            <p class="up-name">{next.title}</p>
+          </div>
           <Button kind="primary" href={href(...next.to)} onclick={begin}>{doneCount ? 'Continue' : 'Start'}</Button>
-          <span class="muted">{doneCount ? 'Up next:' : 'First up:'} {next.title} (about {next.minutes} min).</span>
         {:else}
-          <p>All steps are done for today. A fresh list starts tomorrow.</p>
+          <p class="up-name">All steps are done for today.</p>
+          <p class="muted">A fresh list starts tomorrow.</p>
         {/if}
       </div>
       {#snippet stepList(list: Step[])}
@@ -226,9 +204,36 @@
       {/snippet}
       {@render stepList(required)}
       {#if extras.length}
-        <h3 class="ex-group">If you have time</h3>
+        <h3 class="extra">If you have time</h3>
         {@render stepList(extras)}
       {/if}
+    </section>
+
+    <section class="lesson" aria-labelledby="lesson-h">
+      <div class="lesson-head">
+        <h2 id="lesson-h">{later ? 'LICW syllabus' : TRACK_NAMES[settings.track]}</h2>
+        <a href={href('practice', 'lessons')}>All lessons</a>
+      </div>
+      {#if later}
+        <strong class="stage">Stage {later.name}</strong>
+      {:else}
+        <div class="stepper">
+          <Button kind="secondary" label="Previous lesson" disabled={idx <= 0} onclick={() => step(-1)}><Icon name="back" size={18} /></Button>
+          <strong>{level.name}</strong>
+          <Button kind="secondary" label="Next lesson" disabled={idx >= levels.length - 1} onclick={() => step(1)}><Icon name="forward" size={18} /></Button>
+        </div>
+        <div class="new">
+          <span class="label">New in this lesson · tap to hear</span>
+          <CharTiles tokens={level.added} />
+        </div>
+      {/if}
+      {#if later}
+        <Readout items={[{ label: 'Characters known', value: level.known.length }, { label: 'Receive speed', value: speeds.charWpm, unit: 'wpm' }, { label: 'Overall', value: speeds.effectiveWpm, unit: 'wpm' }]} />
+      {:else}
+        <CourseStrip />
+        <Readout items={[{ label: 'Receive speed', value: speeds.charWpm, unit: 'wpm' }, { label: 'Overall', value: speeds.effectiveWpm, unit: 'wpm' }, { label: 'Your sending', value: settings.sendWpm, unit: 'wpm' }]} />
+      {/if}
+      {#if !strict()}<a class="ref" href={href('reference')}>Character reference</a>{/if}
     </section>
 
     {#if settings.track === 'licw'}
@@ -262,26 +267,32 @@
       </section>
     {/if}
 
-    <h2 class="wide all">All drills</h2>
-    {#each [MODES.slice(0, 2), MODES.slice(2)] as col, ci (ci)}
-      <div class="col">
-    {#each col as g (g.group)}
-      <section class="modes" aria-labelledby="g-{g.group}">
-        <h3 id="g-{g.group}">{g.group}</h3>
-        <ul>
-          {#each g.items as m (m.id)}
-            <li>
-              <a href={m.href ?? href('practice', m.id)}>
-                <span class="name">{m.name}</span>
-                <span class="text muted">{m.text}</span>
-              </a>
-            </li>
-          {/each}
-        </ul>
-      </section>
-    {/each}
+    <section class="drills" aria-labelledby="all-h">
+      <h2 id="all-h">All drills</h2>
+      <div class="index">
+        {#each [MODES.slice(0, 2), MODES.slice(2)] as col, ci (ci)}
+          <div class="col">
+            {#each col as g (g.group)}
+              <section class="modes" aria-labelledby="g-{g.group}">
+                <h3 id="g-{g.group}">{g.group}</h3>
+                <ul>
+                  {#each g.items as m (m.id)}
+                    {@const when = lastDone(m.id)}
+                    <li>
+                      <a href={m.href ?? href('practice', m.id)}>
+                        <span class="name">{m.name}</span>
+                        {#if when}<span class="when muted"><span class="visually-hidden">, last done </span>{when}</span>{/if}
+                        <span class="text muted">{m.text}</span>
+                      </a>
+                    </li>
+                  {/each}
+                </ul>
+              </section>
+            {/each}
+          </div>
+        {/each}
       </div>
-    {/each}
+    </section>
   </div>
 {/if}
 
@@ -289,18 +300,12 @@
   .home {
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
-    gap: var(--s-4) var(--s-5);
+    gap: var(--s-3);
     align-items: start;
   }
 
   .wide {
     grid-column: 1 / -1;
-  }
-
-  .all {
-    padding-top: var(--s-3);
-    border-top: var(--hairline) solid var(--line);
-    font-size: var(--size-l);
   }
 
   .course {
@@ -334,196 +339,15 @@
     margin-top: var(--s-1);
   }
 
-  .lesson {
-    grid-column: span 4;
-    display: flex;
-    flex-direction: column;
-    gap: var(--s-2);
-  }
-
-  .lesson-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0 var(--s-2);
-  }
-
-  .lesson h2 {
-    color: var(--muted);
-    font-size: var(--size-s);
-  }
-
-  .stage {
-    font-size: var(--size-l);
-  }
-
-  .new {
-    display: flex;
-    flex-direction: column;
-    gap: var(--s-1);
-  }
-
-  .facts {
-    margin: 0;
-    border-top: var(--hairline) solid var(--line);
-  }
-
-  .facts div {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 0 var(--s-2);
-    padding: var(--s-1) 0;
-    border-bottom: var(--hairline) solid var(--line);
-  }
-
-  .facts dt {
-    color: var(--muted);
-  }
-
-  .facts dd {
-    margin: 0;
-    text-align: right;
-  }
-
-  .links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 var(--s-2);
-  }
-
-  .links a {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--target-min);
-    color: var(--muted);
-    font-size: var(--size-s);
-  }
-
-  .stepper {
-    display: flex;
-    align-items: center;
-    gap: var(--s-1);
-  }
-
-  .stepper :global(.btn) {
-    padding: 0 var(--s-1);
-  }
-
-  .stepper strong {
-    flex: 1;
-    min-width: 9ch;
-    text-align: center;
-    font-size: var(--size-l);
-  }
-
-  .today {
-    grid-column: span 8;
-    display: flex;
-    flex-direction: column;
-    gap: var(--s-1);
-  }
-
-  .today-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: var(--s-1) var(--s-3);
-  }
-
-  .go {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--s-1) var(--s-2);
-    padding: var(--s-1) 0 var(--s-2);
-  }
-
-  .go :global(.btn) {
-    min-width: 128px;
-  }
-
-  .steps {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    border-top: var(--hairline) solid var(--line);
-  }
-
-  .next .tick {
-    border-color: var(--signal);
-  }
-
-  .steps li {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: center;
-    gap: var(--s-2);
-    padding: var(--s-1) 0;
-    border-bottom: var(--hairline) solid var(--line);
-  }
-
-  .tick {
-    position: relative;
-    width: 28px;
-    height: 28px;
-    border: 1.5px solid var(--muted);
-    border-radius: 50%;
-    background: none;
-    color: var(--signal-ink);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0;
-  }
-
-  /* The circle stays small; the area you can tap is a full-size square around it. */
-  .tick::after {
-    content: '';
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: var(--target);
-    height: var(--target);
-    transform: translate(-50%, -50%);
-  }
-
-  .done .tick {
-    background: var(--signal);
-    border-color: var(--signal);
-  }
-
-  .steps a {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    min-height: var(--target-min);
-    text-decoration: none;
-    min-width: 0;
-  }
-
-  .steps a:hover .name {
-    text-decoration: underline;
-    text-decoration-color: var(--signal);
-    text-underline-offset: 3px;
-  }
-
-  .done .name {
-    color: var(--muted);
-  }
-
-  .min {
-    font-size: var(--size-s);
-  }
-
-  .small {
-    font-size: var(--size-s);
-    max-width: var(--reading);
-  }
-
-  .bc {
+  .bc,
+  .drills {
     grid-column: 1 / -1;
+    padding-top: var(--s-3);
+  }
+
+  .drills > h2,
+  .bc-head h2 {
+    font-size: var(--size-l);
   }
 
   .bc-head {
@@ -575,39 +399,8 @@
     text-decoration: none;
   }
 
-  .bc a:hover .name {
+  :is(.bc, .modes, .steps) a:hover .name {
     text-decoration: underline;
-    text-decoration-color: var(--signal);
-    text-underline-offset: 3px;
-  }
-
-  .col {
-    grid-column: span 6;
-    display: flex;
-    flex-direction: column;
-    gap: var(--s-4);
-  }
-
-  .modes ul {
-    list-style: none;
-    margin: var(--s-1) 0 0;
-    padding: 0;
-    border-top: var(--hairline) solid var(--line);
-  }
-
-  .modes li a {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    min-height: var(--target);
-    padding: var(--s-1) 0;
-    border-bottom: var(--hairline) solid var(--line);
-    text-decoration: none;
-  }
-
-  .modes li a:hover .name {
-    text-decoration: underline;
-    text-decoration-color: var(--signal);
     text-underline-offset: 3px;
   }
 
@@ -619,27 +412,275 @@
     font-size: var(--size-s);
   }
 
+
+  .today,
+  .lesson {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+    min-width: 0;
+    padding: var(--s-3);
+    border: var(--hairline) solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+
+  .today {
+    grid-column: span 7;
+  }
+
+  .lesson {
+    grid-column: span 5;
+  }
+
+  .today-head,
+  .lesson-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 var(--s-2);
+    font-size: var(--size-s);
+  }
+
+  .lesson-head a,
+  .ref {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--target-min);
+    margin: -12px 0;
+    color: var(--muted);
+    font-size: var(--size-s);
+  }
+
+  .ref {
+    align-self: flex-start;
+  }
+
+  .line {
+    display: flex;
+    gap: 3px;
+  }
+
+  .line span {
+    flex-basis: 0;
+    height: 8px;
+    border-radius: 1px;
+    background: var(--line);
+  }
+
+  .line .now {
+    background: var(--signal);
+  }
+
+  .line .full {
+    background: var(--ok);
+  }
+
+  .go {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-1) var(--s-3);
+    padding: var(--s-1) 0;
+  }
+
+  .up {
+    flex: 1 1 200px;
+    min-width: 0;
+  }
+
+  .up-name {
+    font-size: var(--size-big);
+    font-weight: var(--weight-strong);
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+
+  .go :global(.btn) {
+    min-width: 144px;
+    font-size: var(--size-l);
+  }
+
+  .steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .steps li {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--s-2);
+    padding: var(--s-half) 0;
+  }
+
+  /* The steps run in order: a rule joins each circle to the next. */
+  .steps li:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    left: 13px;
+    top: calc(50% + 14px);
+    height: calc(100% - 28px);
+    width: 2px;
+    background: var(--line);
+  }
+
+  .steps .done:not(:last-child)::before {
+    background: var(--ok);
+  }
+
+  .tick {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 2px solid var(--muted);
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--bg);
+  }
+
+  /* The circle stays small; the area you can tap is a full-size square around it. */
+  .tick::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: var(--target);
+    height: var(--target);
+    transform: translate(-50%, -50%);
+  }
+
+  .next .tick {
+    border-color: var(--signal);
+  }
+
+  .done .tick {
+    border-color: var(--ok);
+    background: var(--ok);
+  }
+
+  .steps a {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    min-height: var(--target);
+    text-decoration: none;
+  }
+
+  .done .name {
+    color: var(--muted);
+  }
+
+  .min {
+    font-size: var(--size-s);
+  }
+
+  .extra {
+    padding-top: var(--s-1);
+    border-top: var(--hairline) solid var(--line);
+  }
+
+  .stage {
+    font-size: var(--size-big);
+    line-height: 1.2;
+  }
+
+  .stepper {
+    display: flex;
+    align-items: center;
+    gap: var(--s-1);
+  }
+
+  .stepper :global(.btn) {
+    padding: 0 var(--s-1);
+  }
+
+  .stepper strong {
+    flex: 1;
+    min-width: 0;
+    text-align: center;
+    font-size: var(--size-big);
+    line-height: 1.2;
+  }
+
+  .new {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-1);
+  }
+
+  .index {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s-3) var(--s-5);
+    align-items: start;
+    margin-top: var(--s-2);
+  }
+
+  .col {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-3);
+  }
+
+  .modes ul {
+    list-style: none;
+    margin: var(--s-1) 0 0;
+    padding: 0;
+    border-top: var(--hairline) solid var(--line);
+  }
+
+  .modes a {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: center;
+    column-gap: var(--s-2);
+    min-height: 60px;
+    padding: var(--s-1) 0;
+    border-bottom: var(--hairline) solid var(--line);
+    text-decoration: none;
+  }
+
+  .modes .text {
+    grid-column: 1 / -1;
+  }
+
+  .when {
+    font-size: var(--size-s);
+  }
+
   @media (max-width: 860px) {
     .home {
       grid-template-columns: minmax(0, 1fr);
-      gap: var(--s-3);
+      gap: var(--s-2);
     }
 
-    .lesson {
-      gap: var(--s-1);
-    }
-
-    .facts,
-    .facts div {
-      padding: 0;
-      border: 0;
-      font-size: var(--size-s);
-    }
-
-    .lesson,
     .today,
-    .col {
+    .lesson {
       grid-column: 1 / -1;
+      gap: var(--s-1);
+      padding: var(--s-2);
+    }
+
+    .go :global(.btn) {
+      flex: 1 1 100%;
+    }
+
+    .up {
+      flex-basis: 100%;
+    }
+
+    .index {
+      grid-template-columns: minmax(0, 1fr);
     }
 
     .bc ol {

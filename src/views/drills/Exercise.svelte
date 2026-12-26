@@ -3,6 +3,7 @@
   // over cards from your lesson or your own text, with notes on how to do it.
   import { onDestroy, onMount, untrack } from 'svelte';
   import DrillFrame from '../../ui/DrillFrame.svelte';
+  import Display from '../../ui/Display.svelte';
   import Button from '../../ui/Button.svelte';
   import Segmented from '../../ui/Segmented.svelte';
   import Select from '../../ui/Select.svelte';
@@ -361,13 +362,14 @@
       {/if}
     {:else}
       <div class="stage" aria-live="polite">
-        <span class="phase muted">{phaseText}</span>
+        <Display tone={finishedRun ? '' : 'rx'} live={st.phase !== 'paused'} label={phaseText}>
         {#if current}
-          <TokenText tokens={textTokens(current.cw || current.speech).map((t) => ({ t }))} size="xl" />
+          <TokenText tokens={textTokens(current.cw || current.speech).map((t) => ({ t }))} size={(current.cw || current.speech).length > 7 ? 'xl' : 'display'} />
           {#if current.speech && current.speech.toUpperCase() !== current.cw}<p class="muted">{current.speech}</p>{/if}
         {:else if !finishedRun}
           <span class="blank" aria-hidden="true"></span>
         {/if}
+        </Display>
       </div>
       {#if shown.length && (finishedRun || prefs.show)}
         <div class="played">
@@ -403,7 +405,7 @@
         {#if st.phase === 'paused'}
           <Button kind="primary" onclick={() => player?.resume()} hint="Space">Resume</Button>
         {:else}
-          <Button kind="primary" onclick={() => player?.pause()} hint="Space">Pause</Button>
+          <Button onclick={() => player?.pause()} hint="Space">Pause</Button>
         {/if}
         <Button onclick={() => player?.back()} hint="←">Previous</Button>
         <Button onclick={() => player?.next()} hint="→">Next</Button>
@@ -501,19 +503,6 @@
     text-decoration: underline;
     padding: 0;
     font: inherit;
-  }
-
-  .stage {
-    min-height: 140px;
-    display: flex;
-    flex-direction: column;
-    gap: var(--s-1);
-    justify-content: center;
-  }
-
-  .phase {
-    font-size: var(--size-s);
-    min-height: 1.2em;
   }
 
   .blank {

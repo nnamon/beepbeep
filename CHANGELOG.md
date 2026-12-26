@@ -4,35 +4,47 @@ What changed in each version of BeepBeep. The version shows at the top of the ap
 
 ## 0.6.0 (26 December 2026)
 
+A new look
+
+- Every screen has been laid out again. In a drill, one large display shows what you hear, type or send, with the buttons below it.
+- Colours now mean the same thing everywhere. Blue is what you receive, amber is your sending and the button to press next, green is right or on target, and red is a miss or off target.
+- In Live decoder and Send drill, a moving tape draws each dit and dah as you key it. LICW strict mode doesn't show it.
+- Your timing (gaps, dah length, dit length) now shows on scales. The shaded part is the range that gets no timing note, and it follows the Timing notes setting.
+- After a miss in Copy drill you see which characters were wrong, and the rhythm of what was sent.
+
 Practice
 
-- Today's session has a Start button. It opens the first step, a line above the drill says which step you are on, and when the step is done a button opens the next one.
-- Practice shows the new characters of your lesson with their rhythm. Press one to hear it. In LICW strict mode the rhythm is not drawn.
-- All lessons is a new screen with every lesson of your course, how well you have copied its new characters in the last 30 days, and a button to move to it.
-- Tell two apart is a new drill. It plays one of two characters you mix up, 20 times, and you say which it was. After a wrong answer it plays both. When you often mix up two characters, Today's list offers it.
-- The first time you open BeepBeep, Practice helps you choose a lesson and how you will send. You can dismiss it.
-- Finish now ends a Copy drill or a Pocket round early and keeps your answers. A round ended early never moves you to another lesson.
+- Today has a Start button that opens the first step. A line above each drill shows which step you are on and, when the step is done, opens the next one. The line is still there if you reload.
+- The lesson panel shows the new characters with their rhythms, which light up as they play, and every character in the course, with the ones you know marked. LICW strict mode doesn't show rhythms.
+- All lessons lists every lesson in your course with how well you copied its new characters in the last 30 days. On the LICW track it also lists the later stages, BC3 to OverLearn. Choose one to switch to it.
+- Tell two apart is a new drill. Two characters play at random and you press the one you heard. If you miss, both play again. Today suggests it when you keep mixing up a pair.
+- If you haven't practised yet, a small Start here box asks how you will send and links to the guide.
+- Finish now ends a Copy drill or Pocket round early and saves your answers. A round ended early doesn't open the next lesson.
+- The list of drills shows when you last did each one.
 
 Progress
 
-- What to work on lists the characters you miss most, the ones you mix up and what to change in your timing, each with a button that opens a drill for it.
-- A new chart shows the minutes you practised each day, copying and sending. The other charts have one point for each day, so they are easier to read.
-- The table of characters uses 5 clearly different shades, with a key.
+- What to work on lists your weakest characters, the pair you mix up most and your sending timing, each with a button that opens a drill.
+- A new chart shows the minutes you spent copying and sending each day. The other charts now show one point per day.
+- Accuracy by character uses 5 colours, from red to green, with a key.
+- Your lesson, characters known, and comfort and stretch speeds moved to a strip near the top.
 
 Radio
 
-- A new station's text starts with its own first letter. Before, the key clicks of another station sending nearby could put a stray E in front of it.
-- A loud station's harmonics (fainter copies at 2 or 3 times its pitch) no longer show as signals of their own.
-- When 8 signals are listed and a new one starts, the one silent longest gives up its place, so a new station no longer waits.
-- The microphone is let go if you leave while the browser is still asking for it, and BeepBeep says so when the microphone is unplugged.
-- The large text stays on the same signal while you scroll back to read.
-- Three things written here about 0.4.0 were wrong. Radio reads up to 8 signals at the same time, not every signal. Stations less than 25 Hz apart are read as one signal. A signal shows as quiet after 30 seconds, not 45.
+- A live picture of the band shows a marker at each signal's pitch. Press a marker to follow that signal.
+- A new signal no longer starts with a stray E or T from a nearby station's key clicks.
+- Fainter copies of a loud station at 2 or 3 times its pitch no longer show up as separate signals.
+- When 8 signals are listed and a new one starts, it takes the place of the one that has been silent longest, if that one has been silent for more than 10 seconds.
+- If you leave Radio while the browser is still asking for the microphone, the microphone is now let go. If the microphone is unplugged, Radio says so.
+- The text box stays on the same signal while you scroll back to read.
+- Corrections to the 0.4.0 notes: Radio reads up to 8 signals at the same time, not every signal. Stations less than 25 Hz apart are read as one signal. A signal shows as quiet after 30 seconds, not 45.
 
-Everywhere
+Other screens
 
-- The main button on each screen is filled in, so it stands out. Screen titles are larger.
-- On a phone, the bar that shows the microphone's level appears only on screens that listen, which leaves more room on the others.
-- Settings starts with links to its sections.
+- In a QSO, the station's text is on the left and yours is on the right.
+- Settings has a list of its sections that stays in view as you scroll.
+- On phones, the signal bar shows only on screens that listen.
+- Much of the app's text has been rewritten to be shorter and plainer.
 
 ## 0.5.0 (2 November 2026)
 

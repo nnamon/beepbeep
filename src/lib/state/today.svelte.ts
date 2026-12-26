@@ -11,6 +11,16 @@ import { accuracy, windowStats } from '../train/srs';
 import { localDay, todaySteps, type Step } from '../train/today';
 import { displayToken } from '../morse/code';
 
+/** Kept for this tab, so reloading a drill keeps the line above it. A new day starts afresh. */
+const RUNNING = 'beepbeep.today';
+function keptRunning(): boolean {
+  try {
+    return sessionStorage.getItem(RUNNING) === String(localDay());
+  } catch {
+    return false;
+  }
+}
+
 const state = $state({
   day: localDay(),
   fresh: [] as string[],
@@ -18,8 +28,10 @@ const state = $state({
   mixed: null as Mixed | null,
   modes: [] as string[],
   ticked: [] as string[],
+  /** When each kind of session was last recorded, by mode. */
+  last: {} as Record<string, number>,
   /** You opened a step from Today's list: the line above the drill shows until you are back on Practice. */
-  running: false,
+  running: keptRunning(),
   /** Any practice recorded yet; null until known. */
   practised: null as boolean | null,
 });
@@ -63,6 +75,10 @@ export async function refreshToday(): Promise<void> {
     const modes = new Set(list.filter((x) => localDay(x.at) === day).map((x) => x.mode));
     if (logged.some((q) => localDay(q.at) === day)) modes.add('qso');
     state.modes = [...modes];
+    const last: Record<string, number> = {};
+    for (const x of list) if (Number.isFinite(x.at)) last[x.mode] = Math.max(last[x.mode] ?? 0, x.at);
+    for (const q of logged) if (Number.isFinite(q.at)) last.qso = Math.max(last.qso ?? 0, q.at);
+    state.last = last;
     state.ticked = mine.day === day && Array.isArray(mine.ids) ? mine.ids : [];
     state.practised = list.length > 0 || logged.length > 0;
   } catch {
@@ -95,6 +111,14 @@ export const isDone = (s: Step) => doneBySession(s) || state.ticked.includes(s.i
 export const nextStep = () => steps().find((s) => !s.optional && !isDone(s)) ?? null;
 export const practised = () => state.practised;
 
+/** When you last did a drill, in words: "today", "yesterday", "5 days ago". Empty if never. */
+export function lastDone(mode: string): string {
+  const at = state.last[mode];
+  if (!at) return '';
+  const days = state.day - localDay(at);
+  return days <= 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`;
+}
+
 /** Ticks a step by hand, or takes the tick off. A step done by a session stays done. */
 export function toggle(s: Step) {
   if (doneBySession(s)) return;
@@ -104,6 +128,12 @@ export function toggle(s: Step) {
 
 export function setRunning(on: boolean) {
   state.running = on;
+  try {
+    if (on) sessionStorage.setItem(RUNNING, String(localDay()));
+    else sessionStorage.removeItem(RUNNING);
+  } catch {
+    /* Storage is off: the line goes on a reload. */
+  }
 }
 
 /** The step this screen belongs to while you work through Today, or null. */

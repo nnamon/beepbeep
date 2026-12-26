@@ -3,6 +3,8 @@
   // falls 2 after a miss. Callsigns and words use only your lesson's characters.
   import { onDestroy } from 'svelte';
   import DrillFrame from '../../ui/DrillFrame.svelte';
+  import Display from '../../ui/Display.svelte';
+  import Readout from '../../ui/Readout.svelte';
   import Button from '../../ui/Button.svelte';
   import Segmented from '../../ui/Segmented.svelte';
   import Keyboard from '../../ui/Keyboard.svelte';
@@ -122,7 +124,7 @@
   const last = $derived(log[log.length - 1]);
 </script>
 
-<DrillFrame title="Callsign and word sprint" eyebrow={material === 'callsigns' ? 'Callsigns' : 'Words'} count={stage !== 'ready' && stage !== 'done' ? `${Math.min(n + 1, ROUND)} / ${ROUND}` : ''}>
+<DrillFrame title="Callsign and word sprint" eyebrow={material === 'callsigns' ? 'Callsigns' : 'Words'} count={stage !== 'ready' && stage !== 'done' ? `${Math.min(n + 1, ROUND)} / ${ROUND}` : ''} progress={stage !== 'ready' && stage !== 'done' ? log.length / ROUND : null}>
   {#if stage === 'ready'}
     <Segmented label="Material" bind:value={material} options={[{ value: 'callsigns', label: 'Callsigns' }, { value: 'words', label: 'Words' }]} />
     <p class="muted">Copy {ROUND} {material} starting at {receiveSpeeds().charWpm} wpm. Each right answer raises the speed by 2 wpm, and each miss drops it by 2 wpm.</p>
@@ -130,33 +132,37 @@
       <p>{currentLevel().name} doesn't have enough characters for {material} yet. Switch to {material === 'callsigns' ? 'words' : 'callsigns'}, or try again in a later lesson.</p>
     {/if}
   {:else if stage === 'done'}
-    <dl class="facts">
-      <div><dt class="label">Top speed copied</dt><dd class="num big">{top ? `${top} wpm` : 'none'}</dd></div>
-      <div><dt class="label">Copied</dt><dd class="num big">{log.filter((l) => l.ok).length} of {log.length}</dd></div>
-    </dl>
+    <Readout
+      big
+      items={[
+        { label: 'Top speed copied', value: top || 'none', unit: top ? 'wpm' : '' },
+        { label: 'Copied', value: `${log.filter((l) => l.ok).length} of ${log.length}` },
+      ]}
+    />
     <ul class="list">
       {#each log as l, k (k)}
-        <li><span class="num muted">{l.wpm}</span><span class="mono">{l.item}</span><span class="muted mono">{l.ok ? '' : l.got || 'nothing'}</span></li>
+        <li class={l.ok ? 'right' : 'wrong'}><span class="num muted">{l.wpm}</span><span class="mono">{l.item}</span><span class="muted mono">{l.ok ? '' : l.got || 'nothing'}</span></li>
       {/each}
     </ul>
   {:else}
     <div class="row" aria-live="polite">
-      <span class="num speed">{stage === 'shown' && last ? last.wpm : wpm} wpm</span>
       {#if stage === 'shown' && last}
-        <TokenText tokens={textTokens(last.item).map((t) => ({ t, state: last.ok ? 'ok' : 'miss' }))} size="xl" />
-        <span class="muted">{last.ok ? 'Copied' : `Typed ${last.got || 'nothing'}`}</span>
+        <Display label={last.ok ? 'Right' : 'Missed'} tone={last.ok ? 'ok' : 'miss'} meta="{last.wpm} wpm">
+          <TokenText tokens={textTokens(last.item).map((t) => ({ t, state: last.ok ? 'ok' : 'miss' }))} size={last.item.length > 7 ? 'xl' : 'display'} graded />
+          <span class="muted">{last.ok ? 'Copied' : `Typed ${last.got || 'nothing'}`}</span>
+        </Display>
       {:else}
-        <p class="typed mono">{typed.join('') || ' '}</p>
+        <Display label={stage === 'playing' ? 'Listen' : 'Type what you heard'} tone="rx" live={stage === 'playing'} meta="{wpm} wpm">
+          <p class="typed mono" class:long={typed.length > 7}>{typed.join('')}<span class="caret" aria-hidden="true"></span></p>
+        </Display>
       {/if}
     </div>
-    <Keyboard {onkey} showSpace={material === 'words'} />
+    <Keyboard {onkey} done={stage === 'shown' ? 'Next' : 'Done'} go={stage === 'shown'} showSpace={material === 'words'} />
   {/if}
 
   {#snippet footer()}
     {#if stage === 'ready' || stage === 'done'}
       <Button kind="primary" onclick={start}>{stage === 'done' ? 'Again' : 'Start'}</Button>
-    {:else if stage === 'shown'}
-      <Button kind="primary" onclick={next} hint="Enter">Next</Button>
     {/if}
   {/snippet}
 </DrillFrame>
@@ -172,34 +178,25 @@
 
 
 <style>
-  .row {
-    min-height: 130px;
-    display: flex;
-    flex-direction: column;
-    gap: var(--s-1);
-  }
-
-  .speed {
-    color: var(--muted);
-  }
-
   .typed {
+    font-size: var(--size-display);
+    font-weight: var(--weight-strong);
+    line-height: 1.15;
+    min-height: 1.15em;
+    overflow-wrap: anywhere;
+  }
+
+  .typed.long {
     font-size: var(--size-xl);
-    min-height: 1.2em;
   }
 
-  .facts {
-    display: flex;
-    gap: var(--s-5);
-    margin: 0;
-  }
-
-  .facts dd {
-    margin: 0;
-  }
-
-  .big {
-    font-size: var(--size-l);
+  .caret {
+    display: inline-block;
+    width: 0.08em;
+    height: 0.8em;
+    margin-left: 0.1em;
+    vertical-align: -0.06em;
+    background: var(--signal);
   }
 
   .list {
@@ -208,7 +205,7 @@
     margin: 0;
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-    gap: var(--s-half) var(--s-3);
+    gap: 0 var(--s-3);
   }
 
   .list li {
@@ -216,6 +213,14 @@
     grid-template-columns: 3ch 1fr auto;
     gap: var(--s-1);
     border-bottom: var(--hairline) solid var(--line);
-    padding: var(--s-half) 0;
+    padding: var(--s-1) 0;
+  }
+
+  .right span:nth-child(2) {
+    color: var(--ok);
+  }
+
+  .wrong span:nth-child(2) {
+    color: var(--fault);
   }
 </style>

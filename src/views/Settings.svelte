@@ -116,19 +116,36 @@
   const tone = () => void engine.playText('VVV', { charWpm: 20, pitch: settings.pitch });
 
   const SECTIONS = ['Appearance', 'Your station', 'Course', 'Speed', 'Sound', 'Band conditions', 'Input', 'Data', 'Version'];
+  const headingOf = (name: string) => document.getElementById(`set-${name.toLowerCase().replaceAll(' ', '-')}`);
+  /** The section at the top of the screen, marked in the list of sections. */
+  let here = $state(SECTIONS[0]);
+  function onScroll() {
+    const atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+    const passed = SECTIONS.filter((n) => (headingOf(n)?.getBoundingClientRect().top ?? Infinity) < 120);
+    const now = atEnd && window.scrollY > 0 ? SECTIONS[SECTIONS.length - 1] : (passed[passed.length - 1] ?? SECTIONS[0]);
+    if (now === here) return;
+    here = now;
+    // On a phone the list scrolls sideways: the marked one is brought into it.
+    const b = document.querySelector<HTMLElement>(`[data-section="${now}"]`);
+    if (b?.parentElement) b.parentElement.scrollLeft = b.offsetLeft - 16;
+  }
   function jump(name: string) {
-    const h = document.getElementById(`set-${name.toLowerCase().replaceAll(' ', '-')}`);
+    const h = headingOf(name);
     h?.focus({ preventScroll: true });
     h?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }
 </script>
 
+<svelte:window onscroll={onScroll} />
+
 <section class="settings">
   <h1>Settings</h1>
 
   <nav class="jump" aria-label="Settings sections">
-    {#each SECTIONS as n (n)}<button type="button" onclick={() => jump(n)}>{n}</button>{/each}
+    {#each SECTIONS as n (n)}<button type="button" class:on={n === here} aria-current={n === here ? 'true' : undefined} data-section={n} onclick={() => jump(n)}>{n}</button>{/each}
   </nav>
+
+  <div class="groups">
 
   <div class="group">
     <h2 id="set-appearance" tabindex="-1">Appearance</h2>
@@ -374,45 +391,97 @@
     {#if versionNote}<p class="small" role="status">{versionNote}</p>{/if}
   </div>
   <p class="muted small">LICW is a trademark of the Long Island CW Club; BeepBeep is not affiliated with it.</p>
+  </div>
 </section>
 
 <style>
-  .jump {
+  .settings {
+    display: grid;
+    grid-template-columns: 176px minmax(0, 760px);
+    align-items: start;
+    gap: var(--s-3) var(--s-6);
+  }
+
+  .settings > h1 {
+    grid-column: 1 / -1;
+  }
+
+  .groups {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0 var(--s-2);
+    flex-direction: column;
+    gap: var(--s-5);
+    min-width: 0;
+  }
+
+  .jump {
+    position: sticky;
+    top: var(--s-2);
+    display: flex;
+    flex-direction: column;
+    border-left: var(--hairline) solid var(--line);
   }
 
   .jump button {
-    min-height: var(--target-min);
+    flex: none;
     min-width: var(--target-min);
-    padding: 0;
+    min-height: var(--target-min);
+    padding: 0 var(--s-2);
     border: 0;
+    border-left: 3px solid transparent;
     background: none;
     color: var(--muted);
-    font-size: var(--size-s);
     text-align: left;
-    text-decoration: underline;
-    text-underline-offset: 3px;
+    white-space: nowrap;
   }
 
   .jump button:hover {
     color: var(--ink);
   }
 
+  .jump .on {
+    border-left-color: var(--ink);
+    color: var(--ink);
+    font-weight: var(--weight-strong);
+  }
+
+  /* On a narrow screen the list is a strip along the top that scrolls sideways and stays in view. */
+  @media (max-width: 860px) {
+    .settings {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--s-2);
+    }
+
+    .jump {
+      top: 0;
+      z-index: 4;
+      flex-direction: row;
+      overflow-x: auto;
+      margin: 0 calc(-1 * var(--s-2));
+      padding: 0 var(--s-1);
+      border-bottom: var(--hairline) solid var(--line);
+      border-left: 0;
+      background: var(--bg);
+      scrollbar-width: none;
+    }
+
+    .jump button {
+      padding: 0 var(--s-1);
+      border-bottom: 3px solid transparent;
+      border-left: 0;
+    }
+
+    .jump .on {
+      border-bottom-color: var(--ink);
+    }
+  }
+
   h2[tabindex='-1'] {
-    scroll-margin-top: var(--s-2);
+    scroll-margin-top: calc(var(--target) + var(--s-2));
+    font-size: var(--size-l);
   }
 
   h2[tabindex='-1']:focus {
     outline: none;
-  }
-
-  .settings {
-    display: flex;
-    flex-direction: column;
-    gap: var(--s-4);
-    max-width: 760px;
   }
 
   .station {

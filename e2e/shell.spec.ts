@@ -160,10 +160,10 @@ test('An LICW exercise left part-way can carry on from there', async ({ page }) 
   await expect.poll(async () => (await played(page)).filter((p) => p.kind === 'cw').length).toBeGreaterThan(n);
 });
 
-test('Pocket shows "not yet" for rounds the lesson has too little for', async ({ page }) => {
+test('Pocket says which rounds need a later lesson: those the lesson has too little for', async ({ page }) => {
   await settings(page, { ...BASE, track: 'koch', level: { koch: 'koch-1', licw: 'licw-bc1-REA' } });
   await page.goto('./#/pocket');
-  await expect(page.getByRole('link', { name: /Chunks/ })).toContainText('not yet');
+  await expect(page.getByRole('link', { name: /Chunks/ })).toContainText('needs a later lesson');
 });
 
 test('a later LICW stage stands in for the lesson, and your carousel lesson is kept', async ({ page }) => {

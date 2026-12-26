@@ -638,6 +638,7 @@ test('while listening, the screen says what the numbers beside a signal mean', a
   const line = (await following(page).innerText()).replace(/\s*·\s*,?\s*/g, ' · ');
   observe(`following line: "${line}"`);
   expect(line).toMatch(/^Following \d+ Hz · (\d+ wpm|speed not known yet)( · strength: (strong|fair|weak))?( · quiet)?$/);
+  await page.getByText('About Radio').click();
   for (const s of [
     'Pitch is in Hz, speed is in wpm (words per minute), and strength (strong, fair or weak) reflects signal over noise.',
     'Quiet means nothing heard for 30 seconds, and ○ marks an unreadable character.',

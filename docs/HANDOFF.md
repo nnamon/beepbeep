@@ -10,14 +10,14 @@ In October 2026 a skeptical audit of the whole app found 3 critical, 16 high and
 
 ### The Radio tab
 
-Released in 0.3.0 (the screen) and 0.4.0 (every signal at once). The code is in `src/lib/radio/`: `detector.ts` finds each signal and keys it, `channel.ts` turns one channel's keying into continuous text, `multi.ts` joins them behind `source.ts`, `radio.worklet.ts` runs the detector in the browser. Scorecards: `RADIO=all` (detector.test.ts), `RADIO_CHANNEL=1` (channel.score.test.ts), `RADIO_APP=all` (multi.score.test.ts; the app's whole pipeline: 0.8% CER on the 26 scenarios, held-out seeds 2.0% and 0.9%, 0 false characters). All on generated audio.
+Released in 0.3.0 (the screen) and 0.4.0 (up to 8 signals at once). The code is in `src/lib/radio/`: `detector.ts` finds each signal and keys it, `channel.ts` turns one channel's keying into continuous text, `multi.ts` joins them behind `source.ts`, `radio.worklet.ts` runs the detector in the browser. Scorecards: `RADIO=all` (detector.test.ts), `RADIO_CHANNEL=1` (channel.score.test.ts), `RADIO_APP=all` (multi.score.test.ts; the app's whole pipeline: 0.8% CER on the 26 scenarios, held-out seeds 1.0% and 0.9%, 0 false characters). All on generated audio.
 
 An independent audit of the Radio work (engine, text pipeline, screen and wording) found confirmed bugs, each with a failing test. The fixes are in 0.6.0, with the audit's tests (`audit.*.test.ts`, `e2e/radioscreen.spec.ts`).
 
 Known and left as they are:
 
 - No real radio audio has been tested. Ask the owner for recordings off their radio (the debug sample recorder in Setup works for this) and add them as fixtures.
-- The radio worklet has run only in Chromium, never in Safari or on an iPhone.
+- The radio worklet has run in Chromium and in Playwright's WebKit, never in Safari itself or on an iPhone.
 - Heavy static before an over's first mark: `fitSpeed` in `channel.ts` can take static clicks for dits, and half the over reads as dahs (heavy QRN, seed 1: 32.7% against 3.7% with a plain decoder).
 - A QSO 12 Hz apart: the weaker, faster side reads B as G and 7 as Q (2.6% against 0.6%).
 - A voice talking near the station's pitch (10 to 16%) and deep fading (7 to 13%) are the detector's weakest scenarios. Two stations sending at once under 80 Hz apart: at 50 Hz the weaker reads 23.8%.

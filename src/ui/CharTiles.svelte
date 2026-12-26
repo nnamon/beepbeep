@@ -1,10 +1,14 @@
 <script lang="ts">
-  // A lesson's characters, each with its rhythm drawn to one scale. Press one to
-  // hear it. LICW strict mode shows no rhythm, only the character.
+  // A lesson's characters, a row for each: the character, its rhythm drawn to
+  // one scale, and play. The bars light as they sound. LICW strict mode shows
+  // no rhythm, only the character.
+  import { onDestroy } from 'svelte';
+  import Icon from './Icon.svelte';
   import RhythmView from './RhythmView.svelte';
   import TokenText from './TokenText.svelte';
-  import { buildSchedule } from '../lib/morse/schedule';
+  import { engine } from '../lib/audio/engine';
   import { displayToken } from '../lib/morse/code';
+  import { buildSchedule } from '../lib/morse/schedule';
   import { strict } from '../lib/state/settings.svelte';
   import { playCw } from '../lib/train/session';
 
@@ -13,59 +17,102 @@
   const marks = $derived(tokens.map((t) => buildSchedule(t, { charWpm: 20, leadIn: 0, tail: 0 }).marks));
   const long = (m: { start: number; end: number }[]) => m[m.length - 1].end - m[0].start;
   const span = $derived(Math.max(0.01, ...marks.map(long)));
+
+  let playing = $state(-1);
+  let lit = $state(0);
+  let raf = 0;
+  let turn = 0;
+
+  async function play(i: number) {
+    const me = ++turn;
+    cancelAnimationFrame(raf);
+    engine.stopAll();
+    playing = i;
+    lit = 0;
+    const pb = await playCw(tokens[i], { plain: true });
+    if (me !== turn) return;
+    const m = pb.schedule?.marks ?? [];
+    const tick = () => {
+      if (me !== turn) return;
+      const t = engine.now - pb.startTime;
+      lit = m.filter((x) => x.start <= t).length;
+      if (t > pb.duration) playing = -1;
+      else raf = requestAnimationFrame(tick);
+    };
+    tick();
+  }
+
+  onDestroy(() => {
+    turn++;
+    cancelAnimationFrame(raf);
+  });
 </script>
 
-<ul class="tiles">
+<ul class="chars">
   {#each tokens as t, i (t)}
     <li>
-      <button type="button" onclick={() => playCw(t, { plain: true })} aria-label="Play {displayToken(t)}">
-        <TokenText tokens={[{ t }]} size="xl" />
-        {#if !strict()}<span class="bars"><RhythmView rows={[{ label: '', marks: marks[i] }]} labelWidth={0} height={8} fixedSpan={span} /></span>{/if}
+      <button type="button" class:playing={playing === i} onclick={() => play(i)} aria-label="Play {displayToken(t)}">
+        <span class="glyph"><TokenText tokens={[{ t }]} size="xl" /></span>
+        <span class="bars"
+          >{#if !strict()}<RhythmView rows={[{ label: '', marks: marks[i], lit: playing === i ? lit : 0 }]} labelWidth={0} height={12} fixedSpan={span} />{/if}</span
+        >
+        <span class="icon"><Icon name="play" size={18} /></span>
       </button>
     </li>
   {/each}
 </ul>
 
 <style>
-  .tiles {
+  .chars {
     list-style: none;
     margin: 0;
     padding: 0;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
-    gap: var(--s-1);
+    overflow: hidden;
+    border: var(--hairline) solid var(--line);
+    border-radius: var(--radius);
+    background: var(--well);
+  }
+
+  li + li {
+    border-top: var(--hairline) solid var(--line);
   }
 
   button {
+    display: grid;
+    grid-template-columns: minmax(1.4em, auto) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--s-2);
     width: 100%;
-    min-height: var(--target);
-    padding: var(--s-1) var(--s-2) var(--s-2);
-    border: var(--hairline) solid var(--line);
-    border-radius: var(--radius);
-    background: var(--surface);
+    min-height: 60px;
+    padding: 0 var(--s-2);
+    border: 0;
+    background: none;
     text-align: left;
   }
 
   button:hover {
-    border-color: var(--signal);
+    background: var(--surface-2);
+  }
+
+  button:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .glyph {
+    min-width: 56px;
+    font-weight: var(--weight-strong);
   }
 
   .bars {
-    display: block;
+    max-width: 260px;
   }
 
-  /* Phones: the rhythm sits beside a lone character, so Today's Start button stays in view. */
-  @media (max-width: 600px) {
-    li:only-child button {
-      display: grid;
-      grid-template-columns: auto minmax(0, 1fr);
-      align-items: center;
-      gap: var(--s-3);
-      padding: var(--s-half) var(--s-2);
-    }
+  .icon {
+    display: inline-flex;
+    color: var(--muted);
+  }
 
-    button {
-      padding: var(--s-half) var(--s-2) var(--s-1);
-    }
+  .playing .icon {
+    color: var(--rx);
   }
 </style>

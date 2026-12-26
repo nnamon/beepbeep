@@ -9,6 +9,8 @@
   import RhythmView from '../ui/RhythmView.svelte';
   import Keyboard from '../ui/Keyboard.svelte';
   import FistPanel from '../ui/FistPanel.svelte';
+  import Display from '../ui/Display.svelte';
+  import Readout from '../ui/Readout.svelte';
   import LineChart from '../ui/LineChart.svelte';
   import SignalBar from '../ui/SignalBar.svelte';
   import { buildSchedule } from '../lib/morse/schedule';
@@ -21,7 +23,7 @@
   const std = buildSchedule('L E', { charWpm: 18, leadIn: 0, tail: 0 }).marks;
   // Fixed dates so the page renders the same every time (screenshot baseline).
   const pts = Array.from({ length: 14 }, (_, i) => ({ t: Date.UTC(2026, 8, 20 + i, 12), y: 12 + Math.round(i * 0.6 + (i % 3)) }));
-  const TOKENS = ['--bg', '--surface', '--surface-2', '--line', '--ink', '--muted', '--signal', '--fault'];
+  const TOKENS = ['--bg', '--surface', '--surface-2', '--line', '--ink', '--muted', '--well', '--signal', '--rx', '--ok', '--fault'];
 </script>
 
 <section class="spec">
@@ -64,6 +66,17 @@
     <TokenText tokens={[{ t: 'T' }, { t: 'N' }, { t: 'X' }, { t: ' ' }, { t: 'C', state: 'miss' }, { t: 'A', state: 'miss' }, { t: ' ' }, { t: '<BK>' }, { t: ' ' }, { t: '⁇' }]} size="xl" />
   </div>
 
+  <div class="block">
+    <h2>Displays</h2>
+    <div class="displays">
+      <Display label="Listen" tone="rx" live meta="20 wpm"><TokenText tokens={[{ t: 'K' }, { t: 'M' }]} size="display" /></Display>
+      <Display label="Send" tone="tx" live meta="15 wpm"><TokenText tokens={[{ t: 'K' }, { t: 'M' }]} size="display" /></Display>
+      <Display label="Right" tone="ok"><TokenText tokens={[{ t: 'K', state: 'ok' }, { t: 'M', state: 'ok' }]} size="display" graded /></Display>
+      <Display label="Missed" tone="miss"><TokenText tokens={[{ t: 'K', state: 'ok' }, { t: 'M', state: 'miss' }]} size="display" graded /></Display>
+    </div>
+    <Readout items={[{ label: 'Characters right', value: '92%', tone: 'ok' }, { label: 'All right', value: '18 of 20' }, { label: 'Characters', value: 20, unit: 'wpm' }]} />
+  </div>
+
   <div class="block narrow">
     <h2>Rhythm</h2>
     <RhythmView rows={[{ label: 'yours', marks: yours }, { label: 'standard', marks: std, style: 'outline' }]} />
@@ -104,6 +117,12 @@
 
   .narrow {
     max-width: 420px;
+  }
+
+  .displays {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: var(--s-2);
   }
 
   .two {

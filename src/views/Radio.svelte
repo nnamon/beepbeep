@@ -27,6 +27,7 @@
   // Leave the app listening to a radio: every signal it decodes, one followed
   // in large text, the others listed by pitch. Nothing here keys or plays.
   import { onDestroy, tick } from 'svelte';
+  import BandScope from '../ui/BandScope.svelte';
   import Button from '../ui/Button.svelte';
   import Select from '../ui/Select.svelte';
   import { engine } from '../lib/audio/engine';
@@ -407,7 +408,7 @@
 <section class="radio">
   <div class="top" bind:this={topRow}>
     <h1>Radio</h1>
-    <Button kind="primary" onclick={() => (listening ? stop() : void start())} disabled={starting || (!listening && !secure)} hint={listening ? 'Esc' : 'Enter'}
+    <Button kind={listening ? 'secondary' : 'primary'} onclick={() => (listening ? stop() : void start())} disabled={starting || (!listening && !secure)} hint={listening ? 'Esc' : 'Enter'}
       >{listening ? 'Stop' : 'Start'}</Button
     >
   </div>
@@ -416,6 +417,8 @@
     <p class="warn">The microphone needs a secure (https) page. Open BeepBeep from its https address.</p>
   {/if}
   <p class="status" class:warn={!!error} role="status">{status}</p>
+
+  {#if listening}<BandScope {signals} followed={followed?.id ?? null} {quiet} onfollow={follow} />{/if}
 
   {#if !followed}
     <!-- Until a signal is heard: what to do, in plain text. The reading box comes with the first signal. -->
@@ -458,6 +461,9 @@
           <span class="facts"
             >{@render facts([`Following ${Math.round(followed.pitch)} Hz`, speed(followed), strength(followed), quiet(followed) ? 'quiet' : ''])}</span
           >
+          {#if strength(followed)}
+            <span class="bars" aria-hidden="true">{#each [1, 10, 20, 35] as db (db)}<span class:full={followed.snr >= db}></span>{/each}</span>
+          {/if}
         </div>
 
         <!-- The box and, while you read back, Show newest under it: the button covers no text. -->
@@ -496,12 +502,14 @@
       </div>
 
       <section class="side" aria-labelledby="others-heading">
+        <div class="side-head">
         <h2 id="others-heading">Other signals</h2>
         <p class="small muted">
           {chosen === null
-            ? 'Pick any signal below to follow it in the main box.'
+            ? 'Choose one to follow it.'
             : 'Following your chosen signal.'}
         </p>
+        </div>
         {#if chosen !== null}<div class="back-auto"><Button kind="quiet" onclick={followSending}>Follow the signal that is sending</Button></div>{/if}
         {#if others.length}
           <ul class="list" role="list">
@@ -540,11 +548,14 @@
               : `${unlisted} earlier signals are no longer listed, but their text is included in Save all signals.`}
           </p>
         {/if}
-        <p class="small muted">
+        <details class="small about">
+          <summary>About Radio</summary>
+          <p class="muted">
           By default, the main box follows whichever signal is sending and stays put while you scroll back. Pitch is in Hz,
           speed is in wpm (words per minute), and strength (strong, fair or weak) reflects signal over noise. Quiet means
           nothing heard for 30 seconds, and ○ marks an unreadable character.
-        </p>
+          </p>
+        </details>
       </section>
     </div>
   {/if}
@@ -569,9 +580,9 @@
 {/snippet}
 
 <!-- Facts about a signal on one line, a dot between them; a screen reader hears commas. -->
-{#snippet facts(items: string[])}{#each items.filter(Boolean) as f, k (k)}{#if k}<span class="sep" aria-hidden="true">·</span><span class="visually-hidden">, </span>{/if}<span
+{#snippet facts(items: string[])}{#each items.filter(Boolean) as f, k (k)}<span class:strength={f.startsWith('strength')}>{#if k}<span class="sep" aria-hidden="true">·</span><span class="visually-hidden">, </span>{/if}<span
       >{f}</span
-    >{/each}{/snippet}
+    ></span>{/each}{/snippet}
 
 {#snippet text(s: string)}{#each parts(s) as p, k (k)}{#if p.kind === 'prosign'}<span class="prosign">{p.text}</span>{:else if p.kind === 'unreadable'}<span
         class="unreadable"
@@ -609,6 +620,14 @@
     flex-direction: column;
     gap: var(--s-2);
     max-width: var(--reading);
+  }
+
+  .side-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 var(--s-2);
   }
 
   .small {
@@ -666,8 +685,51 @@
   }
 
   .led.on {
-    background: var(--signal);
-    border-color: var(--signal);
+    background: var(--rx);
+    border-color: var(--rx);
+  }
+
+  .following .facts {
+    font-weight: var(--weight-strong);
+  }
+
+  .bars {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 2px;
+    margin-left: auto;
+  }
+
+  .bars span {
+    width: 5px;
+    height: 7px;
+    background: var(--line);
+  }
+
+  .bars span:nth-child(2) {
+    height: 10px;
+  }
+
+  .bars span:nth-child(3) {
+    height: 13px;
+  }
+
+  .bars span:nth-child(4) {
+    height: 16px;
+  }
+
+  .bars .full {
+    background: var(--rx);
+  }
+
+  .about summary {
+    display: flex;
+    align-items: center;
+    min-height: var(--target-min);
+    color: var(--muted);
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 
   /* The box, and under it while you read back, Show newest: the box gives up the button's room, so nothing moves below. */
@@ -682,13 +744,14 @@
    * Other signals too, whose first row stays in view; on a phone, also the tab bar and the home bar.
    */
   .box {
-    --box-height: max(240px, calc(100dvh - 300px));
+    --box-height: max(240px, calc(100dvh - 410px));
 
     height: var(--box-height);
     overflow-y: auto;
     padding: var(--s-2);
     border: var(--hairline) solid var(--line);
     border-radius: var(--radius);
+    background: var(--well);
     font-family: var(--font-mono);
     font-feature-settings: 'zero' 1;
     font-size: var(--size-xl);
@@ -838,7 +901,7 @@
     }
 
     .box {
-      --box-height: max(240px, calc(100dvh - 470px));
+      --box-height: max(240px, calc(100dvh - 580px));
     }
   }
 
@@ -848,8 +911,26 @@
    * signals and the tab bar with the notch and the home bar: six lines on a 390 x 844 phone.
    */
   @media (max-width: 760px) and (min-height: 501px) {
+    /* The bars show the strength; the word stays for screen readers, so the line stays on one row. */
+    .following .strength {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .radio {
+      gap: var(--s-1);
+    }
+
+    .status:empty {
+      margin-top: calc(-1 * var(--s-1));
+    }
+
     .box {
-      --box-height: max(160px, calc(100dvh - var(--safe-top) - var(--tabbar) - 460px));
+      --box-height: max(160px, calc(100dvh - var(--safe-top) - var(--tabbar) - 470px));
 
       padding: var(--s-1) var(--s-2);
       font-size: var(--size-big);

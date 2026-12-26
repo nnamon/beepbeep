@@ -358,7 +358,7 @@ const TARGETS: { route: string; settings?: Record<string, unknown>; targets: (p:
   { route: 'practice/copy', targets: (p) => [p.getByRole('link', { name: 'Back' }), p.getByRole('radio', { name: 'Words' })] },
   { route: 'practice/live', settings: { input: 'mic' }, targets: (p) => [p.locator('.signal-strip a'), p.getByRole('button', { name: 'Use the touch key' })] },
   { route: 'practice/lessons', targets: (p) => [p.getByRole('link', { name: 'Back' }), p.getByRole('button', { name: /^Lesson 2\b/ })] },
-  { route: 'practice/pair', targets: (p) => [p.getByRole('link', { name: 'Back' }), p.getByRole('radio').first(), p.getByRole('button', { name: 'Start' })] },
+  { route: 'practice/pair', settings: { level: { koch: 'koch-14', licw: 'licw-bc1-REA' } }, targets: (p) => [p.getByRole('link', { name: 'Back' }), p.getByRole('radio').first(), p.getByRole('button', { name: 'Start' })] },
   { route: 'pocket', targets: (p) => [p.getByRole('button', { name: 'Next lesson' }), p.getByRole('link', { name: 'Edit custom set' })] },
   { route: 'pocket/round/characters', targets: (p) => [p.getByRole('link', { name: 'Back to Pocket' })] },
   { route: 'settings', targets: (p) => [p.getByRole('slider').first(), p.getByRole('radiogroup', { name: 'Theme' }).getByRole('radio', { name: 'Light' })] },

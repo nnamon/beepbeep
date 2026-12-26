@@ -6,7 +6,8 @@
   import { go, href } from '../lib/state/router.svelte';
   import { settings } from '../lib/state/settings.svelte';
   import { getItems } from '../lib/state/db';
-  import { advanceThreshold, trackLevels } from '../lib/train/session';
+  import { CLASSES, type ClassId } from '../lib/train/classes';
+  import { advanceThreshold, currentLevel, laterStage, trackLevels } from '../lib/train/session';
   import { TRACK_NAMES, type Level } from '../lib/train/courses';
   import { windowStats, type ItemStat } from '../lib/train/srs';
   import { displayToken, isProsign } from '../lib/morse/code';
@@ -17,7 +18,19 @@
   });
 
   const levels = $derived(trackLevels());
-  const current = $derived((levels.find((l) => l.id === settings.level[settings.track]) ?? levels[0]).id);
+  const current = $derived(laterStage() ? '' : (levels.find((l) => l.id === settings.level[settings.track]) ?? levels[0]).id);
+  /** The LICW stages after the carousel, where every character is known. */
+  const stages = $derived(settings.track === 'licw' ? CLASSES.filter((c) => !c.carousel) : []);
+  const here = $derived(laterStage()?.id ?? '');
+  const at = $derived(here ? levels.length : levels.findIndex((l) => l.id === current) + 1);
+  const known = $derived(currentLevel().known.length);
+  const total = $derived(new Set(levels.flatMap((l) => l.added)).size);
+
+  function chooseStage(id: ClassId) {
+    settings.licwClass = id;
+    go('practice');
+  }
+
   const groups = $derived(
     settings.track === 'licw'
       ? [
@@ -51,6 +64,10 @@
       <p class="muted small">{TRACK_NAMES[settings.track]}</p>
     </div>
   </div>
+  <div class="sum">
+    <p><span class="num">{known}</span> of <span class="num">{total}</span> characters known{here ? '' : `, at ${at} of ${levels.length} lessons`}</p>
+    <div class="track" aria-hidden="true"><span style:width="{(known / total) * 100}%"></span></div>
+  </div>
   <p class="muted lead">
     Drills draw from the lesson you pick and every lesson before it. The percentage shows how accurately you copied each
     lesson's new characters over the last 30 days.
@@ -66,12 +83,29 @@
             <span class="chars mono"
               >{#each l.added as t, i (t)}{#if i}{' '}{/if}<span class:prosign={isProsign(t)}>{displayToken(t)}</span>{/each}{#if l.addedWords}{` ${l.addedWords.join(' ')}`}{/if}</span
             >
-            <span class="pc num" class:good={c !== null && c >= advanceThreshold()}>{c === null ? 'no data yet' : `${Math.round(c * 100)}%`}</span>
+            {#if c !== null}
+              <span class="pc num" class:good={c >= advanceThreshold()}><span class="visually-hidden">, copied </span>{Math.round(c * 100)}%</span>
+              <span class="meter" class:good={c >= advanceThreshold()} aria-hidden="true"><span style:width="{c * 100}%"></span></span>
+            {/if}
           </button>
         </li>
       {/each}
     </ol>
   {/each}
+  {#if stages.length}
+    <h2>After the carousel</h2>
+    <p class="muted lead">Every character is known in these stages. Choosing one changes the exercises and the speeds.</p>
+    <ol class="stages">
+      {#each stages as c (c.id)}
+        <li>
+          <button type="button" class:on={c.id === here} aria-current={c.id === here ? 'true' : undefined} onclick={() => chooseStage(c.id)}>
+            <strong>{c.name}{#if c.id === here}<span class="here">, your stage</span>{/if}</strong>
+            <span class="muted small">{c.band}</span>
+          </button>
+        </li>
+      {/each}
+    </ol>
+  {/if}
 </section>
 
 <style>
@@ -97,6 +131,53 @@
     margin-left: calc(-1 * var(--s-2));
   }
 
+  .sum {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-1);
+  }
+
+  .track {
+    height: 8px;
+    background: var(--line);
+  }
+
+  .track span {
+    display: block;
+    height: 100%;
+    background: var(--ok);
+  }
+
+  .meter {
+    grid-column: 1 / -1;
+    height: 3px;
+    background: var(--line);
+  }
+
+  .meter span {
+    display: block;
+    height: 100%;
+    background: var(--muted);
+  }
+
+  .meter.good span {
+    background: var(--ok);
+  }
+
+  h2 {
+    margin-top: var(--s-2);
+    font-size: var(--size-l);
+  }
+
+  .stages {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  }
+
+  .stages button {
+    display: flex;
+    flex-direction: column;
+  }
+
   .lead {
     max-width: var(--reading);
   }
@@ -110,7 +191,7 @@
     margin: 0;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
     gap: var(--s-1);
   }
 
@@ -118,11 +199,13 @@
     width: 100%;
     height: 100%;
     display: grid;
-    gap: var(--s-half);
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: start;
+    gap: var(--s-half) var(--s-1);
     padding: var(--s-1) var(--s-2);
     border: var(--hairline) solid var(--line);
     border-radius: var(--radius);
-    background: transparent;
+    background: var(--surface);
     text-align: left;
   }
 
@@ -131,8 +214,8 @@
   }
 
   .on {
-    border-color: var(--signal);
-    background: var(--signal-soft);
+    border: 2px solid var(--ink);
+    background: var(--surface-2);
   }
 
   .name,
@@ -141,13 +224,18 @@
     color: var(--muted);
   }
 
-  .on .name,
-  .on .pc,
-  .good {
+  .on .name {
     color: var(--ink);
   }
 
+  .pc.good {
+    color: var(--ok);
+  }
+
   .chars {
+    grid-column: 1;
+    grid-row: 2;
+    font-weight: var(--weight-strong);
     font-size: var(--size-l);
     line-height: 1.4;
   }

@@ -48,18 +48,22 @@
   }
 
   .track span {
-    width: var(--s-2);
+    width: var(--s-3);
     height: var(--s-half);
     border-radius: 1px;
     background: var(--line);
   }
 
-  .track .here {
-    background: var(--muted);
+  .track .full {
+    background: var(--ok);
   }
 
-  .track .full {
+  .track .here {
     background: var(--signal);
+  }
+
+  .track .here.full {
+    background: var(--ok);
   }
 
   .where {

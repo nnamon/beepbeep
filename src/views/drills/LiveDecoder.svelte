@@ -5,6 +5,8 @@
   // (or press Done sending), and there are no rhythm bars.
   import { onDestroy } from 'svelte';
   import DrillFrame from '../../ui/DrillFrame.svelte';
+  import Display from '../../ui/Display.svelte';
+  import KeyTape from '../../ui/KeyTape.svelte';
   import Button from '../../ui/Button.svelte';
   import TokenText, { type Tok } from '../../ui/TokenText.svelte';
   import RhythmView, { type RhythmRow } from '../../ui/RhythmView.svelte';
@@ -134,8 +136,8 @@
     if (!live) return [];
     const r = live.recentRhythm(30);
     return r.standard.length
-      ? [{ label: 'yours', marks: r.yours }, { label: 'standard', marks: r.standard, style: 'outline' }]
-      : [{ label: 'yours', marks: r.yours }];
+      ? [{ label: 'yours', marks: r.yours, tone: 'tx' }, { label: 'standard', marks: r.standard, style: 'outline' }]
+      : [{ label: 'yours', marks: r.yours, tone: 'tx' }];
   }
 
   function render(outs: DecoderOutput[]): Tok[] {
@@ -190,7 +192,8 @@
   });
 </script>
 
-<DrillFrame title="Live decoder" eyebrow={strict() ? 'Decoded after you pause' : 'Live keying decoder'}>
+<DrillFrame title="Live decoder" eyebrow={strict() ? 'Decoded after you pause' : 'Decoded as you key'}>
+  <Display label={running ? (strict() ? 'Listening to your key' : 'Decoded') : 'Not started'} tone={running ? 'tx' : ''} live={running} meta={running && report ? `${report.wpm.toFixed(0)} wpm` : ''} align="start">
   <div class="screen" aria-live="polite">
     {#if shown.length}
       <TokenText tokens={shown} size="xl" label="Decoded sending" />
@@ -200,6 +203,8 @@
       </p>
     {/if}
   </div>
+  {#snippet foot()}{#if running && !strict()}<KeyTape live={() => live} />{/if}{/snippet}
+  </Display>
   {#if inspecting}<Inspect marks={inspecting} onclose={() => (inspecting = null)} />{/if}
   {#if rows.length && rows[0].marks.length && !strict()}
     <div class="rhythm">
@@ -215,7 +220,7 @@
 
   {#snippet footer()}
     {#if running}
-      <Button kind="primary" onclick={stop} hint="Esc">Stop</Button>
+      <Button onclick={stop} hint="Esc">Stop</Button>
       <Button onclick={endOver}>Done sending</Button>
     {:else}
       <Button kind="primary" onclick={start} disabled={signal.starting}>Start</Button>
@@ -238,9 +243,7 @@
 
 <style>
   .screen {
-    min-height: 160px;
-    padding: var(--s-2) 0;
-    border-bottom: var(--hairline) solid var(--line);
+    min-height: 144px;
   }
 
   .placeholder {

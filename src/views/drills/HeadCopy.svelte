@@ -4,6 +4,7 @@
   // was said.
   import { onDestroy } from 'svelte';
   import DrillFrame from '../../ui/DrillFrame.svelte';
+  import Display from '../../ui/Display.svelte';
   import Button from '../../ui/Button.svelte';
   import Toggle from '../../ui/Toggle.svelte';
   import TokenText from '../../ui/TokenText.svelte';
@@ -125,7 +126,7 @@
       <Toggle bind:checked={notesAllowed} label="Allow notes" detail="Jot down up to three words while listening." />
     </div>
   {:else if stage === 'playing'}
-    <p class="big muted">Listening</p>
+    <Display label="Receiving" tone="rx" live meta="{receiveSpeeds().charWpm} wpm"><p class="big">Listening</p></Display>
     {#if notesAllowed}
       <label class="notes">
         <span class="label">Notes, three words</span>
@@ -168,9 +169,7 @@
       {#if stage === 'questions'}<Button kind="primary" type="submit">Check</Button>{/if}
     </form>
     {#if stage === 'done'}
-      <p class="big">{score} of 6</p>
-      <span class="label">What was sent</span>
-      <TokenText tokens={textTokens(text).map((t) => ({ t }))} size="m" />
+      <Display label="What was sent" tone="rx" meta="{score} of 6" align="start" tall={false}><TokenText tokens={textTokens(text).map((t) => ({ t }))} size="l" /></Display>
     {/if}
   {/if}
 
@@ -197,11 +196,12 @@
     display: flex;
     flex-direction: column;
     gap: var(--s-2);
-    max-width: 420px;
+    max-width: var(--reading);
   }
 
   .big {
-    font-size: var(--size-l);
+    color: var(--rx);
+    font-size: var(--size-xl);
     font-weight: var(--weight-strong);
   }
 
@@ -236,7 +236,7 @@
     display: inline-flex;
     gap: var(--s-1);
     align-items: center;
-    min-height: 40px;
+    min-height: var(--target-min);
   }
 
   input:not([type='radio']) {
@@ -250,15 +250,16 @@
   }
 
   input[type='radio'] {
-    accent-color: var(--signal);
+    accent-color: var(--ink);
   }
 
   .mark {
     font-size: var(--size-s);
-    color: var(--muted);
+    font-weight: var(--weight-strong);
+    color: var(--fault);
   }
 
   .mark.ok {
-    color: var(--ink);
+    color: var(--ok);
   }
 </style>

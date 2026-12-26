@@ -6,6 +6,7 @@
   import Button from '../ui/Button.svelte';
   import Icon from '../ui/Icon.svelte';
   import Keyboard from '../ui/Keyboard.svelte';
+  import Readout from '../ui/Readout.svelte';
   import TokenText from '../ui/TokenText.svelte';
   import RhythmView, { type RhythmRow } from '../ui/RhythmView.svelte';
   import { engine } from '../lib/audio/engine';
@@ -308,13 +309,13 @@
   <div class="bar" aria-hidden="true"><span style:width="{(n / ROUND) * 100}%"></span></div>
 
   {#if phase === 'ready'}
-    <div class="center">
+    <div class="center well">
       <p class="muted">This round asks {ROUND} questions{stage === 'characters' ? ` from the ${level.known.length} characters you know` : ''}.</p>
-      <button type="button" class="play" onclick={begin} aria-label="Start the round"><Icon name="play" size={40} /></button>
+      <button type="button" class="play start" onclick={begin} aria-label="Start the round"><Icon name="play" size={40} /></button>
       <span class="muted">Start</span>
     </div>
   {:else if phase === 'loading'}
-    <div class="center" aria-busy="true"></div>
+    <div class="center well" aria-busy="true"></div>
   {:else if phase === 'empty'}
     {#if stage === 'custom'}
       <p class="muted">Add at least two characters or words to your custom set on the Pocket screen.</p>
@@ -322,16 +323,19 @@
       <p class="muted">Your lesson ({level.name}) doesn't have enough characters for {title.toLowerCase()} yet. Pick another round, or build a custom set.</p>
     {/if}
   {:else if phase === 'learn'}
-    <div class="center">
+    <div class="center well rx">
       <span class="label">New</span>
-      {#if learnItem}<TokenText tokens={[{ t: learnItem }]} size="xl" />{/if}
+      {#if learnItem}<TokenText tokens={[{ t: learnItem }]} size="display" />{/if}
     </div>
   {:else if phase === 'wrap'}
-    <dl class="facts">
-      <div><dt class="label">Right</dt><dd class="num big">{right} of {log.length}</dd></div>
-      <div><dt class="label">Average answer</dt><dd class="num big">{(avgMs / 1000).toFixed(1)} s</dd></div>
-      <div><dt class="label">Replayed</dt><dd class="num big">{replayed.length}</dd></div>
-    </dl>
+    <Readout
+      big
+      items={[
+        { label: 'Right', value: `${right} of ${log.length}`, tone: right / log.length >= threshold ? 'ok' : '' },
+        { label: 'Average answer', value: (avgMs / 1000).toFixed(1), unit: 's' },
+        { label: 'Replayed', value: replayed.length },
+      ]}
+    />
     {#if opened}
       <p class="opened">You scored {Math.round(threshold * 100)}% or more. Move on to {opened.name} to add <span class="mono">{opened.added.map(displayToken).join(' ')}</span>.</p>
     {:else if stage === 'characters'}
@@ -362,13 +366,13 @@
       <Button href={href('pocket')}>All rounds</Button>
     </div>
   {:else}
-    <div class="center" aria-live="polite">
+    <div class="center well {phase === 'reveal' && last && !strict() ? (last.ok ? 'ok' : 'miss') : 'rx'}" aria-live="polite">
       <button type="button" class="play" onclick={replay} aria-label="Play again" disabled={phase !== 'quiz'}>
         <Icon name="play" size={40} />
       </button>
       {#if phase === 'reveal' && last && !strict()}
         <span class="label">It was</span>
-        <TokenText tokens={textTokens(last.item).map((t) => ({ t }))} size="xl" />
+        <TokenText tokens={textTokens(last.item).map((t) => ({ t, state: last!.ok ? 'ok' : 'miss' }))} size={last.item.length > 7 ? 'xl' : 'display'} graded />
         {#if !last.ok}<span class="muted">You typed {last.got || 'nothing'}</span>{/if}
         {#if last.rows.length && !strict()}<div class="rhythm"><RhythmView rows={last.rows} labelWidth={90} /></div>{/if}
       {:else}
@@ -424,14 +428,14 @@
   }
 
   .bar {
-    height: 2px;
+    height: 3px;
     background: var(--line);
   }
 
   .bar span {
     display: block;
-    height: 2px;
-    background: var(--signal);
+    height: 3px;
+    background: var(--ok);
   }
 
   .center {
@@ -444,17 +448,51 @@
     flex: 1;
   }
 
+  .well {
+    justify-content: center;
+    border: var(--hairline) solid var(--line);
+    border-top: 2px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--well);
+  }
+
+  .well.rx {
+    border-top-color: var(--rx);
+  }
+
+  .well.ok {
+    border-top-color: var(--ok);
+  }
+
+  .well.miss {
+    border-top-color: var(--fault);
+  }
+
+  .ok > .label {
+    color: var(--ok);
+  }
+
+  .miss > .label {
+    color: var(--fault);
+  }
+
   .play {
     width: 112px;
     height: 112px;
     border-radius: 50%;
-    border: 2px solid var(--signal);
-    background: var(--signal-soft);
-    color: var(--signal);
+    border: 2px solid var(--rx);
+    background: var(--rx-soft);
+    color: var(--rx);
     display: inline-flex;
     align-items: center;
     justify-content: center;
     margin-bottom: var(--s-1);
+  }
+
+  .play.start {
+    border-color: var(--signal);
+    background: var(--signal);
+    color: var(--signal-ink);
   }
 
   .play:disabled {
@@ -463,12 +501,9 @@
 
   .typed {
     font-size: var(--size-xl);
+    font-weight: var(--weight-strong);
     line-height: 1.2;
     min-height: 1.2em;
-  }
-
-  .big {
-    font-size: var(--size-l);
   }
 
   .rhythm {
@@ -484,19 +519,8 @@
   }
 
   .opened {
-    border-left: 2px solid var(--signal);
+    border-left: 2px solid var(--ok);
     padding-left: var(--s-1);
-  }
-
-  .facts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s-2) var(--s-4);
-    margin: var(--s-2) 0 0;
-  }
-
-  .facts dd {
-    margin: 0;
   }
 
   .pairs,

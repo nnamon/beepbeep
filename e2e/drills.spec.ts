@@ -26,7 +26,7 @@ async function copyRound(page: Page, how: 'right' | 'wrong') {
     await expect(page.getByText('Sent', { exact: true })).toBeVisible();
     await page.keyboard.press('Enter');
   }
-  await expect(page.getByText(/% of characters/)).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText('Characters right', { exact: true })).toBeVisible({ timeout: 10_000 });
 }
 
 test('Copy drill: Next lesson moves the drill on to the new lesson', async ({ page }) => {

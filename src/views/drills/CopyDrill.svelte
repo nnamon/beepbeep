@@ -4,6 +4,10 @@
   // each one, or only at the end in LICW strict mode.
   import { onDestroy } from 'svelte';
   import DrillFrame from '../../ui/DrillFrame.svelte';
+  import Display from '../../ui/Display.svelte';
+  import Readout from '../../ui/Readout.svelte';
+  import RhythmView from '../../ui/RhythmView.svelte';
+  import { buildSchedule } from '../../lib/morse/schedule';
   import Button from '../../ui/Button.svelte';
   import Segmented from '../../ui/Segmented.svelte';
   import Keyboard from '../../ui/Keyboard.svelte';
@@ -218,15 +222,27 @@
   const nextLevel = $derived(result && whole ? lessonOpenedBy(result.accuracy) : null);
   const speedOverride = session ? { charWpm: settings[`${session}Wpm`], effectiveWpm: settings[`${session}Wpm`] } : null;
   const speeds = $derived(speedOverride ?? receiveSpeeds());
+  /** The one just answered: right or not, and its rhythm, drawn only once the answer is in. */
+  const gotIt = $derived(typed.join('') === item);
+  const itemMarks = $derived(stage === 'shown' ? buildSchedule(item, { charWpm: speeds.charWpm, effectiveWpm: speeds.effectiveWpm, leadIn: 0, tail: 0 }).marks : []);
 </script>
 
 <DrillFrame
   title={session === 'stretch' ? 'Stretch session' : session === 'comfort' ? 'Comfort session' : 'Copy drill'}
   eyebrow="{level.name} · {speedShort(speeds.charWpm, speeds.effectiveWpm)}"
   count={stage !== 'ready' && stage !== 'done' ? `${Math.min(i + 1, ROUND)} / ${ROUND}` : ''}
+  progress={stage !== 'ready' && stage !== 'done' ? log.length / ROUND : null}
 >
   {#if stage === 'ready'}
     <div class="intro">
+      <Readout
+        items={[
+          { label: 'Characters', value: speeds.charWpm, unit: 'wpm' },
+          { label: 'Overall', value: speeds.effectiveWpm, unit: 'wpm' },
+          { label: 'You know', value: known.length, unit: known.length === 1 ? 'character' : 'characters' },
+          { label: 'Round', value: ROUND, unit: 'to copy' },
+        ]}
+      />
       <Segmented
         label="Material"
         bind:value={material}
@@ -247,7 +263,14 @@
     </div>
   {:else if stage === 'done' && result}
     <div class="done">
-      <p class="big">{Math.round(result.accuracy * 100)}% of characters</p>
+      <Readout
+        big
+        items={[
+          { label: 'Characters right', value: `${Math.round(result.accuracy * 100)}%`, tone: result.accuracy >= threshold ? 'ok' : '' },
+          { label: 'All right', value: `${log.filter((l) => l.want === l.got).length} of ${log.length}` },
+          { label: 'Mixed up', value: result.confusions.length },
+        ]}
+      />
       {#if !whole}<p class="muted">You stopped at {log.length} of {ROUND}. Your answers are saved, though you need a full round to move on to the next lesson.</p>{/if}
       {#if result.confusions.length}
         <p class="muted">
@@ -261,7 +284,7 @@
       {/if}
       <ul class="list">
         {#each log as l, k (k)}
-          <li><TokenText tokens={marked(l.want, l.got)} size="m" /><span class="muted mono">{l.got || 'nothing'}</span></li>
+          <li><TokenText tokens={marked(l.want, l.got)} size="l" graded /><span class="muted mono">{l.got || 'nothing'}</span></li>
         {/each}
       </ul>
       {#if nextLevel && !session}
@@ -278,16 +301,21 @@
   {:else}
     <div class="answer" aria-live="polite">
       {#if stage === 'shown'}
-        <span class="label">Sent</span>
-        <TokenText tokens={marked(item, typed.join(''))} size="xl" />
-        <span class="label">Typed</span>
-        {#if typed.length}<TokenText tokens={toks(typed.join(''))} size="l" />{:else}<p class="muted">Nothing</p>{/if}
+        <Display label={gotIt ? 'Right' : 'Missed'} tone={gotIt ? 'ok' : 'miss'} meta="{speeds.charWpm} wpm">
+          <TokenText tokens={marked(item, typed.join(''))} size={item.length > 7 ? 'xl' : 'display'} graded />
+          <div class="pair">
+            <span class="label">Sent</span>
+            {#if !gotIt}<span class="muted" aria-hidden="true">/</span><span class="label">Typed</span>{#if typed.length}<TokenText tokens={toks(typed.join(''))} size="l" />{:else}<span class="muted">nothing</span>{/if}{/if}
+          </div>
+          {#snippet foot()}{#if !strict()}<RhythmView rows={[{ label: '', marks: itemMarks, tone: 'rx' }]} labelWidth={0} height={14} />{/if}{/snippet}
+        </Display>
       {:else}
-        <span class="label">{stage === 'playing' ? 'Listen' : 'Type'}</span>
-        <p class="typed mono">{typed.join('') || ' '}</p>
+        <Display label={stage === 'playing' ? 'Listen' : 'Type what you heard'} tone="rx" live={stage === 'playing'} meta="{speeds.charWpm} wpm">
+          <p class="typed mono" class:long={typed.length > 7}>{typed.join('')}<span class="caret" aria-hidden="true"></span></p>
+        </Display>
       {/if}
     </div>
-    <Keyboard {onkey} showSpace={false} />
+    <Keyboard {onkey} done={stage === 'shown' ? 'Next' : 'Done'} go={stage === 'shown'} showSpace={false} />
   {/if}
 
   {#snippet footer()}
@@ -297,7 +325,6 @@
       <Button kind="primary" onclick={start}>Another round</Button>
       {#if nextLevel && !session}<Button onclick={levelUp}>Next lesson</Button>{/if}
     {:else}
-      {#if stage === 'shown'}<Button kind="primary" onclick={advance} hint="Enter">Next</Button>{/if}
       <Button onclick={replay} disabled={stage === 'playing'}>Replay</Button>
       {#if log.length}<Button kind="quiet" onclick={finishEarly} hint="Esc">Finish now</Button>{/if}
     {/if}
@@ -310,27 +337,45 @@
   .intro {
     display: flex;
     flex-direction: column;
-    gap: var(--s-2);
-    align-items: flex-start;
+    gap: var(--s-3);
+    align-items: stretch;
+  }
+
+  .intro p {
     max-width: var(--reading);
   }
 
   .answer {
-    min-height: 150px;
     display: flex;
     flex-direction: column;
-    gap: var(--s-1);
   }
 
   .typed {
-    font-size: var(--size-xl);
-    line-height: 1.2;
-    min-height: 1.2em;
+    font-size: var(--size-display);
+    font-weight: var(--weight-strong);
+    line-height: 1.15;
+    min-height: 1.15em;
+    overflow-wrap: anywhere;
   }
 
-  .big {
-    font-size: var(--size-l);
-    font-weight: var(--weight-strong);
+  .typed.long {
+    font-size: var(--size-xl);
+  }
+
+  .caret {
+    display: inline-block;
+    width: 0.08em;
+    height: 0.8em;
+    margin-left: 0.1em;
+    vertical-align: -0.06em;
+    background: var(--signal);
+  }
+
+  .pair {
+    display: flex;
+    align-items: baseline;
+    gap: var(--s-1);
+    min-height: var(--s-3);
   }
 
   .done {
@@ -344,12 +389,13 @@
     padding: 0;
     margin: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-    gap: var(--s-1) var(--s-3);
+    grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+    gap: 0 var(--s-3);
   }
 
   .list li {
     display: flex;
+    align-items: baseline;
     justify-content: space-between;
     gap: var(--s-1);
     border-bottom: var(--hairline) solid var(--line);

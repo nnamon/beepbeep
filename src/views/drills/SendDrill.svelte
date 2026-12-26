@@ -4,6 +4,8 @@
   // LICW strict mode).
   import { onDestroy } from 'svelte';
   import DrillFrame from '../../ui/DrillFrame.svelte';
+  import Display from '../../ui/Display.svelte';
+  import KeyTape from '../../ui/KeyTape.svelte';
   import Button from '../../ui/Button.svelte';
   import Segmented from '../../ui/Segmented.svelte';
   import TokenText, { type Tok } from '../../ui/TokenText.svelte';
@@ -122,8 +124,8 @@
         if (!down && live) {
           const r = live.recentRhythm(30);
           liveRows = r.standard.length
-            ? [{ label: 'yours', marks: r.yours }, { label: 'standard', marks: r.standard, style: 'outline' }]
-            : [{ label: 'yours', marks: r.yours }];
+            ? [{ label: 'yours', marks: r.yours, tone: 'tx' }, { label: 'standard', marks: r.standard, style: 'outline' }]
+            : [{ label: 'yours', marks: r.yours, tone: 'tx' }];
         }
       },
     });
@@ -224,7 +226,7 @@
     const intendedWord = textTokens(prompt).join('').split(' ').find((w) => w && text.startsWith(w.slice(0, 2))) ?? text;
     const std = buildSchedule(merged ? prompt.split(' ').slice(0, 2).join(' ') : intendedWord, { charWpm: report.wpm, leadIn: 0, tail: 0 });
     return [
-      { label: 'yours', marks },
+      { label: 'yours', marks, tone: 'tx' },
       { label: 'standard', marks: std.marks.slice(0, Math.max(marks.length, 1) + 2), style: 'outline' },
     ];
   }
@@ -300,8 +302,10 @@
     </div>
   {:else if stage === 'sending'}
     <div class="block">
-      <span class="label">Send</span>
-      <TokenText tokens={textTokens(prompt).map((t) => ({ t }))} size="xl" />
+      <Display label="Send" tone="tx" live meta="{settings.sendWpm} wpm">
+        <TokenText tokens={textTokens(prompt).map((t) => ({ t }))} size={prompt.length > 12 ? 'xl' : 'display'} />
+        {#snippet foot()}{#if !strict()}<KeyTape live={() => live} />{/if}{/snippet}
+      </Display>
       {#if fellBack}<p class="muted issue">Your lesson doesn't have enough characters for {material === 'station' ? 'phrases' : material} yet, so you get character groups instead.</p>{/if}
     </div>
     {#if !strict()}
@@ -313,13 +317,14 @@
     {/if}
   {:else}
     <div class="block">
-      <span class="label">Received</span>
-      {#if receivedTokens.length}<TokenText tokens={receivedTokens} size="xl" />{:else}<p class="muted">Nothing decoded.</p>{/if}
+      <Display label="Received" tone={received === prompt ? 'ok' : 'miss'} meta={report ? `${report.wpm.toFixed(0)} wpm` : ''}>
+        {#if receivedTokens.length}<TokenText tokens={receivedTokens} size={received.length > 12 ? 'xl' : 'display'} graded />{:else}<p class="muted">Nothing decoded.</p>{/if}
+      </Display>
       {#each [...new Set(issues.map(describeIssue))] as text (text)}<p class="issue muted">{text}</p>{/each}
     </div>
     <div class="block">
       <span class="label">Intended</span>
-      <TokenText tokens={textTokens(prompt).map((t) => ({ t }))} size="m" />
+      <TokenText tokens={textTokens(prompt).map((t) => ({ t }))} size="l" />
     </div>
     {#if inspecting}<Inspect marks={inspecting} onclose={() => (inspecting = null)} />{/if}
     {#if rhythm.length && !strict()}

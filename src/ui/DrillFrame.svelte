@@ -7,6 +7,7 @@
     title,
     eyebrow = '',
     count = '',
+    progress = null,
     back = 'practice',
     side,
     children,
@@ -15,6 +16,8 @@
     title: string;
     eyebrow?: string;
     count?: string;
+    /** How far through the round, 0 to 1: a thin bar under the title. */
+    progress?: number | null;
     back?: string;
     side?: Snippet;
     children: Snippet;
@@ -34,7 +37,7 @@
   }}
 />
 
-<section class="drill">
+<section class="drill" class:wide={!!side}>
   <div class="top">
     <a class="back" href={href(back)} aria-label="Back"><Icon name="back" size={18} /></a>
     <div class="titles">
@@ -43,6 +46,7 @@
     </div>
     {#if count}<span class="count num">{count}</span>{/if}
   </div>
+  {#if progress !== null}<div class="progress" aria-hidden="true"><span style:width="{Math.min(1, progress) * 100}%"></span></div>{/if}
   <div class="body" class:has-side={!!side}>
     <div class="main">{@render children()}</div>
     {#if side}<aside class="side">{@render side()}</aside>{/if}
@@ -55,6 +59,25 @@
     display: flex;
     flex-direction: column;
     gap: var(--s-3);
+    max-width: 760px;
+    margin: 0 auto;
+  }
+
+  .drill.wide {
+    max-width: 1040px;
+  }
+
+  .progress {
+    height: 3px;
+    margin-top: calc(-1 * var(--s-1));
+    background: var(--line);
+  }
+
+  .progress span {
+    display: block;
+    height: 100%;
+    background: var(--ok);
+    transition: width var(--transition);
   }
 
   .top {
@@ -83,18 +106,19 @@
   }
 
   .titles h1 {
-    font-size: var(--size-l);
-    letter-spacing: 0;
+    line-height: 1.15;
   }
 
   .eyebrow {
+    margin-top: 2px;
     font-size: var(--size-s);
     color: var(--muted);
   }
 
   .count {
-    font-size: var(--size-s);
-    color: var(--muted);
+    font-size: var(--size-l);
+    font-weight: var(--weight-strong);
+    white-space: nowrap;
   }
 
   .body {
@@ -103,7 +127,7 @@
   }
 
   .body.has-side {
-    grid-template-columns: minmax(0, 1fr) 260px;
+    grid-template-columns: minmax(0, 1fr) 288px;
   }
 
   .side {
@@ -142,6 +166,14 @@
   }
 
   @media (max-width: 600px) {
+    .titles h1 {
+      font-size: var(--size-l);
+    }
+
+    .drill {
+      gap: var(--s-2);
+    }
+
     .footer :global(.btn) {
       flex: 1 1 auto;
     }
@@ -154,13 +186,18 @@
   @media (orientation: landscape) and (max-height: 500px) {
     .drill {
       gap: var(--s-2);
+      max-width: none;
+    }
+
+    .titles h1 {
+      font-size: var(--size-l);
     }
 
     /* Rows sized by the left column; the last row takes whatever height the keys need beyond it. */
     .drill:has(.main > :global(.kb)) {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      grid-template-rows: repeat(6, auto) 1fr;
+      grid-template-rows: repeat(7, auto) 1fr;
       gap: 0 var(--s-4);
       align-items: start;
     }

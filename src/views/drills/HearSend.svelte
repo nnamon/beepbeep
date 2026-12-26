@@ -4,6 +4,7 @@
   // track with lesson speeds on, every set uses the lesson's character speed.
   import { onDestroy } from 'svelte';
   import DrillFrame from '../../ui/DrillFrame.svelte';
+  import Display from '../../ui/Display.svelte';
   import Button from '../../ui/Button.svelte';
   import Segmented from '../../ui/Segmented.svelte';
   import TokenText, { type Tok } from '../../ui/TokenText.svelte';
@@ -171,6 +172,7 @@
   title="Hear it, send it"
   eyebrow={course ? `${currentLevel().name} · ${speedFor(0)} wpm` : `${currentLevel().name} · ${settings.comfortWpm} and ${settings.comfortWpm + 4} wpm, alternating sets`}
   count={running ? `${Math.min(i + 1, total)} / ${total}` : ''}
+  progress={running ? results.length / total : null}
 >
   {#if !running && !done}
     <div class="intro">
@@ -185,20 +187,20 @@
   {:else if running}
     <div class="stage" aria-live="polite">
       {#if phase === 'listen'}
-        <p class="big muted">Listen</p>
+        <Display label="Receiving" tone="rx" live meta="{speedFor(i)} wpm"><p class="cue rx">Listen</p></Display>
       {:else if phase === 'send'}
-        <p class="big">Send</p>
+        <Display label="Your key" tone="tx" live meta="{speedFor(i)} wpm"><p class="cue tx">Send</p></Display>
       {:else if lastResult}
         {#if strict()}
-          <p class="big muted">Next</p>
+          <Display><p class="cue muted">Next</p></Display>
         {:else}
-          <span class="label">Received</span>
-          {#if lastResult.got}<TokenText tokens={toks(lastResult.got)} size="xl" />{:else}<p class="muted">Nothing decoded.</p>{/if}
-          {#if !lastResult.ok}
-            <span class="label">It was</span>
-            <TokenText tokens={toks(lastResult.want)} size="l" />
-            <RhythmView rows={lastResult.rows} />
-          {/if}
+          <Display label="Received" tone={lastResult.ok ? 'ok' : 'miss'}>
+            {#if lastResult.got}<TokenText tokens={toks(lastResult.got).map((t) => ({ ...t, state: lastResult!.ok ? ('ok' as const) : ('miss' as const) }))} size="display" graded />{:else}<p class="muted">Nothing decoded.</p>{/if}
+            {#if !lastResult.ok}
+              <div class="was"><span class="label">It was</span><TokenText tokens={toks(lastResult.want)} size="l" /></div>
+            {/if}
+            {#snippet foot()}{#if !lastResult!.ok}<RhythmView rows={lastResult!.rows} />{/if}{/snippet}
+          </Display>
         {/if}
       {/if}
     </div>
@@ -210,7 +212,7 @@
           <li>
             <span class="num muted">{r.wpm}</span>
             <TokenText tokens={toks(r.want)} size="m" />
-            <span class="muted">{r.ok ? 'Right' : r.got ? `Decoded as ${r.got}` : 'Nothing decoded'}</span>
+            <span class={r.ok ? 'right' : 'wrong'}>{r.ok ? 'Right' : r.got ? `Decoded as ${r.got}` : 'Nothing decoded'}</span>
             <span class="replays">
               {#if r.marks.length}<button type="button" onclick={() => playMarks(r.marks)}>Mine</button>{/if}
               <button type="button" onclick={() => engine.playText(r.want, { charWpm: r.wpm, pitch: settings.pitch })}>Standard</button>
@@ -223,7 +225,7 @@
 
   {#snippet footer()}
     {#if running}
-      <Button kind="primary" onclick={stop} hint="Esc">Stop</Button>
+      <Button onclick={stop} hint="Esc">Stop</Button>
     {:else}
       <Button kind="primary" onclick={run} hint="Enter">{done ? 'Another set' : 'Start'}</Button>
     {/if}
@@ -258,13 +260,41 @@
     gap: var(--s-1);
   }
 
+  .cue {
+    font-size: var(--size-display);
+    font-weight: var(--weight-strong);
+    line-height: 1.15;
+  }
+
+  .rx {
+    color: var(--rx);
+  }
+
+  .tx {
+    color: var(--signal);
+  }
+
+  .right {
+    color: var(--ok);
+  }
+
+  .wrong {
+    color: var(--fault);
+  }
+
+  .was {
+    display: flex;
+    align-items: baseline;
+    gap: var(--s-1);
+  }
+
   .big {
-    font-size: var(--size-xl);
     line-height: 1.1;
   }
 
   .summary .big {
-    font-size: var(--size-l);
+    font-size: var(--size-big);
+    font-weight: var(--weight-strong);
   }
 
   .list {
@@ -282,7 +312,7 @@
   }
 
   .replays button {
-    min-height: 36px;
+    min-height: var(--target-min);
     border: var(--hairline) solid var(--line);
     border-radius: var(--radius);
     background: transparent;

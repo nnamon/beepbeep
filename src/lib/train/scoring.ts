@@ -158,6 +158,17 @@ export function describeIssue(i: SendIssue): string {
 export type Tolerance = 'tight' | 'normal' | 'loose';
 const TOL: Record<Tolerance, number> = { tight: 0.6, normal: 1, loose: 1.5 };
 
+/** Timing that earns no note, lowest and highest: what the gauges shade. A long word gap never earns one. */
+export function okRanges(tolerance: Tolerance = 'normal') {
+  const t = TOL[tolerance];
+  return {
+    weighting: [1 - 0.3 * t, 1 + 0.45 * t],
+    dahRatio: [3 - 0.5 * t, 3 + 0.8 * t],
+    wordGap: [7 - 1.5 * t, Infinity],
+    charGap: [3 - 0.6 * t, 3 + 1.5 * t],
+  };
+}
+
 /** One actionable adjustment, the most important first, with its measurement. */
 export function oneNote(report: FistReport | null, issues: SendIssue[] = [], tolerance: Tolerance = 'normal'): string {
   const has = (k: SendIssue['kind']) => issues.some((i) => i.kind === k);
@@ -167,18 +178,19 @@ export function oneNote(report: FistReport | null, issues: SendIssue[] = [], tol
   if (has('split-word')) return 'Gap inside a word too long: it split in two.';
   if (!report) return 'Not enough sending to measure.';
   const t = TOL[tolerance];
+  const ok = okRanges(tolerance);
   const f = (x: number) => x.toFixed(1);
   const w = report.weighting;
-  if (w !== null && w > 1 + 0.45 * t) return `Dits long against the gaps inside letters: ${w.toFixed(2)}, aim 1.0.`;
-  if (w !== null && w < 1 - 0.3 * t) return `Dits short against the gaps inside letters: ${w.toFixed(2)}, aim 1.0.`;
+  if (w !== null && w > ok.weighting[1]) return `Dits long against the gaps inside letters: ${w.toFixed(2)}, aim 1.0.`;
+  if (w !== null && w < ok.weighting[0]) return `Dits short against the gaps inside letters: ${w.toFixed(2)}, aim 1.0.`;
   const d = report.dahRatio;
-  if (d !== null && d < 3 - 0.5 * t) return `Dahs short: ${f(d)} dits, aim 3.`;
-  if (d !== null && d > 3 + 0.8 * t) return `Dahs long: ${f(d)} dits, aim 3.`;
-  if (report.wordGap !== null && report.wordGap < 7 - 1.5 * t) return `Word gaps short: ${f(report.wordGap)} units, aim 7.`;
+  if (d !== null && d < ok.dahRatio[0]) return `Dahs short: ${f(d)} dits, aim 3.`;
+  if (d !== null && d > ok.dahRatio[1]) return `Dahs long: ${f(d)} dits, aim 3.`;
+  if (report.wordGap !== null && report.wordGap < ok.wordGap[0]) return `Word gaps short: ${f(report.wordGap)} units, aim 7.`;
   const c = report.charGap;
-  if (c !== null && c < 3 - 0.6 * t) return `Letter gaps short: ${f(c)} units, aim 3.`;
+  if (c !== null && c < ok.charGap[0]) return `Letter gaps short: ${f(c)} units, aim 3.`;
   // Long letter gaps are shown against their aim too, so a note must not call them fine.
-  if (c !== null && c > 3 + 1.5 * t) return `Letter gaps long: ${f(c)} units, aim 3.`;
+  if (c !== null && c > ok.charGap[1]) return `Letter gaps long: ${f(c)} units, aim 3.`;
   if (report.ditSpread > 0.25 * t) return `Dit length varies by ${Math.round(report.ditSpread * 100)}%.`;
   if (Math.abs(report.drift) > 3 * t)
     return `Speed ${report.drift > 0 ? 'rose' : 'fell'} ${Math.abs(report.drift).toFixed(0)} wpm per minute.`;

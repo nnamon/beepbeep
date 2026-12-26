@@ -4,6 +4,7 @@
   // Its name is revealed once the taps land reliably.
   import { onDestroy } from 'svelte';
   import DrillFrame from '../../ui/DrillFrame.svelte';
+  import Display from '../../ui/Display.svelte';
   import Button from '../../ui/Button.svelte';
   import TokenText from '../../ui/TokenText.svelte';
   import { engine } from '../../lib/audio/engine';
@@ -138,8 +139,10 @@
     <p class="lead">A new character from this lesson plays three times on its own first.</p>
     <p class="muted lead">Then it plays mixed in with other characters. Tap whenever you hear it, and its name is revealed once you catch most of them.</p>
   {:else if stage === 'intro'}
-    <p class="big">Listen for this sound.</p>
-    <p class="muted">It plays three times on its own.</p>
+    <Display label="Receiving" tone="rx" live>
+      <p class="big">Listen for this sound.</p>
+      <p class="muted">It plays three times on its own.</p>
+    </Display>
   {:else if stage === 'playing'}
     <p class="muted">Tap whenever you hear it.</p>
     <button type="button" class="tap" onpointerdown={tap}>Tap<span class="muted">Space</span></button>
@@ -147,9 +150,10 @@
     <p class="big">You caught {hits} of {occurrences}{extra ? `, with ${extra} extra ${extra === 1 ? 'tap' : 'taps'}` : ''}.</p>
     <p class="muted">Catch at least 8 in 10 (with 2 or fewer extra taps) to hear its name. Press Again to hear the target sound first.</p>
   {:else if stage === 'revealed'}
-    <span class="label">It was</span>
-    <TokenText tokens={[{ t: target }]} size="xl" />
-    <p class="muted">You caught {hits} of {occurrences}.</p>
+    <Display label="It was" tone="ok">
+      <TokenText tokens={[{ t: target }]} size="display" />
+      <p class="muted">You caught {hits} of {occurrences}.</p>
+    </Display>
   {:else}
     <p class="big">You spotted all {targets.length} new {targets.length === 1 ? 'character' : 'characters'}.</p>
     <p class="muted">Move on to Copy drill or Time to recognise (TTR) to practise with this lesson.</p>
@@ -179,10 +183,9 @@
 
   .tap {
     width: 100%;
-    max-width: 420px;
-    min-height: 200px;
-    border: 1.5px solid var(--signal);
-    background: var(--signal-soft);
+    min-height: 260px;
+    border: 1.5px solid var(--muted);
+    background: var(--surface);
     border-radius: var(--radius);
     font-size: var(--size-xl);
     display: flex;
@@ -197,12 +200,17 @@
     font-size: var(--size-s);
   }
 
+  .tap:hover {
+    border-color: var(--ink);
+  }
+
   .tap:active {
     background: var(--surface-2);
   }
 
   .big {
-    font-size: var(--size-l);
+    font-size: var(--size-big);
+    line-height: 1.25;
     font-weight: var(--weight-strong);
   }
 </style>

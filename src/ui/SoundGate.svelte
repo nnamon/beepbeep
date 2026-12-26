@@ -24,7 +24,7 @@
 
 {#if IS_IOS && !running}
   <div class="gate" role="status">
-    <span>Sound is off until you tap.</span>
+    <span>Sound is off until you tap. The silent switch doesn't mute it.</span>
     <button type="button" onclick={enable}>Turn sound on</button>
   </div>
 {/if}

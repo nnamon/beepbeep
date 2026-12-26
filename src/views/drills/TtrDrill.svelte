@@ -4,6 +4,7 @@
   // recognising about two-thirds, down to 0.3 s.
   import { onDestroy } from 'svelte';
   import DrillFrame from '../../ui/DrillFrame.svelte';
+  import Display from '../../ui/Display.svelte';
   import Button from '../../ui/Button.svelte';
   import Keyboard from '../../ui/Keyboard.svelte';
   import TokenText from '../../ui/TokenText.svelte';
@@ -131,18 +132,22 @@
   title="Time to recognise (TTR)"
   eyebrow="{level.name} · {receiveSpeeds().charWpm} wpm characters"
   count={running ? `${n + 1} / ${MAX}` : ''}
+  progress={running ? n / MAX : null}
 >
   <div class="row">
-    <div>
+    <div class="delay">
       <span class="label">Time before the voice</span>
-      <p class="delay num">{delay.toFixed(2)} s</p>
+      <p class="figure"><span class="num">{delay.toFixed(2)}</span> s</p>
+      <!-- 0.3 to 3 seconds, the range the drill uses. -->
+      <span class="scale" aria-hidden="true"><span style:width="{((delay - 0.3) / 2.7) * 100}%"></span></span>
     </div>
     <div class="answer" aria-live="polite">
+    <Display label={shown ? (outcome === 'before' ? 'Right' : outcome === 'late' ? 'Too late' : 'Missed') : running ? 'Receiving' : results.length ? 'Your round' : ''} tone={shown ? (outcome === 'before' ? 'ok' : 'miss') : running ? 'rx' : ''} live={running && !shown}>
       {#if shown}
-        <TokenText tokens={[{ t: shown }]} size="xl" />
+        <TokenText tokens={[{ t: shown, state: outcome === 'before' ? 'ok' : 'miss' }]} size="display" graded />
         <span class="muted">{outcome === 'before' ? 'Before the voice' : outcome === 'late' ? 'After the voice' : `You typed ${pressed}`}</span>
       {:else if running}
-        <span class="muted big">Listen</span>
+        <span class="big">Listen</span>
       {:else if results.length}
         <p>You beat the voice on {results.filter((r) => r.outcome === 'before').length} of {results.length}.</p>
         {#if results.some((r) => r.outcome !== 'before')}
@@ -157,13 +162,14 @@
       {:else}
         <p class="muted">Each character plays, then a voice names it. Type the character before you hear the voice; as you speed up, the delay tightens to keep you beating it about two times in three.</p>
       {/if}
+    </Display>
     </div>
   </div>
   {#if running}<Keyboard {onkey} showDone={false} showSpace={false} />{/if}
 
   {#snippet footer()}
     {#if running}
-      <Button kind="primary" onclick={stop} hint="Esc">Stop</Button>
+      <Button onclick={stop} hint="Esc">Stop</Button>
     {:else}
       <Button kind="primary" onclick={run} hint="Enter">{n ? 'Again' : 'Start'}</Button>
     {/if}
@@ -185,25 +191,49 @@
 <style>
   .row {
     display: flex;
-    gap: var(--s-6);
-    align-items: flex-start;
-    flex-wrap: wrap;
-    min-height: 140px;
+    flex-direction: column;
+    gap: var(--s-2);
   }
 
   .delay {
-    font-size: var(--size-xl);
-    line-height: 1.1;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    gap: var(--s-half) var(--s-2);
   }
 
-  .answer {
-    display: flex;
-    flex-direction: column;
-    gap: var(--s-half);
-    max-width: var(--reading);
+  .figure {
+    font-size: var(--size-m);
+    color: var(--muted);
+  }
+
+  .figure .num {
+    font-size: var(--size-big);
+    font-weight: var(--weight-strong);
+    color: var(--ink);
+    line-height: 1;
+  }
+
+  .scale {
+    grid-column: 1 / -1;
+    height: 4px;
+    background: var(--line);
+  }
+
+  .scale span {
+    display: block;
+    height: 100%;
+    background: var(--ink);
+    transition: width var(--transition);
+  }
+
+  .answer p {
+    max-width: 56ch;
   }
 
   .big {
-    font-size: var(--size-l);
+    color: var(--rx);
+    font-size: var(--size-xl);
+    font-weight: var(--weight-strong);
   }
 </style>

@@ -8,14 +8,15 @@
 
 <script lang="ts">
   // Decoded or prompted text: prosigns overlined, misses with a muted dotted
-  // underline (never red, never a cross), unknown patterns as a neutral mark.
+  // underline, unknown patterns as a neutral mark. With graded, for an answer: right
+  // characters in green and misses in red, still underlined so the colour is not all there is.
   import { isProsign, displayToken } from '../lib/morse/code';
 
 
-  let { tokens, size = 'l', label = '' }: { tokens: Tok[]; size?: 's' | 'm' | 'l' | 'xl'; label?: string } = $props();
+  let { tokens, size = 'l', label = '', graded = false }: { tokens: Tok[]; size?: 's' | 'm' | 'l' | 'xl' | 'display'; label?: string; graded?: boolean } = $props();
 </script>
 
-<p class="text {size} mono" aria-label={label || undefined}>
+<p class="text {size} mono" class:graded aria-label={label || undefined}>
   {#each tokens as k, i (i)}
     {#if k.t === ' '}<span class="sp">{' '}</span>{:else if k.state === 'unknown' || k.t === '⁇'}<button
         type="button"
@@ -24,6 +25,7 @@
         aria-label="Unrecognised character; play it again">&#9675;</button
       >{:else}<span
         class:prosign={isProsign(k.t)}
+        class:right={k.state === 'ok'}
         class:miss={k.state === 'miss'}
         class:extra={k.state === 'extra'}
         class:pending={k.state === 'pending'}>{displayToken(k.t)}</span
@@ -54,6 +56,12 @@
 
   .xl {
     font-size: var(--size-xl);
+  }
+
+  .display {
+    font-size: var(--size-display);
+    font-weight: var(--weight-strong);
+    line-height: 1.15;
   }
 
   /* Kept as typed, and a place to break the line; at a line end it hangs instead of starting the next line. */
@@ -87,6 +95,14 @@
     text-decoration: underline dotted;
     text-decoration-thickness: 2px;
     text-underline-offset: 0.2em;
+  }
+
+  .graded .right {
+    color: var(--ok);
+  }
+
+  .graded :is(.miss, .extra) {
+    color: var(--fault);
   }
 
   .extra {

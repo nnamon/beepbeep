@@ -79,6 +79,7 @@ export class LiveDecoder {
   private tickTimer: ReturnType<typeof setInterval> | null = null;
   private lastDit = 0;
   private downAt = 0;
+  private isDown = false;
   private status: LiveStatus = { level: -90, pitch: null, snr: 0, keyDown: false, wpm: 0 };
   private keyHandlers: { down: (e: KeyboardEvent) => void; up: (e: KeyboardEvent) => void; blur: () => void } | null = null;
 
@@ -130,6 +131,7 @@ export class LiveDecoder {
   }
 
   stop() {
+    this.isDown = false;
     this.unsub?.();
     this.unsub = null;
     if (this.tickTimer) clearInterval(this.tickTimer);
@@ -230,6 +232,11 @@ export class LiveDecoder {
     return this.outputs;
   }
 
+  /** When the key went down, on `keyClock`, while it is held; else null. For drawing the mark being keyed. */
+  get downSince(): number | null {
+    return this.isDown ? this.downAt : null;
+  }
+
   get chars(): DecodedChar[] {
     return this.outputs.filter((o) => o.kind === 'char').map((o) => (o as { char: DecodedChar }).char);
   }
@@ -270,6 +277,7 @@ export class LiveDecoder {
 
   private onKey(e: KeyEvent) {
     this.lastEventTime = e.t;
+    this.isDown = e.down;
     this.opts.onKey?.(e.down, e.t);
     if (e.down) {
       this.downAt = e.t;

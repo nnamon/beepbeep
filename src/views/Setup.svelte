@@ -212,7 +212,7 @@
   // Drawn at the container's pixel width so the axis text stays 13 px.
   let specWidth = $state(0);
   const W = $derived(Math.max(240, specWidth || 600));
-  const H = 120;
+  const H = 160;
   const path = $derived.by(() => {
     if (!spec.hz.length) return '';
     const lo = spec.hz[0];
@@ -331,6 +331,14 @@
     {#if signal.micOn}
       <div class="block">
         <h2>Your tone</h2>
+        <div class="spec-wrap" bind:clientWidth={specWidth}>
+        <svg class="spec" viewBox="0 0 {W} {H}" width={W} height={H} role="img" aria-label="Input spectrum, 200 to 1500 Hz">
+          <rect x={xOf(300)} y="0" width={xOf(1200) - xOf(300)} height={H} class="band" />
+          {#if path}<path d={path} class="line" />{/if}
+          {#if signal.pitch}<line x1={xOf(signal.pitch)} x2={xOf(signal.pitch)} y1="0" y2={H} class="lock" />{/if}
+          {#each [400, 600, 800, 1000, 1200] as t (t)}<text x={xOf(t)} y={H - 4} class="tick" text-anchor="middle">{t}</text>{/each}
+        </svg>
+        </div>
         <div class="tone">
           {#if settings.pinnedHz}
             <div class="stepper">
@@ -362,14 +370,6 @@
           automatically if you consistently key at another frequency). Send a few V's and pin the detected pitch, or type
           it in.
         </p>
-        <div class="spec-wrap" bind:clientWidth={specWidth}>
-        <svg class="spec" viewBox="0 0 {W} {H}" width={W} height={H} role="img" aria-label="Input spectrum, 200 to 1500 Hz">
-          <rect x={xOf(300)} y="0" width={xOf(1200) - xOf(300)} height={H} class="band" />
-          {#if path}<path d={path} class="line" />{/if}
-          {#if signal.pitch}<line x1={xOf(signal.pitch)} x2={xOf(signal.pitch)} y1="0" y2={H} class="lock" />{/if}
-          {#each [400, 600, 800, 1000, 1200] as t (t)}<text x={xOf(t)} y={H - 4} class="tick" text-anchor="middle">{t}</text>{/each}
-        </svg>
-        </div>
         <div class="row between">
           <p class="muted small">
             Input level {Math.round(signal.level)} dB · tone {Math.round(signal.snr)} dB above noise.{#if settings.squelchDb}
@@ -402,7 +402,7 @@
         <Button kind="primary" onclick={finishCal}>Done</Button>
         <Button kind="secondary" onclick={calibrate}>Start over</Button>
       {:else}
-        <Button kind={cal === 'idle' ? 'primary' : 'secondary'} onclick={calibrate} disabled={cal === 'settling'}>Calibrate</Button>
+        <Button kind={cal === 'idle' && (settings.input !== 'mic' || (signal.micOn && !!settings.pinnedHz)) ? 'primary' : 'secondary'} onclick={calibrate} disabled={cal === 'settling'}>Calibrate</Button>
       {/if}
     </div>
   </div>
@@ -438,13 +438,19 @@
     display: flex;
     flex-direction: column;
     gap: var(--s-4);
+    width: 100%;
     max-width: 760px;
+    margin: 0 auto;
   }
 
   .block {
     display: flex;
     flex-direction: column;
-    gap: var(--s-1);
+    gap: var(--s-2);
+  }
+
+  .block h2 {
+    font-size: var(--size-l);
   }
 
   .row {
@@ -537,19 +543,20 @@
     display: block;
     box-sizing: border-box;
     width: 100%;
-    height: 120px;
+    height: 160px;
     border: var(--hairline) solid var(--line);
+    background: var(--well);
     border-radius: var(--radius);
   }
 
   .band {
-    fill: var(--surface);
+    fill: var(--surface-2);
   }
 
   .line {
     fill: none;
-    stroke: var(--ink);
-    stroke-width: 1.25;
+    stroke: var(--rx);
+    stroke-width: 1.5;
   }
 
   .lock {

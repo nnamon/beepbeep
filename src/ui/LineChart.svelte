@@ -9,12 +9,15 @@
     unit,
     digits = 0,
     lowerIsBetter = false,
+    sending = false,
   }: {
     points: { t: number; y: number }[];
     title: string;
     unit: string;
     digits?: number;
     lowerIsBetter?: boolean;
+    /** Your sending, in its colour; otherwise what you receive. */
+    sending?: boolean;
   } = $props();
 
   let width = $state(0);
@@ -90,7 +93,7 @@
   const last = $derived(points[points.length - 1]);
 </script>
 
-<figure class="chart">
+<figure class="chart" class:sending>
   <figcaption>
     <span class="title">{title}</span>
     <span class="muted unit">{unit}{lowerIsBetter ? ', lower is better' : ''}</span>
@@ -147,10 +150,16 @@
 
 <style>
   .chart {
+    --series: var(--rx);
+
     margin: 0;
     display: flex;
     flex-direction: column;
     gap: var(--s-1);
+  }
+
+  .chart.sending {
+    --series: var(--signal);
   }
 
   figcaption {
@@ -219,14 +228,14 @@
 
   .line {
     fill: none;
-    stroke: var(--signal);
+    stroke: var(--series);
     stroke-width: 2;
     stroke-linejoin: round;
     stroke-linecap: round;
   }
 
   .dot {
-    fill: var(--signal);
+    fill: var(--series);
     stroke: var(--bg);
     stroke-width: 2;
   }

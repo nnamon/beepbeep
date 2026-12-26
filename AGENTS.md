@@ -93,6 +93,7 @@ Use these terms and only these. If you need a new term, add it here first.
 | Radio | BeepBeep's screen that writes down the Morse a ham radio receives. | Decoder (as its name) |
 | signal | On Radio: the Morse heard at one pitch, decoded on its own. Two stations less than 25 Hz apart are one signal. | station (on Radio), channel, trace |
 | follow | On Radio: show one signal's text in large type. BeepBeep follows the signal that is sending unless you choose one, and doesn't switch while you scroll back to read. | track, select, lock |
+| tape | The moving drawing of your own keying in Live decoder and Send drill. | scope, waterfall |
 | quiet | On Radio: a signal not heard for 30 seconds. | idle, inactive, lost |
 | strong, fair, weak | On Radio: how far a signal stands above the noise. Written "strength: fair". | SNR, loud, quiet (for this meaning) |
 
@@ -103,6 +104,10 @@ Users are worldwide; the owner is in Singapore (9V1NE). Placeholders, examples a
 ## Visual design
 
 - Colours, type sizes and spacing come only from `src/styles/tokens.css`. stylelint rejects raw colour values elsewhere.
+- Colours have one meaning each. `--signal` (amber): the user's own sending, and the one button to press next. `--rx` (blue): what the user receives. `--ok` (green): right or on target. `--fault` (red): a miss or off target. Never colour alone: a word, a shape or an underline says it too.
+- At most one filled amber button on a screen. Stop is never filled.
+- `--well` is the sunken surface for live displays: the tape, decoded text, the band. Never put a control on it. Drills show what is heard, typed or sent in `Display`, figures in `Readout`, and sending measurements in `TimingGauge`.
+- Never draw the rhythm of what is playing while the user is still copying it: it gives the answer away. Draw it after the answer.
 - No gradients, emoji, glow, decorative shadows, confetti, badges, streak counters or other game decoration.
 - No grids of feature cards and no dashboard tiles that only decorate. Lists, tables and plain headings.
 - Both themes must work: look at dark and light before you call a screen done.
