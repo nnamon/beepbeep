@@ -252,6 +252,11 @@
       detail="Start the LICW carousel at the lesson where you joined your class."
     />
     <Toggle
+      bind:checked={settings.autoNext}
+      label="Go on after a right answer"
+      detail="In Copy drill and Callsign and word sprint, the next one plays about 1 second after a right answer. After a miss, the drill waits for Next."
+    />
+    <Toggle
       bind:checked={settings.useCourseSpeeds}
       label="Use lesson speeds"
       detail="On the LICW track, use the speeds set for your current lesson or stage. TTR+ and OverLearn use your own speeds."
@@ -277,7 +282,7 @@
       <Button onclick={() => { engine.stopAll(); void playCw('PARIS', { plain: true }); }}>Hear this speed</Button>
     </div>
     <p class="muted small">
-      A longer session gives you more rounds of each step in Today.
+      A longer session can add rounds to the steps in Today.
       Character speed sets how fast each character sounds; overall speed adds extra space between characters. Comfort and
       stretch set the speeds for those extra copy sessions on Practice.
     </p>

@@ -171,7 +171,8 @@ test('Sprint: each result is announced', async ({ page }) => {
   expect(live.length, 'a live region is there before the result').toBeGreaterThan(0);
   await kb.getByRole('button', { name: 'Q', exact: true }).click();
   await kb.getByRole('button', { name: 'Done', exact: true }).click();
-  await expect(page.locator('.display .under').first()).toBeVisible();
+  // A long callsign takes more than 5 seconds to play.
+  await expect(page.locator('.display .under').first()).toBeVisible({ timeout: 15_000 });
   const texts = await Promise.all(live.map((h) => h.evaluate((e) => e.isConnected && (e as HTMLElement).innerText)));
   expect(texts.some((t) => t && /You typed Q/.test(t))).toBe(true);
 });

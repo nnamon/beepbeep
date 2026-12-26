@@ -4,11 +4,12 @@
 </script>
 
 <script lang="ts">
+  import { tick } from 'svelte';
   import { route, href } from '../lib/state/router.svelte';
   import { settings, strict } from '../lib/state/settings.svelte';
   import { CAROUSEL_GROUPS, TRACK_NAMES, type TrackId } from '../lib/train/courses';
   import { CLASSES, EXERCISE_GROUPS, classById, groupOf, type ClassId } from '../lib/train/classes';
-  import { notesOf, routineOf } from '../lib/train/notes';
+  import { nameOfExercise, notesOf, routineOf } from '../lib/train/notes';
   import SpeedSteps from '../ui/SpeedSteps.svelte';
   import Select from '../ui/Select.svelte';
   import Exercise from './drills/Exercise.svelte';
@@ -92,6 +93,13 @@
   }
 
   /** The first 2 groups make the left column and the other 2 the right one: as many drills in each. */
+  async function toDrills() {
+    if (settings.track === 'licw') catalogue.show = 'drills';
+    await tick();
+    document.getElementById('all-h')?.focus();
+    document.getElementById('all-h')?.scrollIntoView();
+  }
+
   const MODES = $derived([
     { group: 'Listen and recognise', items: [
       { id: 'familiarity', name: 'Spot the new character', text: 'Listen to a new sound 3 times. Then tap whenever you hear it.' },
@@ -106,7 +114,7 @@
     ] },
     { group: 'Copy', items: [
       { id: 'copy', name: 'Copy drill', text: "Practise with your lesson's characters or your own text. Type what you hear." },
-      { id: 'ifr', name: 'Sound surfing', text: 'Listen and type as the Morse plays. There are no pauses between words.' },
+      { id: 'ifr', name: 'Sound surfing', text: "Listen and type as the Morse plays. The stream doesn't stop if you miss a character." },
       { id: 'sprint', name: 'Callsign and word sprint', text: 'The speed rises after a right answer and falls after a miss.' },
       { id: 'comfort', name: 'Comfort session', text: `Copy a round at your comfort speed, ${settings.comfortWpm} wpm.`, href: href('practice', 'copy', 'comfort') },
       { id: 'stretch', name: 'Stretch session', text: `Copy a round at your stretch speed, ${settings.stretchWpm} wpm.`, href: href('practice', 'copy', 'stretch') },
@@ -177,7 +185,7 @@
     </section>
 
     <!-- On an iPhone the bar that turns sound on comes first: one thing to do at a time. -->
-    {#if welcome && !soundGate.shut}<div class="wide"><StartHere spot={next?.to.join('/') === 'practice/familiarity'} first={level.added[0]} /></div>{/if}
+    {#if welcome && !soundGate.shut}<div class="wide"><StartHere first={level.added[0]} /></div>{/if}
 
     <section class="today" aria-labelledby="today-h">
       <div class="today-head">
@@ -232,6 +240,8 @@
         <h3 class="extra">If you have time</h3>
         {@render stepList(extras)}
       {/if}
+      <!-- On a phone the list of drills is a long way down. -->
+      <button type="button" class="to-drills" onclick={toDrills}>All drills</button>
     </section>
 
     <section class="lesson" aria-labelledby="lesson-h">
@@ -296,7 +306,7 @@
             {#each items as e (e.id)}
               <li>
                 <a href={e.drill ? href('practice', ...e.drill) : href('practice', 'class', cls.id, e.id)}>
-                  <span class="name">{e.name}</span>
+                  <span class="name">{nameOfExercise(e, settings.voice !== 'off')}</span>
                   <span class="text muted">{notesOf(e, settings.voice !== 'off').summary}</span>
                   <span class="chev"><Icon name="forward" size={16} /></span>
                 </a>
@@ -309,7 +319,7 @@
 
     {#if settings.track !== 'licw' || catalogue.show === 'drills'}
     <section class="drills" aria-labelledby="all-h">
-      <h2 id="all-h">All drills</h2>
+      <h2 id="all-h" tabindex="-1">All drills</h2>
       <div class="index">
         {#each [MODES.slice(0, 2), MODES.slice(2)] as col, ci (ci)}
           <div class="col">
@@ -481,6 +491,31 @@
     border: var(--hairline) solid var(--line);
     border-radius: var(--radius);
     background: var(--surface);
+  }
+
+  .to-drills {
+    display: none;
+    align-self: flex-start;
+    min-height: var(--target);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    text-decoration: underline;
+  }
+
+  @media (max-width: 760px) {
+    .to-drills {
+      display: block;
+    }
+  }
+
+  #all-h {
+    scroll-margin-top: var(--s-8);
+  }
+
+  #all-h:focus {
+    outline: none;
   }
 
   .today {

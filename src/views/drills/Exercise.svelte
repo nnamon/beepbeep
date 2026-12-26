@@ -16,7 +16,7 @@
   import { signal } from '../../lib/state/signal.svelte';
   import { listTexts, type SavedText } from '../../lib/state/texts';
   import { atSpeed, classById, speedShort } from '../../lib/train/classes';
-  import { notesOf, textNote } from '../../lib/train/notes';
+  import { nameOfExercise, notesOf, textNote } from '../../lib/train/notes';
   import { cardsFromText, material, type Card } from '../../lib/train/cards';
   import { Player, type PlayerState } from '../../lib/train/player';
   import { playCw, saveSession, trackLevels, wait } from '../../lib/train/session';
@@ -275,7 +275,7 @@
     <p>That exercise could not be found. <a href={href('practice')}>Back to Practice</a></p>
   </DrillFrame>
 {:else}
-  <DrillFrame title={ex.name} eyebrow="{cls.name}{cls.carousel ? ` · ${level.name.split(' · ')[1]}` : ''} · {st ? speedShort(st.wpm, st.fwpm) : speedShort(recipe.wpm, recipe.fwpm)}" {count} progress={st && player && st.phase !== 'ready' && !finishedRun ? (player.length ? st.elapsed / player.length : st.index / Math.max(1, st.total)) : null} running={!!st && st.phase !== 'ready' && !finishedRun} setup={!st || st.phase === 'ready'}>
+  <DrillFrame title={nameOfExercise(ex, settings.voice !== 'off')} eyebrow="{cls.name}{cls.carousel ? ` · ${level.name.split(' · ')[1]}` : ''} · {st ? speedShort(st.wpm, st.fwpm) : speedShort(recipe.wpm, recipe.fwpm)}" {count} progress={st && player && st.phase !== 'ready' && !finishedRun ? (player.length ? st.elapsed / player.length : st.index / Math.max(1, st.total)) : null} running={!!st && st.phase !== 'ready' && !finishedRun} setup={!st || st.phase === 'ready'}>
     {#if !st || st.phase === 'ready'}
       <p class="summary">{notes?.summary}</p>
       {#if left}
@@ -287,7 +287,7 @@
               You left this exercise at {left.index + 1} of {left.cards.length}.
             {/if}
           </p>
-          <Button kind="primary" onclick={carryOn}>Carry on from there</Button>
+          <Button kind="primary" onclick={carryOn}>Resume from there</Button>
         </div>
       {/if}
       {#if !onlyText}

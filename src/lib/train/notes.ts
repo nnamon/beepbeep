@@ -34,6 +34,17 @@ const ONE: Record<Source, string> = {
 const times = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
 const seconds = (n: number) => (n === 1 ? '1 second' : `${n} seconds`);
 
+/** The exercises whose name has a voice in it, as they are called with spoken answers off. */
+const QUIET_NAMES: Record<string, string> = {
+  'cw-voice-cw': 'Phrases, twice',
+  'sentences-cv': 'Sentences, once',
+  'sentences-cvc': 'Sentences, twice',
+  'phrases-quiet': 'Phrases, longer pause',
+  'voice-after': 'Words, 3 times, with a pause',
+  'stories-cvc': 'Stories, twice',
+};
+export const nameOfExercise = (e: Exercise, voice: boolean): string => (voice ? e.name : (QUIET_NAMES[e.id] ?? e.name));
+
 export function notesOf(e: Exercise, voice: boolean): Notes {
   const full: Notes = { summary: e.summary, how: e.how, aim: e.aim, mind: e.mind };
   const v = e.recipe.voice;

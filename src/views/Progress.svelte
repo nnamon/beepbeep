@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onDestroy, onMount } from 'svelte';
+  import { engine } from '../lib/audio/engine';
   import LineChart from '../ui/LineChart.svelte';
   import Readout from '../ui/Readout.svelte';
   import TimingGauge from '../ui/TimingGauge.svelte';
@@ -73,12 +74,12 @@
   });
 
   // Each chart takes the sessions whose figure is a number; a damaged one is left out.
-  const points = (key: 'wpm' | 'sentWpm' | 'ttrDelay' | 'recovery', keep: (s: SessionRecord) => boolean = () => true) =>
-    byDay(list.filter((s) => isNum(s.at) && isNum(s[key]) && keep(s)).map((s) => ({ t: s.at, y: s[key] as number })));
-  /** Ordinary Copy drill rounds only: speeds chosen for listening, comfort or stretch say nothing about how fast you copy. */
-  const ordinary = (s: SessionRecord) => s.mode === 'copy' && !s.only && !s.comfort && !s.stretch && !s.partial && s.wpm > 0;
+  const points = (key: 'wpm' | 'sentWpm' | 'ttrDelay' | 'recovery', keep: (s: SessionRecord) => boolean = () => true, how: 'middle' | 'highest' = 'middle') =>
+    byDay(list.filter((s) => isNum(s.at) && isNum(s[key]) && keep(s)).map((s) => ({ t: s.at, y: s[key] as number })), how);
+  /** Ordinary Copy drill rounds only: your own text, and speeds chosen for listening, comfort or stretch say nothing about how fast you copy. */
+  const ordinary = (s: SessionRecord) => s.mode === 'copy' && !s.own && !s.only && !s.comfort && !s.stretch && !s.partial && s.wpm > 0;
   const receive = $derived(points('wpm', ordinary));
-  const sprint = $derived(points('wpm', (s) => s.mode === 'sprint' && s.wpm > 0));
+  const sprint = $derived(points('wpm', (s) => s.mode === 'sprint' && s.wpm > 0, 'highest'));
   const lastCopy = $derived(list.findLast((s) => ordinary(s) && isNum(s.at) && isNum(s.wpm) && isNum(s.accuracy)) ?? null);
   const sent = $derived(points('sentWpm', (s) => s.sentWpm! > 0));
   const ttr = $derived(points('ttrDelay', (s) => s.ttrDelay! > 0));
@@ -91,8 +92,8 @@
     { tab: 'Copying', title: 'Copy drill speed', unit: 'wpm', digits: 0, lower: false, points: () => receive, sending: false },
     { tab: 'Sending', title: 'Decoded sending speed', unit: 'wpm', digits: 0, lower: false, points: () => sent, sending: true },
     { tab: 'Sprint', title: 'Highest speed copied in Callsign and word sprint', unit: 'wpm', digits: 0, lower: false, points: () => sprint, sending: false },
-    { tab: 'TTR', title: 'Time to recognise (TTR) delay', unit: 's', digits: 2, lower: true, points: () => ttr, sending: false },
-    { tab: 'Surfing', title: 'Sound surfing recovery', unit: 'characters', digits: 1, lower: true, points: () => recovery, sending: false },
+    { tab: 'TTR', title: 'Time allowed to answer in Time to recognise (TTR)', unit: 's', digits: 2, lower: true, points: () => ttr, sending: false },
+    { tab: 'Surfing', title: 'Characters missed in a row in Sound surfing', unit: 'characters', digits: 1, lower: true, points: () => recovery, sending: false },
   ];
   const ok = $derived(okRanges(settings.sendTolerance));
   const DAYS = 28;
@@ -153,11 +154,21 @@
   ];
   const stepOf = (a: number) => STEPS.findLastIndex((s) => Math.round(a * 100) >= Math.round(s.from * 100)) + 1;
 
+  /** Bumped by each press and on leaving, so an earlier pair stops there. */
+  let pairTurn = 0;
   async function playPair(want: string, got: string) {
-    await (await playCw(want, { plain: true })).done;
-    await wait(300);
-    await (await playCw(got, { plain: true })).done;
+    const mine = ++pairTurn;
+    engine.stopAll();
+    for (const [k, t] of [want, got].entries()) {
+      if (k) await wait(300);
+      if (mine !== pairTurn) return;
+      await (await playCw(t, { plain: true })).done;
+    }
   }
+  onDestroy(() => {
+    pairTurn++;
+    engine.stopAll();
+  });
 
   /** About one dit of a stored send: the middle of its shorter sounds. */
   function ditOf(marks: { start: number; end: number }[]): number {
@@ -268,7 +279,7 @@
     </div>
     <div class="under">
       {#if lastCopy}<p>In your last full Copy drill round, {ago(lastCopy.at)}, you copied {Math.round(lastCopy.accuracy! * 100)}% at {isNum(lastCopy.effectiveWpm) ? speedText(Math.round(lastCopy.wpm), Math.round(lastCopy.effectiveWpm)) : `${Math.round(lastCopy.wpm)} wpm characters`}.</p>{/if}
-      <p class="muted small">Each point shows the middle result for that day.</p>
+      <p class="muted small">Each point shows the middle result for that day. For Callsign and word sprint, it shows the highest.</p>
     </div>
   {/if}
 

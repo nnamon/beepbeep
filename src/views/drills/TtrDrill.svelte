@@ -87,7 +87,8 @@
 
   /** In LICW strict mode a change in the time would say how you did, so it shows only at the end. */
   let begun = $state(0);
-  const figure = $derived(running && strict() ? begun : delay);
+  /** The time allowed now. In strict mode a new time starts with the next round, so the figure on screen is always the real one. */
+  const allowed = $derived(running && strict() ? begun : delay);
 
   async function run() {
     if (running) return;
@@ -119,6 +120,7 @@
         continue;
       }
       const mine = ++asked;
+      const time = allowed;
       const endPerf = performance.now() + (pb.startTime - engine.now + pb.duration - 0.2) * 1000;
       const key = await Promise.race([
         new Promise<string>((r) => (pending = r)),
@@ -126,7 +128,7 @@
           // The time to answer, and the bar that shows it, start as the last tone ends.
           await wait(Math.max(0, endPerf - performance.now()));
           if (mine === asked && !stopFlag) counting = true;
-          await wait(Math.max(0, endPerf + delay * 1000 - performance.now()));
+          await wait(Math.max(0, endPerf + time * 1000 - performance.now()));
           return '';
         })(),
       ]);
@@ -140,10 +142,16 @@
         n--;
         continue;
       }
-      const ms = key ? Math.max(0, performance.now() - endPerf) : delay * 1000;
+      const ms = key ? Math.max(0, performance.now() - endPerf) : time * 1000;
       // Pressed while it was still sounding: the answer shows after the last tone.
       await wait(Math.max(0, endPerf - performance.now()));
       if (stopFlag) break;
+      // Paused between the answer and the last tone: it plays again, and nothing is marked.
+      if (hold) {
+        redo = ch;
+        n--;
+        continue;
+      }
       const right = key === ch;
       outcome = !key ? 'late' : right ? 'before' : 'wrong';
       pressed = key;
@@ -152,7 +160,7 @@
       // Strict mode: the voice names it, but nothing is shown until the end.
       if (!strict()) shown = ch;
       if (right) got++;
-      await answer(map, `rx:${ch}`, right, ms, delay * 1000, key && !right ? { want: ch, got: key } : undefined);
+      await answer(map, `rx:${ch}`, right, ms, time * 1000, key && !right ? { want: ch, got: key } : undefined);
       recent = [...recent, right ? 1 : 0].slice(-12);
       adapt();
       await say(ch);
@@ -234,7 +242,7 @@
     <div class="grow" aria-live="polite">
       <Display label="Find the keys" meta="{6 - finding.length} of 5">
         <TokenText tokens={[{ t: finding[0] }]} size="display" />
-        <p class="muted">{foundWrong ? `That was ${nameOf(foundWrong)}. Look for ${nameOf(finding[0])}.` : `Press ${nameOf(finding[0])} on the keys below.`}</p>
+        <p class="muted">{foundWrong ? `You pressed ${nameOf(foundWrong)}. Press ${nameOf(finding[0])}.` : `Press ${nameOf(finding[0])} on the keys below.`}</p>
       </Display>
     </div>
     <Keyboard onkey={find} showDone={false} showSpace={false} showDel={false} keys={level.known} />
@@ -242,20 +250,20 @@
   <div class="row grow">
     <div class="delay">
       <span class="label">{voiced ? 'Time before the voice' : 'Time to answer'}</span>
-      <p class="figure"><span class="num">{figure.toFixed(2)}</span> s</p>
+      <p class="figure"><span class="num">{allowed.toFixed(2)}</span> s</p>
       <!-- Before a round, where the delay sits between 0.3 and 3 seconds. In one, it empties from the end of the character to the voice. -->
       <span class="scale" class:running aria-hidden="true"
-        >{#if running}<span class:counting style:animation-duration="{delay}s"></span>{:else}<span style:width="{((delay - 0.3) / 2.7) * 100}%"></span>{/if}</span
+        >{#if running}<span class:counting style:animation-duration="{allowed}s"></span>{:else}<span style:width="{((delay - 0.3) / 2.7) * 100}%"></span>{/if}</span
       >
     </div>
     <div class="answer" aria-live="polite">
-    <Display label={shown ? (outcome === 'before' ? 'Right' : outcome === 'late' ? 'Too late' : 'Missed') : hold ? 'Paused' : running ? (counting ? 'Type what you heard' : 'Listen') : results.length ? 'Your round' : ''} tone={shown ? (outcome === 'before' ? 'ok' : 'miss') : running ? 'rx' : ''} live={running && !shown && !hold}>
+    <Display label={shown ? (outcome === 'before' ? 'Right' : outcome === 'late' ? 'Too late' : 'Missed') : hold ? 'Paused' : running ? (counting ? 'Type what you heard' : 'Receiving') : results.length ? 'Your round' : ''} tone={shown ? (outcome === 'before' ? 'ok' : 'miss') : running ? 'rx' : ''} live={running && !shown && !hold}>
       {#if shown}
         <TokenText tokens={[{ t: shown, state: outcome === 'before' ? 'ok' : 'miss' }]} size="display" graded />
         <span class="muted">{outcome === 'before' ? 'You answered in time.' : outcome === 'late' ? 'Time ran out.' : `You typed ${displayToken(pressed)}.`}</span>
       {:else if hold}
         <span class="big">Paused</span>
-        <span class="muted">The character plays again when you go on.</span>
+        <span class="muted">Press Resume to go on. A character you haven't answered plays again.</span>
       {:else if running}
         <span class="big">{counting ? 'Type the character' : 'Listen'}</span>
       {:else if results.length}
@@ -270,7 +278,7 @@
           </p>
         {/if}
       {:else}
-        <p class="muted">Type each character before its time runs out. {voiced ? 'Then a voice names it.' : strict() ? 'Your results appear at the end.' : 'Then its name appears on screen.'} From your 8th answer onwards, you get less time above 80% right and more time below 55%.</p>
+        <p class="muted">Type each character before its time runs out. {voiced ? 'Then a voice names it.' : strict() ? 'Your results appear at the end.' : 'Then its name appears on screen.'} {strict() ? 'The time for your next round gets' : 'After 8 answers, the time gets'} shorter above 80% right and longer below 55%.</p>
         {#if keysDrawn()}<p class="muted">Your answer time includes the time you take to find the key.</p>{/if}
       {/if}
     </Display>

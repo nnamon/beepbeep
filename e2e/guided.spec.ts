@@ -18,7 +18,7 @@ async function heard(page: Page, n: number): Promise<string> {
 const filled = (page: Page) =>
   page.evaluate(() => {
     const probe = document.body.appendChild(document.createElement('i'));
-    probe.style.color = 'var(--signal)';
+    probe.style.color = 'var(--signal-fill)';
     const amber = getComputedStyle(probe).color;
     probe.remove();
     return [...document.querySelectorAll<HTMLElement>('button, a')].filter((b) => b.checkVisibility() && getComputedStyle(b).backgroundColor === amber).map((b) => b.innerText.replace(/\s+Enter$/, '').trim());

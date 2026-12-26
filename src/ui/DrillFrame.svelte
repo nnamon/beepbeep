@@ -127,11 +127,11 @@
 
   @media (min-width: 861px) and (min-height: 700px) {
     .drill {
-      padding-top: clamp(0px, 5dvh, var(--s-8));
+      padding-top: clamp(0px, 8dvh, calc(var(--s-8) + var(--s-4)));
     }
 
     .drill:not(.wide) {
-      max-width: 820px;
+      max-width: 760px;
     }
   }
 

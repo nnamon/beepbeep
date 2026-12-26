@@ -36,7 +36,7 @@ test('Copy drill, Short phrases: typed right with its space, a phrase is right; 
 
 // Before: the count moved on to 2 while the first answer was still showing, and
 // the screen said to type while the group was still playing.
-test('Copy drill: says Listen until the last tone, and the first result is number 1', async ({ page }) => {
+test('Copy drill: says Receiving until the last tone, and the first result is number 1', async ({ page }) => {
   await instrument(page);
   await settings(page, { ...BASE, ...LAST, effectiveWpm: 8 });
   await page.goto('./#/practice/copy/groups');
@@ -44,7 +44,7 @@ test('Copy drill: says Listen until the last tone, and the first result is numbe
   await heard(page, 0);
   const label = page.locator('.answer .label').first();
   await page.waitForTimeout(700);
-  await expect(label).toHaveText('Listen');
+  await expect(label).toHaveText('Receiving');
   await expect(label).toHaveText('Type what you heard', { timeout: 20_000 });
   await page.keyboard.press('E');
   await page.keyboard.press('Enter');

@@ -74,6 +74,7 @@
   let typed = $state<string[]>([]);
   let learnItem = $state('');
   let learnPlay = $state(0);
+  let learnAt = $state({ n: 0, of: 0 });
   let last = $state<{ item: string; got: string; ok: boolean; rows: RhythmRow[] } | null>(null);
   let log = $state<{ item: string; got: string; ok: boolean; ms: number; timed: boolean; replays: number }[]>([]);
   let replays = 0;
@@ -83,7 +84,7 @@
   let endPerf = 0;
   let firstKey = 0;
   /** The answer is in, but the question is still playing: it is checked after the last tone. */
-  let early = false;
+  let early = $state(false);
   let playing = 0;
   /**
    * Bumped for each new question, each new round and on leaving. Anything
@@ -172,7 +173,8 @@
   async function learn(fresh: string[], me: number) {
     phase = 'learn';
     const licw = settings.track === 'licw';
-    for (const c of fresh) {
+    for (const [k, c] of fresh.entries()) {
+      learnAt = { n: k + 1, of: fresh.length };
       learnItem = c;
       learnPlay = 0;
       await say(c);
@@ -200,6 +202,7 @@
   }
 
   async function next() {
+    last = null;
     turn++;
     engine.stopAll();
     if (n >= total) return wrap();
@@ -382,7 +385,7 @@
   const missed = $derived(log.filter((l) => !l.ok));
   /** Words of your own can hold any character. */
   const customKeys = $derived([...new Set([...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', ...distinct.flatMap(textTokens)])].filter((t) => t !== ' '));
-  const title = $derived(stage.charAt(0).toUpperCase() + stage.slice(1));
+  const title = $derived(stage === 'chunks' ? 'Short combinations' : stage.charAt(0).toUpperCase() + stage.slice(1));
 </script>
 
 <svelte:window
@@ -419,7 +422,7 @@
     <a class="back" href={href('pocket')} aria-label="Back to Pocket"><Icon name="back" size={18} /></a>
     <span class="muted">{stage === 'characters' ? level.name : title}</span>
     {#if log.length && (phase === 'quiz' || phase === 'reveal')}<button type="button" class="finish" onclick={finishEarly}>Finish now</button>{/if}
-    {#if phase !== 'ready' && phase !== 'empty' && phase !== 'wrap'}<span class="num muted">{Math.min(n + (phase === 'quiz' ? 1 : 0), total)} / {total}</span>{/if}
+    {#if phase === 'quiz' || phase === 'reveal'}<span class="num muted">{Math.min(n + (phase === 'quiz' ? 1 : 0), total)} / {total}</span>{/if}
   </div>
   <RoundBar answers={log.map((l) => (strict() && phase !== 'wrap' ? 'in' : l.ok ? 'ok' : 'miss'))} {total} waiting={phase === 'quiz'} />
 
@@ -441,7 +444,7 @@
     {/if}
   {:else if phase === 'learn'}
     <div class="center well rx">
-      <span class="label">New character</span>
+      <span class="label">{learnAt.of > 1 ? `New character ${learnAt.n} of ${learnAt.of}` : 'New character'}</span>
       {#if learnItem}
         <TokenText tokens={[{ t: learnItem }]} size="display" />
         {#if signName(learnItem)}<p>{signName(learnItem)}</p>{/if}
@@ -495,7 +498,7 @@
         <Compare want={last.item} got={last.got} />
         {#if last.rows.length && !strict()}<div class="rhythm"><RhythmView rows={last.rows.map((r, k) => ({ ...r, played: played(k ? 'got' : 'sent') }))} labelWidth={90} unit={1.2 / receiveSpeeds().charWpm} /></div>{/if}
       {:else}
-        <span class="muted">Tap to replay</span>
+        <span class="muted">{early ? 'Answer entered. BeepBeep checks it when the sound ends.' : 'Tap to replay'}</span>
         <Typed {typed} caret={!single} />
       {/if}
     </div>
@@ -538,6 +541,18 @@
   /* While a phone hides the header and the tabs, the round has their height too. */
   :global(:root[data-focus]) .round {
     min-height: calc(100dvh - var(--s-4) - var(--safe-top) - var(--safe-bottom));
+  }
+
+  /* On a larger screen the display is as tall as the other drills' and no taller. */
+  @media (min-width: 761px) and (min-height: 501px) {
+    .round,
+    :global(:root[data-focus]) .round {
+      min-height: 0;
+    }
+
+    .center.well {
+      min-height: 360px;
+    }
   }
 
   .top {
@@ -619,7 +634,7 @@
 
   .play.start {
     border-color: var(--signal);
-    background: var(--signal);
+    background: var(--signal-fill);
     color: var(--signal-ink);
   }
 

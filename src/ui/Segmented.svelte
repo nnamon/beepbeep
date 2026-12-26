@@ -91,8 +91,15 @@
 
   /* Many choices on a phone: each row is filled, so no row looks cut short. */
   @media (max-width: 600px) {
-    .many {
+    .seg {
       width: 100%;
+    }
+
+    button {
+      flex: 1 1 auto;
+    }
+
+    .many {
       padding: 0;
       gap: 1px;
       overflow: hidden;

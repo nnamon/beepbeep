@@ -59,7 +59,7 @@ describe('guided QSO lessons', () => {
     expect(checkSend('UR RST 679 679', report.slots)).toMatchObject({ result: 'almost', notes: ['Your report: you sent 679, but the first digit, readability, goes from 1 to 5.'] });
     const off = LESSONS.find((l) => l.id === 'sign-off')!.steps({ me: ME, them })[1];
     if (off.kind !== 'send') throw new Error();
-    expect(checkSend(`TNX 73 ${them.call} DE K1XYZ`, off.slots).notes).toEqual(['End with SK, one character with no gap inside (· · · – · –).']);
+    expect(checkSend(`TNX 73 ${them.call} DE K1XYZ`, off.slots).notes).toEqual(['End with SK, one character with no gap inside (dit dit dit dah dit dah).']);
     expect(checkSend(`TNX 73 ${them.call} DE K1XYZ <SK>`, off.slots).result).toBe('pass');
   });
 

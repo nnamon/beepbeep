@@ -4,7 +4,7 @@
 
 import { classById, type ClassId } from './classes';
 import { nameOf } from './compare';
-import { notesOf } from './notes';
+import { nameOfExercise, notesOf } from './notes';
 import { listed } from '../util/list';
 import { encodePart } from '../util/path';
 
@@ -62,6 +62,12 @@ const copyWhy = (pc: number, last?: boolean) => `Type what you hear.${last ? '' 
 const about = (stage: ClassId, id: string, voice: boolean) => {
   const e = classById(stage)?.exercises.find((x) => x.id === id);
   return e ? notesOf(e, voice).summary : '';
+};
+
+/** Its name, without a voice in it when there is none. */
+const called = (stage: ClassId, id: string, name: string, voice: boolean) => {
+  const e = classById(stage)?.exercises.find((x) => x.id === id);
+  return e && !voice ? nameOfExercise({ ...e, name }, false) : name;
 };
 
 const ex = (stage: string, id: string) => ['practice', 'class', stage, id];
@@ -153,8 +159,8 @@ function later(stage: ClassId, i: TodayInput): Draft[] {
       const b = pick[(i.day + 3) % pick.length];
       return [
         { id: 'chars', title: 'Characters', why: 'Listen to single characters at the speed you choose.', minutes: 2, to: ex(stage, 'characters'), modes: [mode(stage, 'characters')] },
-        { id: 'a', title: a[1], why: about(stage, a[0], voice), minutes: 5, to: ex(stage, a[0]), modes: [mode(stage, a[0])] },
-        { id: 'b', title: b[1], why: about(stage, b[0], voice), minutes: 5, to: ex(stage, b[0]), modes: [mode(stage, b[0])] },
+        { id: 'a', title: called(stage, a[0], a[1], voice), why: about(stage, a[0], voice), minutes: 5, to: ex(stage, a[0]), modes: [mode(stage, a[0])] },
+        { id: 'b', title: called(stage, b[0], b[1], voice), why: about(stage, b[0], voice), minutes: 5, to: ex(stage, b[0]), modes: [mode(stage, b[0])] },
         send,
       ];
     }

@@ -15,6 +15,8 @@
   --muted: #9ba1a8;
   --signal: #f2a93b;
   --signal-soft: rgb(242 169 59 / 14%);
+  /* The main button: a bright amber with dark text in every theme. Its edge is --signal, so it stands out on a light page too. */
+  --signal-fill: #f2a93b;
   --signal-ink: #0f1113;
   --fault: #f0686c;
   --fault-soft: rgb(240 104 108 / 14%);
@@ -100,7 +102,8 @@
   --muted: #5b5f66;
   --signal: #985a00;
   --signal-soft: rgb(152 90 0 / 11%);
-  --signal-ink: #fff;
+  --signal-fill: #f0a838;
+  --signal-ink: #17181a;
   --fault: #b8262c;
   --fault-soft: rgb(184 38 44 / 10%);
   --well: #eceae4;
@@ -124,7 +127,8 @@
     --muted: #5b5f66;
     --signal: #985a00;
     --signal-soft: rgb(152 90 0 / 11%);
-    --signal-ink: #fff;
+    --signal-fill: #f0a838;
+  --signal-ink: #17181a;
     --fault: #b8262c;
     --fault-soft: rgb(184 38 44 / 10%);
     --well: #eceae4;
@@ -152,7 +156,8 @@
   --muted: #5e636a;
   --signal: #9a5b00;
   --signal-soft: rgb(154 91 0 / 12%);
-  --signal-ink: #fff;
+  --signal-fill: #f0a838;
+  --signal-ink: #17181a;
   --fault: #b8262c;
   --fault-soft: rgb(184 38 44 / 10%);
   --well: #efece4;

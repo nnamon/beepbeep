@@ -41,7 +41,7 @@ export interface Lesson {
 export interface Ctx {
   me: Me;
   them: BotIdentity;
-  /** Show prosigns drawn as dits and dahs. Off in LICW strict mode, which teaches by sound only. */
+  /** Spell prosigns out in dits and dahs. Off in LICW strict mode, which teaches by sound only. */
   glyphs?: boolean;
 }
 
@@ -51,10 +51,10 @@ const first = (s: string) => up(s).split(' ')[0];
 const where = (me: Me) => (me.state.trim() && up(me.state) !== up(me.qth) ? `${up(me.qth)} ${up(me.state)}` : up(me.qth));
 /** Your region (state, province or country) for exchanges; your QTH when you left it blank, as in a city-state. */
 const region = (me: Me) => up(me.state) || up(me.qth);
-/** A prosign drawn as dits and dahs, in brackets, unless the lesson teaches by sound only. */
+/** A prosign spelled out in dits and dahs, in brackets, unless the lesson teaches by sound only. */
 const drawn = (c: Ctx, glyph: string) => (c.glyphs === false ? '' : ` (${glyph})`);
-const BT = '– · · · –';
-const SK = '· · · – · –';
+const BT = 'dah dit dit dit dah';
+const SK = 'dit dit dit dah dit dah';
 
 // ---- Slots: the parts of an over ----
 

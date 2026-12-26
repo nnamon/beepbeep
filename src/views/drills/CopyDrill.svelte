@@ -44,6 +44,8 @@
   import { practiceClock } from '../../lib/util/clock';
 
   const ROUND = 20;
+  /** How long a right answer shows before the next prompt, in ms. */
+  const GO_ON = 1200;
   type Material = 'chars' | 'groups' | 'words' | 'context' | 'text';
   // Presets from links: /practice/copy/<material> or /practice/copy/comfort|stretch.
   const preset = route.path[2] ?? '';
@@ -62,7 +64,7 @@
   let run = 0;
   let firstKeyMs = 0;
   /** The answer is in, but the prompt is still playing: it is checked after the last tone. */
-  let early = false;
+  let early = $state(false);
   let map = new Map<string, ItemStat>();
   const rng = mulberry32(randomSeed());
   const clock = practiceClock();
@@ -177,6 +179,8 @@
   async function replay() {
     // After the answer is shown, Replay only plays it again: the answer is already in.
     if (stage === 'shown') {
+      going++;
+      brief = false;
       engine.stopAll();
       follow('sent', await playCw(item, speedOverride ?? {}));
       return;
@@ -224,6 +228,17 @@
     }
   }
 
+  /** Right, and the next one follows by itself: the answer keys stay where they are. */
+  let brief = $state(false);
+  let going = 0;
+  async function goOn() {
+    const mine = ++going;
+    const me = run;
+    brief = true;
+    await wait(GO_ON);
+    if (mine === going && me === run && stage === 'shown') await advance();
+  }
+
   let submitting = false;
   async function submit() {
     if (submitting || (stage !== 'typing' && stage !== 'playing')) return;
@@ -244,10 +259,15 @@
     i++;
     submitting = false;
     if (strict()) await advance();
-    else stage = 'shown';
+    else {
+      stage = 'shown';
+      if (settings.autoNext && sameText(item, got)) void goOn();
+    }
   }
 
   async function advance() {
+    going++;
+    brief = false;
     playing++;
     await next();
   }
@@ -328,7 +348,7 @@
       .map((o) => ({ t: o.op === 'del' ? o.want : o.want, state: o.op === 'match' ? 'ok' : 'miss' }));
   }
   /** On a computer that types its answers, Replay and Finish now sit in one row with Done. */
-  const inline = $derived(!keysDrawn() && (stage === 'playing' || stage === 'typing'));
+  const inline = $derived(!keysDrawn() && (stage === 'playing' || stage === 'typing' || brief));
   const result = $derived(stage === 'done' ? summary() : null);
   const whole = $derived(log.length >= total);
   /** More than one word: the space between them is part of the answer. */
@@ -391,7 +411,7 @@
   eyebrow="{level.name}{only ? ` · only ${only.map(displayToken).join(' ')}` : ''} · {speedShort(speeds.charWpm, speeds.effectiveWpm)}"
   count={stage !== 'ready' && stage !== 'done' ? `${stage === 'shown' ? i : Math.min(i + 1, total)} / ${total}` : ''}
   running={stage !== 'ready' && stage !== 'done'}
-  review={stage === 'shown'}
+  review={stage === 'shown' && !brief}
   leave={log.length && stage !== 'ready' && stage !== 'done' ? { label: 'Finish now', onclick: finishEarly } : undefined}
   answers={stage !== 'ready' ? log.map((l) => (strict() && stage !== 'done' ? 'in' : sameText(l.want, l.got) ? 'ok' : 'miss')) : undefined}
   {total}
@@ -478,12 +498,13 @@
             {#if pairRows.length}<div class="heard two"><RhythmView rows={pairRows} labelWidth={32} height={14} unit={1.2 / speeds.charWpm} /></div>{/if}{/snippet}
         </Display>
       {:else}
-        <Display label={stage === 'playing' ? 'Listen' : 'Type what you heard'} tone="rx" live={stage === 'playing'} meta="{speeds.charWpm} wpm">
+        <Display label={early ? 'Answer entered' : stage === 'playing' ? 'Receiving' : 'Type what you heard'} tone="rx" live={stage === 'playing'} meta="{speeds.charWpm} wpm">
           {#if stage === 'playing' && !typed.length}<p class="cue">Listen</p>{:else}<Typed {typed} />{/if}
+          {#if early}<p class="muted">BeepBeep checks it when the sound ends.</p>{/if}
         </Display>
       {/if}
     </div>
-    {#if stage !== 'shown'}<Keyboard {onkey} showSpace={spaced} showDel={!single} go={typed.length > 0} keys={own ? ownKeys : known} also={own ? ownWords : []} actions={inline ? controls : undefined} />{/if}
+    {#if stage !== 'shown' || brief}<Keyboard {onkey} disabled={stage === 'shown'} showSpace={spaced} showDel={!single} go={typed.length > 0} keys={own ? ownKeys : known} also={own ? ownWords : []} actions={inline ? controls : undefined} />{/if}
   {/if}
 
   {#snippet footer()}
@@ -495,7 +516,7 @@
       {#if wrong}<Button onclick={missedAgain}>{wrong === 1 ? 'Repeat the missed prompt' : `Repeat ${wrong} missed prompts`}</Button>{/if}
       {#if missed.length && !(fix?.to[1] === 'copy' && missed.length === 1)}<Button onclick={() => again(missed)}>Practise {listed(missed.map(nameOf))}</Button>{/if}
     {:else if !inline}
-      {#if stage === 'shown'}<Button kind="primary" onclick={advance} hint="Enter">Next</Button>{/if}
+      {#if stage === 'shown' && !brief}<Button kind="primary" onclick={advance} hint="Enter">Next</Button>{/if}
       <Button onclick={replay} hint={stage === 'shown' ? 'R' : 'Alt+R'}>Replay</Button>
       {#if swapped}<Button onclick={() => playPair(swapped!.want, swapped!.got)}>Play {nameOf(swapped.want)} and {nameOf(swapped.got)}</Button>{/if}
       {#if log.length && !upright.current}<Button kind="quiet" onclick={finishEarly} hint="Esc">Finish now</Button>{/if}

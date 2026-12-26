@@ -48,10 +48,12 @@
   const short = $derived(few && settings.lessonKeys);
 
   let layer: 'abc' | '123' = $state('abc');
+  /** Letters, then digits, then the rest. Up to 6 keys stay in the order they were learned; more are quicker to find in alphabetical order. */
+  const kind = (k: string) => (LETTER.test(k) ? 0 : /^\d$/.test(k) ? 1 : k.startsWith('<') ? 3 : 2);
   /** More than 24 don't fit at once: letters on one layer, in order, and everything else on the other. */
   const split = $derived(!!keys && keys.length > 24);
   const LETTER = /^[A-Z]$/;
-  const large = $derived(!keys ? [] : split ? [...keys].filter((k) => LETTER.test(k) === (layer === 'abc')).sort() : keys);
+  const large = $derived(!keys ? [] : split ? [...keys].filter((k) => LETTER.test(k) === (layer === 'abc')).sort() : keys.length > 6 ? [...keys].sort((a, b) => kind(a) - kind(b) || a.localeCompare(b)) : keys);
   /** Four to a row, then five, six and seven: at least 44 px wide on the narrowest phone. */
   const across = $derived(split ? 7 : Math.min(large.length > 20 ? 6 : large.length > 12 ? 5 : 4, large.length));
 
@@ -65,7 +67,9 @@
     ['.', ',', '?', '/', "'", '-', '(', ')', ':', '@'],
     ['<AR>', '<SK>', '<BT>', '<KN>', '<BK>'],
   ];
-  const ALIAS: Record<string, string> = { '<AR>': '+', '<BT>': '=' };
+  const ALIAS: Record<string, string> = { '<AR>': '+', '<BT>': '=', '<SK>': '*', '<BK>': '%', '<KN>': '(' };
+  /** With no keys drawn: which key on the computer types each prosign that can come up. */
+  const signs = $derived(Object.entries({ ...ALIAS, '<AS>': '&' }).filter(([t]) => keys?.includes(t) || also.some((x) => tokenize(x).includes(t))));
   const HAVE = new Set([...ABC, ...NUM].flat());
   /** Shown by its own key: ( is KN, and & is AS. */
   const more = $derived([...new Set(also.flatMap((t) => tokenize(t)))].filter((t) => t !== ' ' && !HAVE.has(t)));
@@ -114,6 +118,8 @@
       } else if (k === '+') press('<AR>');
       else if (k === '=') press('<BT>');
       else if (k === '&') press('<AS>');
+      else if (k === '*') press('<SK>');
+      else if (k === '%') press('<BK>');
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -161,6 +167,7 @@
   {#if !drawn}{@render actions?.()}{/if}
   {#if desk}
     <p class="desk">
+      {#if !drawn && signs.length}<span>Prosigns: {#each signs as [t, k], i (t)}{i ? ', ' : ''}<span class="mono">{k}</span> types <span class="prosign">{displayToken(t)}</span>{/each}</span>{/if}
       <button type="button" onclick={() => (settings.screenKeys = !settings.screenKeys)}>{drawn ? 'Hide' : 'Show'} on-screen keyboard</button>
     </p>
   {/if}
@@ -331,7 +338,7 @@
   .done.go,
   .done.go:active {
     border-color: var(--signal);
-    background: var(--signal);
+    background: var(--signal-fill);
     color: var(--signal-ink);
   }
 

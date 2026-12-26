@@ -1,6 +1,6 @@
 <script module lang="ts">
-  /** `shut`: the bar that turns sound on shows. `opened`: its button has played its tone, so nothing else needs to offer one. */
-  export const soundGate = $state({ shut: false, opened: false });
+  /** `shut`: the bar that turns sound on shows. */
+  export const soundGate = $state({ shut: false });
 </script>
 
 <script lang="ts">
@@ -9,6 +9,11 @@
   // plays a short dit. Shows again if iOS suspends audio (a call, another app).
   import { engine, IS_IOS } from '../lib/audio/engine';
   import { settings } from '../lib/state/settings.svelte';
+  import { currentLevel, playCw } from '../lib/train/session';
+  import { nameOf } from '../lib/train/compare';
+
+  /** The first time, the test sound is the first character to learn. */
+  const first = $derived(settings.guideSeen ? '' : (currentLevel().added[0] ?? ''));
 
   let running = $state(false);
 
@@ -27,14 +32,14 @@
   async function enable() {
     await engine.ensure();
     running = engine.ctx?.state === 'running';
-    soundGate.opened = running;
-    void engine.playText('E', { charWpm: 20, pitch: settings.pitch });
+    if (first) void playCw(first, { plain: true });
+    else void engine.playText('E', { charWpm: 20, pitch: settings.pitch });
   }
 </script>
 
 {#if IS_IOS && !running}
   <div class="gate" role="status">
-    <span>Tap Turn sound on to hear a test tone. It may play even in silent mode.</span>
+    <span>{first ? `Tap Turn sound on to hear ${nameOf(first)}, your first character.` : 'Tap Turn sound on to hear a test tone.'} It may play even in silent mode.</span>
     <button type="button" onclick={enable}>Turn sound on</button>
   </div>
 {/if}

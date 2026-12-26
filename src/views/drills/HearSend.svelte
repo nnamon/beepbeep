@@ -173,7 +173,7 @@
     let from = 0;
     let last = 0;
     finished = false;
-    const began = performance.now();
+    let began = Infinity;
     const live = new LiveDecoder({
       source: sendInput(),
       charWpm: wpm,
@@ -186,6 +186,8 @@
     });
     await live.start();
     listening = live;
+    // The time to start sending runs from when BeepBeep can hear it.
+    began = performance.now();
     await waitUntil(
       () => {
         if (stopFlag || finished || hold) return true;
@@ -251,6 +253,7 @@
     void keepAwake(false);
   });
 
+  const hasWords = $derived(items(mulberry32(1), 'words', new Set(currentLevel().known), 1).length > 0);
   const toks = (s: string): Tok[] => textTokens(s).map((t) => ({ t }));
   const done = $derived(!running && results.length > 0);
 </script>
@@ -273,12 +276,13 @@
         Listen to each character or word, then send it back. Start sending within 8 seconds, and pause or press Done when you finish.
         {strict() ? 'In strict mode you see what BeepBeep read at the end of the round.' : 'BeepBeep then shows what it read.'} {course ? '' : `The first ${SET} play at ${settings.comfortWpm} wpm and the next ${SET} at ${settings.comfortWpm + 4} wpm.`}
       </p>
+      {#if material === 'words' && !hasWords}<p class="muted">Your lesson doesn't have enough characters to make words yet, so this round plays character groups instead.</p>{/if}
       <InputHelp />
     </div>
   {:else if running}
     <div class="stage" aria-live="polite">
       {#if hold}
-        <Display label="Paused"><p class="cue">Paused</p><p class="muted">It plays again when you go on.</p></Display>
+        <Display label="Paused"><p class="cue">Paused</p><p class="muted">Press Resume to hear it again.</p></Display>
       {:else if phase === 'listen'}
         <Display label="Receiving" tone="rx" live meta="{speedFor(i)} wpm"><p class="cue rx">Listen</p></Display>
       {:else if phase === 'send'}
@@ -307,7 +311,7 @@
           <li>
             <span class="num muted">{r.wpm}</span>
             <TokenText tokens={toks(r.want)} size="m" />
-            <span class={r.ok ? 'right' : 'wrong'}>{r.ok ? 'Right' : r.got ? `Read as ${r.got}` : 'Nothing read'}</span>
+            <span class={r.ok ? 'right' : 'wrong'}>{r.ok ? 'Right' : r.got ? `BeepBeep read ${toks(r.got).map((t) => displayToken(t.t)).join('')}` : 'BeepBeep heard no Morse'}</span>
             <span class="replays">
               {#if r.marks.length}<button type="button" onclick={() => playMarks(r.marks)}>Replay mine</button>{/if}
               <button type="button" onclick={() => engine.playText(r.want, { charWpm: r.wpm, pitch: settings.pitch })}>Play standard</button>

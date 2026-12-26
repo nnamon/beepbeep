@@ -146,7 +146,7 @@ test('Pocket on the LICW track: a new character is named, then played three time
   await settings(page, { ...BASE, voice: 'builtin', track: 'licw', level: { koch: 'koch-1', licw: 'licw-bc1-REA' } });
   await page.goto('./#/pocket/round/characters');
   await page.getByRole('button', { name: 'Start the round' }).click();
-  await expect(page.getByText('New character', { exact: true })).toBeVisible();
+  await expect(page.getByText(/^New character( 1 of \d)?$/)).toBeVisible();
   await expect(page.locator('.round .center').getByText('R', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Tap when it plays' })).toHaveCount(0);
   await expect.poll(async () => (await played(page)).length, { timeout: 20_000 }).toBeGreaterThanOrEqual(5);
@@ -224,7 +224,7 @@ test('Sprint: callsigns use only the lesson\'s characters', async ({ page }) => 
   await settings(page, { ...BASE, track: 'koch', level: { koch: 'koch-1', licw: 'licw-bc1-REA' } });
   await page.goto('./#/practice/sprint');
   await page.getByRole('radio', { name: 'Callsigns' }).click();
-  await page.getByRole('button', { name: /Start/ }).click();
+  await expect(page.getByRole('button', { name: /Start/ })).toBeDisabled();
   await expect(page.getByText('Your lesson needs more characters for this drill.')).toBeVisible();
 });
 

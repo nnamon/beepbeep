@@ -204,7 +204,7 @@
     const rise = Math.round(median(calLevels.rise));
     if (good) {
       settings.squelchDb = Math.max(9, Math.min(20, Math.round(rise / 2)));
-      calLevelNote = `The tone is ${rise} dB above the room noise. BeepBeep now ignores sounds less than ${settings.squelchDb} dB above it.`;
+      calLevelNote = `The tone is ${rise} dB above the room noise. BeepBeep now ignores sounds less than ${settings.squelchDb} dB above the room noise.`;
     } else {
       calLevelNote = `The tone is ${rise} dB above the room noise. The squelch (the limit below which sounds are ignored) ${settings.squelchDb ? `stayed at ${settings.squelchDb} dB` : 'did not change'}.`;
     }

@@ -240,7 +240,7 @@ test("the visual cue lights with the station's keying", async ({ page }) => {
   await expect.poll(() => page.evaluate(() => (window as unknown as { __lit: boolean }).__lit), { timeout: 10_000 }).toBe(true);
 });
 
-test('leaving mid-QSO and coming back: it waits for you, and Carry on goes on from your turn', async ({ page }) => {
+test('leaving mid-QSO and coming back: it waits for you, and Resume goes on from your turn', async ({ page }) => {
   test.skip(!desktop(), 'keyboard straight key');
   test.setTimeout(120_000);
   await open(page, { overTimeout: 3 });
@@ -258,13 +258,13 @@ test('leaving mid-QSO and coming back: it waits for you, and Carry on goes on fr
   await page.getByRole('link', { name: 'QSO', exact: true }).first().click();
   await expect(status(page)).toHaveText(/Paused/);
   expect(await theirs(page)).toEqual(before);
-  await page.getByRole('button', { name: 'Carry on' }).click();
+  await page.getByRole('button', { name: 'Resume' }).click();
   await expect(status(page)).toHaveText(/Your turn/);
   await page.getByRole('button', { name: 'Stop' }).click();
   await expect(status(page)).toHaveText(/QSO ended/);
 });
 
-test('leaving while the station sends: Carry on plays its transmission again, then it is your turn', async ({ page }) => {
+test('leaving while the station sends: Resume plays its transmission again, then it is your turn', async ({ page }) => {
   test.skip(!desktop(), 'one screen size is enough');
   test.setTimeout(120_000);
   await open(page);
@@ -278,7 +278,7 @@ test('leaving while the station sends: Carry on plays its transmission again, th
   await page.getByRole('link', { name: 'QSO', exact: true }).first().click();
   await expect(status(page)).toHaveText(/Paused/);
   await expect(page.getByText('after their last transmission plays again')).toBeVisible();
-  await page.getByRole('button', { name: 'Carry on' }).click();
+  await page.getByRole('button', { name: 'Resume' }).click();
   await expect(status(page)).toHaveText(/Station sending/);
   expect(await playing(page)).toBeGreaterThan(0);
   await expect(status(page)).toHaveText(/Your turn/, { timeout: 60_000 });

@@ -270,7 +270,7 @@ test('LICW strict mode: prosigns are not drawn as dits and dahs', async ({ page 
   await underway(page, 'sign-off', 0);
   await open(page, 'qso/learn/sign-off', { qsoInput: 'type', qsoHelp: 'text', track: 'licw', licwStrict: true });
   await expect(page.getByText('SK, sent as one character, says the contact is over.', { exact: false })).toBeVisible();
-  await expect(page.locator('main')).not.toContainText('· · · – · –');
+  await expect(page.locator('main')).not.toContainText('dit dit dit dah dit dah');
 });
 
 test('your part keyed on the straight key is decoded and checked', async ({ page }) => {

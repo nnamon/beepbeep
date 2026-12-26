@@ -20,7 +20,8 @@
   import Compare from '../../ui/Compare.svelte';
   import { engine } from '../../lib/audio/engine';
   import { signal } from '../../lib/state/signal.svelte';
-  import { strict } from '../../lib/state/settings.svelte';
+  import { settings, strict } from '../../lib/state/settings.svelte';
+  import SpeedSteps from '../../ui/SpeedSteps.svelte';
   import { currentLevel, playCw, receiveSpeeds, saveSession, wait } from '../../lib/train/session';
   import { items } from '../../lib/train/generate';
   import { usesOnly } from '../../lib/train/words';
@@ -30,6 +31,8 @@
   import { keepAwake } from '../../lib/util/wakelock';
 
   const ROUND = 20;
+  /** How long a right answer shows before the next one, in ms. */
+  const GO_ON = 1200;
   const rng = mulberry32(randomSeed());
   signal.receiving = true;
 
@@ -47,14 +50,9 @@
   /** The ones missed in the last round, played again at the speeds they came at. */
   let repeat = $state<{ item: string; wpm: number }[] | null>(null);
   const total = $derived(repeat?.length ?? ROUND);
-  let tooFew = $state(false);
-  $effect(() => {
-    void material;
-    tooFew = false;
-  });
   let endPerf = 0;
   /** Done was pressed while it still played: the answer is checked after the last tone. */
-  let early = false;
+  let early = $state(false);
   /** Bumped for each item and on leaving, so nothing plays after you have moved on. */
   let turn = 0;
 
@@ -65,13 +63,13 @@
   }
   // Callsigns need digits: until the lesson has some, start on words.
   if (buildPool('callsigns').length < 2) material = 'words';
+  const tooFew = $derived(stage === 'ready' && buildPool(material).length < 2);
 
   async function start(again: { item: string; wpm: number }[] | null = null) {
     if (stage !== 'ready' && stage !== 'done') return;
     repeat = again;
     pool = buildPool();
-    tooFew = !again && pool.length < 2;
-    if (tooFew) return;
+    if (!again && pool.length < 2) return;
     wpm = receiveSpeeds().charWpm;
     n = 0;
     log = [];
@@ -80,7 +78,20 @@
     await next();
   }
 
+  /** Right, and the next one follows by itself: the answer keys stay where they are. */
+  let brief = $state(false);
+  let going = 0;
+  async function goOn() {
+    const mine = ++going;
+    const me = turn;
+    brief = true;
+    await wait(GO_ON);
+    if (mine === going && me === turn && stage === 'shown') await next();
+  }
+
   async function next() {
+    going++;
+    brief = false;
     const me = ++turn;
     engine.stopAll();
     if (n >= total) return finish();
@@ -128,12 +139,17 @@
     if (!repeat) wpm = Math.max(5, wpm + (ok ? 2 : -2));
     // Strict mode holds answers until the end of the round.
     if (strict()) void next();
-    else stage = 'shown';
+    else {
+      stage = 'shown';
+      if (settings.autoNext && ok) void goOn();
+    }
   }
 
   /** Plays it again at the speed it came in. While it is still to be answered, the answer waits for the end. */
   async function replay() {
     engine.stopAll();
+    going++;
+    brief = false;
     if (stage === 'shown' && last) return void follow('sprint', await playCw(last.item, { charWpm: last.wpm, effectiveWpm: last.wpm }));
     await play(turn);
   }
@@ -168,7 +184,7 @@
   });
 
   /** On a computer that types its answers, Replay and Finish now sit in one row with Done. */
-  const inline = $derived(!keysDrawn() && (stage === 'playing' || stage === 'typing'));
+  const inline = $derived(!keysDrawn() && (stage === 'playing' || stage === 'typing' || brief));
   const top = $derived(Math.max(0, ...log.filter((l) => l.ok).map((l) => l.wpm)));
   const last = $derived(log[log.length - 1]);
   const missed = $derived(log.filter((l) => !l.ok));
@@ -177,14 +193,18 @@
   const drawn = $derived(stage === 'shown' && last && !strict() ? buildSchedule(last.item, { charWpm: last.wpm, leadIn: 0, tail: 0 }) : null);
 </script>
 
+{#snippet speed()}<div class="speed"><h2>Speed</h2><SpeedSteps overall={false} /></div>{/snippet}
+
 {#snippet controls()}
   <Button onclick={replay} hint="Alt+R">Replay</Button>
   {#if log.length}<Button kind="quiet" onclick={finishEarly} hint="Esc">Finish now</Button>{/if}
 {/snippet}
 
-<DrillFrame title="Callsign and word sprint" eyebrow={material === 'callsigns' ? 'Callsigns' : 'Words'} count={stage !== 'ready' && stage !== 'done' ? `${stage === 'shown' ? n : Math.min(n + 1, total)} / ${total}` : ''}
+<DrillFrame title="Callsign and word sprint" eyebrow="{currentLevel().name} · {material === 'callsigns' ? 'callsigns' : 'words'}"
+  side={stage === 'ready' ? speed : undefined}
+  sideFirst count={stage !== 'ready' && stage !== 'done' ? `${stage === 'shown' ? n : Math.min(n + 1, total)} / ${total}` : ''}
   running={stage !== 'ready' && stage !== 'done'}
-  review={stage === 'shown'}
+  review={stage === 'shown' && !brief}
   leave={log.length && stage !== 'ready' && stage !== 'done' ? { label: 'Finish now', onclick: finishEarly } : undefined}
   answers={stage !== 'ready' ? log.map((l) => (strict() && stage !== 'done' ? 'in' : l.ok ? 'ok' : 'miss')) : undefined}
   {total}
@@ -229,22 +249,23 @@
           {#snippet foot()}{#if drawn}<RhythmView rows={[{ label: '', marks: drawn.marks, chars: drawn.chars, tone: 'rx', played: played('sprint') }]} labelWidth={0} height={14} unit={1.2 / last!.wpm} center />{/if}{/snippet}
         </Display>
       {:else}
-        <Display label={stage === 'playing' ? 'Listen' : 'Type what you heard'} tone="rx" live={stage === 'playing'} meta="{wpm} wpm">
+        <Display label={early ? 'Answer entered' : stage === 'playing' ? 'Receiving' : 'Type what you heard'} tone="rx" live={stage === 'playing'} meta="{wpm} wpm">
           {#if stage === 'playing' && !typed.length}<p class="cue">Listen</p>{:else}<Typed {typed} />{/if}
+          {#if early}<p class="muted">BeepBeep checks it when the sound ends.</p>{/if}
         </Display>
       {/if}
     </div>
-    {#if stage !== 'shown'}<Keyboard {onkey} showSpace={false} go={typed.length > 0} keys={currentLevel().known} actions={inline ? controls : undefined} />{/if}
+    {#if stage !== 'shown' || brief}<Keyboard {onkey} disabled={stage === 'shown'} showSpace={false} go={typed.length > 0} keys={currentLevel().known} actions={inline ? controls : undefined} />{/if}
   {/if}
 
   {#snippet footer()}
     {#if inline}<!-- In one row with Done. -->
     {:else if stage !== 'ready' && stage !== 'done'}
-      {#if stage === 'shown'}<Button kind="primary" onclick={next} hint="Enter">Next</Button>{/if}
+      {#if stage === 'shown' && !brief}<Button kind="primary" onclick={next} hint="Enter">Next</Button>{/if}
       <Button onclick={replay} hint={stage === 'shown' ? 'R' : ''}>Replay</Button>
       {#if log.length && !upright.current}<Button kind="quiet" onclick={finishEarly} hint="Esc">Finish now</Button>{/if}
     {:else}
-      <Button kind={stage === 'done' ? againKind() : 'primary'} onclick={() => start()} hint="Enter">{stage === 'done' ? 'Again' : 'Start'}</Button>
+      <Button kind={stage === 'done' ? againKind() : 'primary'} onclick={() => start()} hint="Enter" disabled={tooFew}>{stage === 'done' ? 'Again' : 'Start'}</Button>
       {#if stage === 'done' && missed.length}<Button onclick={() => start(shuffle(rng, missed.map((l) => ({ item: l.item, wpm: l.wpm }))))}>{missed.length === 1 ? `Repeat the missed ${kind}` : `Repeat ${missed.length} missed ${kind}s`}</Button>{/if}
     {/if}
   {/snippet}
@@ -274,6 +295,16 @@
 
 
 <style>
+  .speed {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-1);
+  }
+
+  .speed h2 {
+    font-size: var(--size-m);
+  }
+
   .list {
     list-style: none;
     padding: 0;

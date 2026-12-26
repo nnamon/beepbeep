@@ -229,7 +229,7 @@ test('after a round with one miss, the panel offers the practice once', async ({
   await page.waitForTimeout(1500);
   await page.keyboard.press('Q'); // not in the lesson, so always a miss
   await page.getByRole('button', { name: 'Finish now' }).click();
-  await expect(page.getByText(/^You missed \S+ once\.$/)).toBeVisible();
+  await expect(page.getByText(/^You missed .+ once\.$/)).toBeVisible();
   await expect(page.getByRole('link', { name: /^Practise / }).or(page.getByRole('button', { name: /^Practise / })).and(page.locator('main *'))).toHaveCount(1);
 });
 

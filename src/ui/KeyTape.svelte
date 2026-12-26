@@ -47,6 +47,8 @@
         if (m.end < now - seconds) break;
         ctx.fillRect(x(m.start), 10, Math.max(2, x(m.end) - x(m.start)), 14);
       }
+      // Where the newest sound is written.
+      if (!still.matches) ctx.fillRect(width - 1, 5, 1, 24);
       if (open !== null && !still.matches) ctx.fillRect(x(open), 10, Math.max(2, width - x(open)), 14);
     };
     raf = requestAnimationFrame(loop);

@@ -37,7 +37,9 @@
   let rounds = 0;
   /** Trying it out: 5 sounds, each answer named at once, and nothing saved. */
   let trial = $state(false);
-  let said = $state<'' | 'yes' | 'no'>('');
+  let said = $state<'' | 'yes' | 'twice' | 'no'>('');
+  /** While you try it out: which of the sounds you have already tapped for. */
+  let caught = new Set<number>();
   /** Taps so far, and a short change of colour for each one: it says the tap was heard, not whether it was right. */
   let count = $state(0);
   let pulse = $state(false);
@@ -73,6 +75,7 @@
     taps = [];
     count = 0;
     said = '';
+    caught = new Set();
     heardChars = [];
     void keepAwake(true);
     const sp = receiveSpeeds();
@@ -104,7 +107,10 @@
     pulse = true;
     if (pulseTimer) clearTimeout(pulseTimer);
     pulseTimer = setTimeout(() => (pulse = false), 140);
-    if (trial) said = heardChars.some((c) => c.token === target && t >= c.start && t <= c.end + LATE) ? 'yes' : 'no';
+    if (!trial) return;
+    const c = heardChars.findIndex((x) => x.token === target && t >= x.start && t <= x.end + LATE);
+    said = c < 0 ? 'no' : caught.has(c) ? 'twice' : 'yes';
+    if (c >= 0) caught.add(c);
   }
 
   // A screen reader or a switch presses the button without a pointer: that is a tap too, but not one twice.
@@ -210,7 +216,7 @@
       <p class="big">{stage === 'intro' ? 'Listen for this sound.' : 'Tap whenever you hear it.'}</p>
       {#if stage === 'intro'}
         <p class="three"><span class="visually-hidden">Playing {Math.min(example, 3)} of 3</span>{#each [1, 2, 3] as k (k)}<span aria-hidden="true" class:past={example >= k}>{k}</span>{/each}</p>
-      {:else}<p class="muted" role="status">{said === 'yes' ? 'Yes, that was it.' : said === 'no' ? 'That was another sound.' : 'Other characters are playing too.'}</p>{/if}
+      {:else}<p class="muted" role="status">{said === 'yes' ? 'Yes, that was it.' : said === 'twice' ? 'You had already caught that one.' : said === 'no' ? 'That was another sound.' : 'Other characters are playing too.'}</p>{/if}
     </Display>
     <button type="button" class="tap" class:pulse aria-disabled={stage === 'intro'} onpointerdown={press} onclick={click}>{stage === 'intro' ? 'Listen first' : 'Tap'}<span class="muted">{stage === 'intro' ? 'Tap here when the round starts.' : count ? `${count} ${count === 1 ? 'tap' : 'taps'}` : 'or press Space'}</span></button>
   {:else if stage === 'tried'}

@@ -4,19 +4,17 @@
   import Button from './Button.svelte';
   import { playCw } from '../lib/train/session';
   import { nameOf } from '../lib/train/compare';
-  import { soundGate } from './SoundGate.svelte';
   import { href } from '../lib/state/router.svelte';
   import { settings } from '../lib/state/settings.svelte';
 
-  /** The first step is Spot the new character, which has its own Play. */
-  let { spot = false, first = 'V' }: { spot?: boolean; /** The lesson's first new character: the sound to check with. */ first?: string } = $props();
+  let { first = 'V' }: { /** The lesson's first new character: the sound to check with. */ first?: string } = $props();
 </script>
 
 <section class="start" aria-labelledby="start-h">
   <h2 id="start-h">Start here</h2>
-  <p>You can start without a Morse key. {spot ? "Press Start to open today's first step, then Play to hear the first sound." : "Press Start to open today's first step."}</p>
+  <p>You can start without a Morse key. Press Start for today's first step.</p>
   <div class="acts">
-    {#if !soundGate.opened}<Button onclick={() => playCw(first, { plain: true })}>Hear {nameOf(first)}</Button>{/if}
+    <Button onclick={() => playCw(first, { plain: true })}>Hear {nameOf(first)}</Button>
     <Button kind="quiet" href={href('guide')}>Open Guide</Button>
     <Button kind="quiet" onclick={() => (settings.guideSeen = true)}>Dismiss</Button>
   </div>

@@ -78,13 +78,13 @@
 
   .primary {
     border-color: var(--signal);
-    background: var(--signal);
+    background: var(--signal-fill);
     color: var(--signal-ink);
     font-weight: var(--weight-strong);
   }
 
   .primary:hover:not(:disabled) {
-    background: var(--signal);
+    background: var(--signal-fill);
     border-color: var(--ink);
   }
 

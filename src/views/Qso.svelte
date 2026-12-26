@@ -822,7 +822,7 @@
             <Button kind="primary" onclick={finalize} hint="Enter">Score</Button>
             <Button onclick={replayLast} disabled={!lastAudio}>Replay last</Button>
           {:else if stage === 'paused'}
-            <Button kind="primary" onclick={carryOn} disabled={signal.starting}>Carry on</Button>
+            <Button kind="primary" onclick={carryOn} disabled={signal.starting}>Resume</Button>
             <Button kind="quiet" onclick={stop} hint="Esc">Stop</Button>
           {:else}
             <Button kind={againKind()} onclick={() => (stage = 'setup')}>New QSO</Button>
@@ -845,7 +845,7 @@
       <p class="note">Enter what you copied, then press Score. Replay last plays the station's last reply.</p>
     {:else if stage === 'paused'}
       <p class="note">
-        This QSO paused while you were away. Press Carry on to resume at your turn{interrupted ? ' after their last transmission plays again' : ''},
+        This QSO paused while you were away. Press Resume to go on from your turn{interrupted ? ' after their last transmission plays again' : ''},
         or Stop to finish and see your results.
       </p>
     {/if}

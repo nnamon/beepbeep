@@ -330,7 +330,8 @@ export async function seen(page: Page, chars: string) {
   }, chars);
 }
 
-export const BASE = { voice: 'off', guideSeen: true, licwAsked: true, charWpm: 20, effectiveWpm: 20, humanFist: false };
+/** Right answers wait for Next here; review8.spec.ts tests the drills that go on by themselves. */
+export const BASE = { voice: 'off', guideSeen: true, licwAsked: true, charWpm: 20, effectiveWpm: 20, humanFist: false, autoNext: false };
 
 /**
  * Radio: keeps the Radio worklet's node, to ask it for its debug counter, and

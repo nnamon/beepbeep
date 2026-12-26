@@ -3,7 +3,7 @@
 import { localDay } from './today';
 
 /** One point a day, the median of that day's: several drills at different speeds in one day are not a rise and a fall. */
-export function byDay(points: readonly { t: number; y: number }[]): { t: number; y: number }[] {
+export function byDay(points: readonly { t: number; y: number }[], how: 'middle' | 'highest' = 'middle'): { t: number; y: number }[] {
   const days = new Map<number, { t: number; y: number }[]>();
   for (const p of points) {
     const d = localDay(p.t);
@@ -14,7 +14,9 @@ export function byDay(points: readonly { t: number; y: number }[]): { t: number;
     .map(([, ps]) => {
       const ys = ps.map((p) => p.y).sort((a, b) => a - b);
       const mid = ys.length >> 1;
-      return { t: ps[ps.length - 1].t, y: ys.length % 2 ? ys[mid] : (ys[mid - 1] + ys[mid]) / 2 };
+      const t = ps[ps.length - 1].t;
+      if (how === 'highest') return { t, y: ys[ys.length - 1] };
+      return { t, y: ys.length % 2 ? ys[mid] : (ys[mid - 1] + ys[mid]) / 2 };
     });
 }
 

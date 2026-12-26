@@ -14,17 +14,21 @@ A new look
 - On a computer with a mouse, the on-screen keyboard is hidden by default. Show on-screen keyboard brings it back. On larger screens, outside LICW strict mode, a list beside the Copy drill shows your answers so far.
 - On a phone or tablet, large answer keys show the characters for your practice. All keys shows the full keyboard in alphabetical order. Every key is at least 44 pixels wide and high.
 - On a computer, a drill's choices and its Start button sit in one panel, and the longer results use the full width.
-- When you replay an answer or your own sending outside LICW strict mode, its dits and dahs light up as they sound.
+- Outside LICW strict mode, when you replay an answer whose rhythm is drawn on screen, its dits and dahs light up as they sound.
+- The main button on each screen is bright amber with dark text in every theme. Sliders have a larger handle, and choices fill the width of a phone.
+- When a lesson has more than 6 characters, the large answer keys are in alphabetical order.
+- On a computer, 6 keys type the prosigns (letters sent as one character): + is AR, = is BT, * is SK, % is BK, ( is KN and & is AS. SK and BK had no key before. The screen lists the ones your lesson uses.
 - Keyboard shortcuts lists the keys you can use. Alt + R replays the sound while you type an answer. Press ? while no drill is running, or open it from the Guide.
 
 Marking
 
 - When you review a longer answer, it lines up with what was sent, and gaps show where a character was missing. One sentence names the first mistake.
 - The bar at the top of a round shows which questions were right and which were missed. In LICW strict mode it only counts them until the round ends.
+- In Copy drill and Sprint, the next prompt plays about 1 second after a right answer. After a miss, the drill waits for Next. To press Next every time, turn off Go on after a right answer in Settings.
 - After a round of Copy drill, Sprint or Pocket, one sentence says what you got wrong most, with a button that practises it.
 - After a round with misses, Copy drill, Sprint and Pocket can repeat only what you missed. Copy drill can also play a round of up to 5 characters you missed, or open Tell two apart with the pair you mixed up most.
 - Review misses, after a round of Sound surfing, Callsign and word sprint or Pocket, shows each miss beside what was sent. You can hear each one again, and in Copy drill and Head copy too.
-- An answer you type before the sound ends is now marked after the last sound. With words and groups, Copy drill waits for you to press Done, so you can correct a mistake.
+- An answer you type before the sound ends is now marked after the last sound, and until then the screen says that your answer is in. With words and groups, Copy drill waits for you to press Done, so you can correct a mistake.
 - Send drill has a Stop button, and Send it again, which keeps the same text. It says how many characters matched. Outside strict mode, it draws the rhythm of the first word with a mistake. Sprint has Replay and Finish now.
 - Fixed: on a busy or slow device, a drill could wait several seconds before it showed Right or Missed. The result now shows at once and is saved afterwards.
 - Fixed: in Copy drill, a short phrase typed correctly was marked wrong, because the space key did nothing.
@@ -33,14 +37,18 @@ Marking
 
 Practice
 
-- Today has a Start button that opens the first step. After a step, a button above the drill opens the next one. Reloading in the same tab keeps it there. A longer session length can give you more rounds of a step. A round you stop early, play with your own text, or play with other characters than the step asks for doesn't tick a step.
+- Callsign and word sprint lets you set the first speed on its own screen. It says at once when your lesson has too few characters for it.
+- Fixed: in LICW strict mode, Time to recognise could change the time you had to answer in the middle of a round while the screen still showed the old one. A new time now starts with your next round.
+- Fixed: Hear it, send it counted the time the microphone took to start as part of your 8 seconds.
+- On a phone, All drills under Today goes to the list of drills.
+- Today has a Start button that opens the first step. After a step, a button above the drill opens the next one. Reloading in the same tab keeps it there. A longer session length can add rounds to some steps. A round you stop early, play with your own text, or play with other characters than the step asks for doesn't tick a step.
 - Outside LICW strict mode, the lesson panel shows the new characters with their rhythms, which light up as they play. In the lessons that add characters, it also shows every character in the course, with the ones introduced so far marked.
 - All lessons lists every lesson in your course with how well you copied its new characters in the last 30 days. You can hear a lesson's characters without choosing it. On the LICW track it also lists the later stages, BC3 to OverLearn.
 - Tell two apart is a new drill. Two characters play at random and you press the one you heard. Outside strict mode, both play again after a miss, and you can press either one to hear it. Today suggests it when you keep mixing up a pair.
-- When you first open Practice, once sound is available, a small Start here box says how to begin and plays your first new character. New users now send with the touch key on a phone and the space bar on a computer, unless they choose the microphone. Your own setting doesn't change.
+- When you first open Practice, once sound is available, a small Start here box says how to begin and has a button that plays your first new character. On an iPhone or iPad, that character is also the sound that Turn sound on plays. New users now send with the touch key on a phone and the space bar on a computer, unless they choose the microphone. Your own setting doesn't change.
 - Time to recognise and Hear it, send it have Pause. Time to recognise also has Find the keys, a practice round for the keyboard that isn't scored.
 - Spot the new character lets you try 5 sounds first. That try isn't saved.
-- With spoken answers off, the LICW exercises and Today no longer mention a voice.
+- With spoken answers off, the LICW exercises and Today no longer mention a voice, in their names or in their notes.
 - In All lessons, Find a character shows which lesson adds it.
 - Copy drill and Send drill can use your own text, pasted or from a .txt file.
 - Hear this speed plays a word at the speeds you chose, wherever a drill lets you change them.
@@ -55,8 +63,8 @@ Progress
 - What to work on lists your weakest characters, the pair you mix up most and your sending timing, each with a button that opens a drill.
 - A new chart shows your minutes of practice each day. In a QSO and in Hear it, send it, sending time runs from your first key press to your last, so waiting doesn't count. The other charts now show one point per day.
 - Accuracy by character uses 5 colours, from red to green, with a key. Press a character to see how you copy and send it, hear it, and practise it beside the one you mix it up with.
-- Recent sessions lists your last 15 practice sessions, with accuracy and speed when available. Practise again opens the same drill.
-- The copying chart now shows only ordinary Copy drill rounds. Sprint has its own chart.
+- Recent sessions lists your last 15 practice sessions, with accuracy and speed when available. Practise again opens the drill each one came from, where there is one.
+- The copying chart now shows only ordinary Copy drill rounds: not your own text, Comfort or Stretch sessions, or rounds you stopped early. Sprint has its own chart, with your highest speed of each day.
 - For a character you find hard to send, Practise sending opens Send drill with groups that include it.
 - Links at the top go to each part of the page, and Save log keeps your QSO log as a .csv file.
 - On a phone, the charts show one at a time, and each contact in the QSO log is a block of its own.

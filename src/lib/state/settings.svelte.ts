@@ -88,6 +88,8 @@ export interface Settings {
   autoTaper: boolean;
   /** App audio goes to headphones: the mic stays open while the app sends, for break-in. */
   headphones: boolean;
+  /** Copy drill and Sprint: after a right answer, play the next one without waiting for Next. */
+  autoNext: boolean;
   /** On a computer: draw the answer keys under the drill as well. */
   screenKeys: boolean;
   /** On a touch screen: in early lessons draw only the lesson's characters, as wide keys. */
@@ -144,6 +146,7 @@ const DEFAULTS: Settings = {
   chirp: false,
   autoTaper: false,
   headphones: false,
+  autoNext: true,
   screenKeys: false,
   lessonKeys: true,
   stationMix: 'auto',

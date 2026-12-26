@@ -155,7 +155,7 @@ test('An LICW exercise left part-way can carry on from there', async ({ page }) 
   const at = Number(/at (\d+) of/.exec(await left.innerText())![1]);
   expect(at).toBeGreaterThanOrEqual(3);
   const n = (await played(page)).filter((p) => p.kind === 'cw').length;
-  await page.getByRole('button', { name: 'Carry on from there' }).click();
+  await page.getByRole('button', { name: 'Resume from there' }).click();
   await expect(page.getByText(`${at} / 30`)).toBeVisible();
   await expect.poll(async () => (await played(page)).filter((p) => p.kind === 'cw').length).toBeGreaterThan(n);
 });

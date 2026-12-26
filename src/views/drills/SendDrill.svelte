@@ -384,7 +384,7 @@
         <p class="muted">Add your callsign under Your station in <a href={href('settings')}>Settings</a> to practise your own details. Until then, the drill uses practice phrases.</p>
       {/if}
       {#if material === 'text'}<TextPicker bind:texts value={textId} perLine onchange={(id) => ((settings.exercisePrefs.send = { ...settings.exercisePrefs.send, text: id }), (line = 0))} />{/if}
-      <p class="muted">Send the text on screen, then press Done to check your sending. After {settings.overTimeout} seconds of silence, BeepBeep checks it automatically. Very short sounds, such as a knock on the table, are ignored.</p>
+      <p class="muted">Send the text on screen, then press Done to check your sending. After {settings.overTimeout} seconds of silence, BeepBeep checks it automatically.{settings.input === 'mic' ? ' Very short sounds, such as a knock on the table, are ignored.' : ''}</p>
       {#if only.length}<p class="muted">Each group includes {listed(only.map(nameOf))}.</p>{/if}
       <InputHelp />
     </div>
