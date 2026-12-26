@@ -175,6 +175,9 @@ export function okRanges(tolerance: Tolerance = 'normal') {
  */
 export const gaugeAt = (v: number, aim: number) => Math.max(0, Math.min(100, ((v / aim - 0.35) / 1.5) * 100));
 
+/** What the note says when there is nothing to correct. */
+export const WITHIN = 'Timing within range.';
+
 /** One actionable adjustment, the most important first, with its measurement. */
 export function oneNote(report: FistReport | null, issues: SendIssue[] = [], tolerance: Tolerance = 'normal'): string {
   const has = (k: SendIssue['kind']) => issues.some((i) => i.kind === k);
@@ -200,5 +203,5 @@ export function oneNote(report: FistReport | null, issues: SendIssue[] = [], tol
   if (report.ditSpread > 0.25 * t) return `Dit length varies by ${Math.round(report.ditSpread * 100)}%.`;
   if (Math.abs(report.drift) > 3 * t)
     return `Speed ${report.drift > 0 ? 'rose' : 'fell'} ${Math.abs(report.drift).toFixed(0)} wpm per minute.`;
-  return 'Timing within range.';
+  return WITHIN;
 }

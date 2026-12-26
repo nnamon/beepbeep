@@ -90,6 +90,7 @@
       }),
       mixed: mixedPairs(mixes, level.known),
       fist: lastFist,
+      tolerance: settings.sendTolerance,
       week: { seconds: week.reduce((a, s) => a + secs(s), 0), sending: week.filter((s) => s.sending === true).reduce((a, s) => a + secs(s), 0) },
     });
   });
@@ -230,7 +231,7 @@
           </tbody>
         </table>
       </div>
-      <p class="muted small">Answer time runs from the end of the tone to your first key press. Timing error is how far your dits, dahs and inner gaps differed from standard timing, on average.</p>
+      <p class="muted small">Answer time runs from the end of the tone to your first key press. Timing error is how far your dits, dahs and gaps inside letters differed from standard timing, on average.</p>
     {:else}
       <ul class="heat">
         {#each chars as c (c.t)}
@@ -248,7 +249,7 @@
             <span class="mono big" class:prosign={isProsign(detail.t)}>{displayToken(detail.t)}</span>
             <p>
               {#if detail.r}Copied {pct(detail.r.accuracy)} of {detail.r.n}{detail.r.value ? `, answered in ${(detail.r.value / 1000).toFixed(1)} seconds` : ''}.{:else}Not copied in the last {days} days.{/if}
-              {#if detail.x}Sent {pct(detail.x.accuracy)} of {detail.x.n} so they could be read.{:else}Not sent in the last {days} days.{/if}
+              {#if detail.x}The decoder read {pct(detail.x.accuracy)} of the {detail.x.n} you sent.{:else}Not sent in the last {days} days.{/if}
               {#if detail.mix}Most often mixed up with <span class="mono">{displayToken(detail.mix)}</span>.{/if}
             </p>
             <div class="detail-acts">
@@ -409,7 +410,7 @@
     font-size: var(--size-s);
     text-decoration: underline;
     padding: 0;
-    min-height: 32px;
+    min-height: var(--target-min);
   }
 
   table.chars {

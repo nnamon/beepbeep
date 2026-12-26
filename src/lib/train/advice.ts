@@ -4,6 +4,7 @@
 import { displayToken } from '../morse/code';
 import { encodePart } from '../util/path';
 import type { FistReport } from './fist';
+import { oneNote, WITHIN, type Tolerance } from './scoring';
 import type { Mixed } from './pairs';
 
 export interface Advice {
@@ -20,6 +21,8 @@ export interface AdviceInput {
   chars: { t: string; n: number; accuracy: number }[];
   mixed: Mixed[];
   fist: FistReport | null;
+  /** The Timing notes setting. */
+  tolerance?: Tolerance;
   /** Practice in the last 7 days. */
   week: { seconds: number; sending: number };
 }
@@ -30,18 +33,10 @@ const WEAK = 0.8;
 
 const list = (a: string[]) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);
 
-/** The timing figure furthest from its aim, as a feedback note; null when all are near enough. */
-export function timingNote(f: FistReport): string | null {
-  const notes: { off: number; text: string }[] = [];
-  const add = (v: number | null | undefined, aim: number, name: string, unit: string, short: string, long: string) => {
-    if (typeof v !== 'number' || !Number.isFinite(v)) return;
-    const off = Math.abs(v / aim - 1);
-    if (off >= 0.18) notes.push({ off, text: `${name} ${v < aim ? short : long}: ${v.toFixed(1)} ${unit}, aim ${aim}.` });
-  };
-  add(f.charGap, 3, 'Letter gaps', 'units', 'short', 'long');
-  add(f.wordGap, 7, 'Word gaps', 'units', 'short', 'long');
-  add(f.dahRatio, 3, 'Dahs', 'dits', 'short', 'long');
-  return notes.sort((a, b) => b.off - a.off)[0]?.text ?? null;
+/** The note Send drill gives for this sending, by the same limits as the gauges; null when it has nothing to correct. */
+export function timingNote(f: FistReport, tolerance: Tolerance = 'normal'): string | null {
+  const note = oneNote(f, [], tolerance);
+  return note === oneNote(null) || note === WITHIN ? null : note;
 }
 
 export function advice(i: AdviceInput): Advice[] {
@@ -59,15 +54,22 @@ export function advice(i: AdviceInput): Advice[] {
   }
   const weak = i.chars.filter((c) => c.n >= ENOUGH && c.accuracy < WEAK).sort((a, b) => a.accuracy - b.accuracy).slice(0, 3);
   if (weak.length) {
+    const names = list(weak.map((c) => displayToken(c.t)));
+    const at = list(weak.map((c) => `${Math.round(c.accuracy * 100)}%`));
     out.push({
       id: 'weak',
-      title: `Copy ${list(weak.map((c) => displayToken(c.t)))}`,
-      why: `You hit ${list(weak.map((c) => `${Math.round(c.accuracy * 100)}%`))} over the last 30 days; a Pocket round brings ${weak.length > 1 ? 'them' : 'it'} up more often.`,
-      action: 'Start a Pocket round',
-      to: ['pocket', 'round', 'characters'],
+      title: `Copy ${names}`,
+      // One character alone is no exercise: it comes up more often in a Pocket round instead.
+      ...(weak.length > 1
+        ? {
+            why: `You copied these at ${at} over the last 30 days. This round plays only them.`,
+            action: `Practise ${names}`,
+            to: ['practice', 'copy', 'only', ...weak.map((c) => encodePart(c.t))],
+          }
+        : { why: `You copied it at ${at} over the last 30 days. It comes up more often in a Pocket round.`, action: 'Start a Pocket round', to: ['pocket', 'round', 'characters'] }),
     });
   }
-  const timing = i.fist && timingNote(i.fist);
+  const timing = i.fist && timingNote(i.fist, i.tolerance);
   if (timing) out.push({ id: 'timing', title: 'Sending timing', why: `From your last send: ${timing}`, action: 'Open the Send drill', to: ['practice', 'send'] });
   // A week with little practice says nothing about the balance.
   if (i.week.seconds >= 20 * 60 && i.week.sending / i.week.seconds < 0.2) {

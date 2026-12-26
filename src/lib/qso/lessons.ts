@@ -163,7 +163,7 @@ function sendWholeOver(c: Ctx): Step {
     title: 'Send your first over',
     explain: [
       'Put the whole turn together: both calls, thanks, your report, name and QTH, then hand it back.',
-      'Keep your speed comfortable, because clean slow keying is much easier to copy than rushed mistakes.',
+      'Send at a speed you can key cleanly. Slow, clean keying is easier to copy than fast keying with mistakes.',
     ],
     model: `${c.them.call} DE ${up(me.call)} R TNX ${first(c.them.name)} <BT> UR RST 579 579 <BT> NAME ${first(me.name)} ${first(me.name)} <BT> QTH ${where(me)} <BT> HW? ${c.them.call} DE ${up(me.call)} K`,
     outline: 'their call · DE · your call · R TNX and their name · UR RST and a report twice · NAME and yours twice · QTH and where you are · HW? · their call DE your call · K',

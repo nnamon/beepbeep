@@ -3,10 +3,12 @@
   import { go, route, href } from '../lib/state/router.svelte';
   import { settings } from '../lib/state/settings.svelte';
   import { currentLevel, trackLevels } from '../lib/train/session';
-  import { CHUNKS, COMMON_WORDS, QSO_WORDS, wordsFromKnown } from '../lib/train/words';
+  import { CHUNKS, COMMON_WORDS, QSO_WORDS, usesOnly, wordsFromKnown } from '../lib/train/words';
   import { getKv, setKv } from '../lib/state/db';
   import { customSetOf } from '../lib/state/records';
   import { ALL_TOKENS, DIGIT_TOKENS, LETTER_TOKENS, displayToken, isProsign } from '../lib/morse/code';
+  import { items } from '../lib/train/generate';
+  import { mulberry32 } from '../lib/util/random';
   import Button from '../ui/Button.svelte';
   import Icon from '../ui/Icon.svelte';
   import PocketRound from './PocketRound.svelte';
@@ -32,20 +34,25 @@
     wordsText = custom.words.join(' ');
   });
 
+  /** Whether enough of these can be made from these characters for a round (PocketRound asks for 2 different ones). */
+  function enough(kind: 'callsigns' | 'phrases', chars: Set<string>): boolean {
+    return new Set(items(mulberry32(7), kind, chars, 80).filter((x) => usesOnly(x, chars))).size >= 2;
+  }
+
   // A round needs at least two different things to ask.
   const ROUNDS = $derived([
     { id: 'characters', name: 'Characters', count: level.known.length, unit: 'characters', note: level.name },
-    { id: 'chunks', name: 'Chunks', count: wordsFromKnown(CHUNKS, known).length, unit: 'chunks', note: 'Common chunks heard as one sound: CQ, DE, TU, 5NN, ING' },
-    { id: 'words', name: 'Words', count: wordsFromKnown([...QSO_WORDS, ...COMMON_WORDS], known).length, unit: 'words', note: 'Operating and everyday words' },
-    { id: 'callsigns', name: 'Callsigns', count: null, unit: '', note: 'Generated callsigns with real prefixes' },
-    { id: 'phrases', name: 'Phrases', count: null, unit: '', note: 'Full lines from a QSO (a contact between two stations)' },
-    { id: 'custom', name: 'Custom', count: custom.chars.length + custom.words.length, unit: 'chosen', note: 'Characters and words you choose' },
+    { id: 'chunks', name: 'Chunks', count: wordsFromKnown(CHUNKS, known).length, unit: 'chunks', note: 'Hear common chunks as one sound each, such as CQ, DE, TU, 5NN and ING.' },
+    { id: 'words', name: 'Words', count: wordsFromKnown([...QSO_WORDS, ...COMMON_WORDS], known).length, unit: 'words', note: 'Copy everyday and on-air words made from your lesson.' },
+    { id: 'callsigns', name: 'Callsigns', count: enough('callsigns', known) ? null : 0, unit: '', note: 'Copy generated callsigns with real prefixes.' },
+    { id: 'phrases', name: 'Phrases', count: enough('phrases', known) ? null : 0, unit: '', note: 'Copy full lines from a QSO (a contact between two stations).' },
+    { id: 'custom', name: 'Custom', count: custom.chars.length + custom.words.length, unit: 'chosen', note: 'Practise the characters and words you choose.' },
   ]);
 
   /** The first lesson with enough characters for a round of these. */
   function opensAt(id: string): string {
     const list = id === 'chunks' ? CHUNKS : [...QSO_WORDS, ...COMMON_WORDS];
-    const l = levels.find((x) => wordsFromKnown(list, new Set(x.known)).length >= 2);
+    const l = levels.find((x) => (id === 'callsigns' || id === 'phrases' ? enough(id, new Set(x.known)) : wordsFromKnown(list, new Set(x.known)).length >= 2));
     return l ? `available from ${l.name}` : 'needs a later lesson';
   }
 

@@ -43,7 +43,7 @@
   }
 
   .on {
-    background: var(--signal);
-    border-color: var(--signal);
+    background: var(--rx);
+    border-color: var(--rx);
   }
 </style>

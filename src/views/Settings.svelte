@@ -168,7 +168,7 @@
       <label><span class="label">Callsign</span><input id="you-call" class="mono" bind:value={settings.you.call} autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="G4ABC" /></label>
       <label><span class="label">Name</span><input id="you-name" class="mono" bind:value={settings.you.name} autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ANN" /></label>
       <label><span class="label">QTH</span><input id="you-qth" class="mono" bind:value={settings.you.qth} autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="LEEDS" /></label>
-      <label><span class="label">Region (optional)</span><input id="you-region" class="mono" bind:value={settings.you.state} autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="TX, ON, JAPAN" /></label>
+      <label><span class="label">Region (optional)</span><input id="you-region" class="mono" bind:value={settings.you.state} autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="NSW, ON, JAPAN" /></label>
       <label><span class="label">SKCC member number (optional)</span><input id="you-skcc" class="mono" bind:value={settings.you.skcc} autocapitalize="characters" autocomplete="off" spellcheck="false" /></label>
     </div>
     <p class="muted small">
@@ -218,7 +218,7 @@
     <Toggle
       bind:checked={settings.useCourseSpeeds}
       label="Use lesson speeds"
-      detail="On the LICW track, receive drills and Hear it, send it use each lesson's speed instead of the sliders below: 12 wpm characters (8 wpm overall in BC1, 10 in BC2), then each stage's speed up to ADV. TTR+ and OverLearn still use the sliders below."
+      detail="On the LICW track, receive drills and Hear it, send it use each lesson's speed instead of the sliders below: 12 wpm characters (8 wpm overall in BC1, 10 wpm overall in BC2), then each stage's speed up to ADV 3. TTR+ and OverLearn still use the sliders below."
     />
     <p class="muted small">
       Classic Koch order: K M R S U A P T L O W I . N J E F 0 Y , V G 5 / Q 9 Z H 3 8 B ? 4 2 7 C 1 D 6 X, followed by
@@ -301,8 +301,8 @@
   <div class="group">
     <h2 id="set-band-conditions" tabindex="-1">Band conditions</h2>
     <p class="muted small">
-      These conditions apply to Copy drill, Tell two apart, Time to recognise (TTR), Sound surfing, Head copy, Sprint,
-      Pocket rounds and the QSO simulator. LICW exercises, Spot the new character, Hear it, send it and Learn QSOs always
+      These conditions apply to Copy drill, Tell two apart, Time to recognise (TTR), Sound surfing, Head copy, Callsign
+      and word sprint, Pocket and the QSO simulator. LICW exercises, Spot the new character, Hear it, send it and Learn QSOs always
       play clean.
     </p>
     <Segmented label="Noise" bind:value={settings.noise} options={[{ value: 0, label: 'No noise' }, { value: 1, label: 'Light' }, { value: 2, label: 'Moderate' }, { value: 3, label: 'Heavy' }]} />

@@ -13,6 +13,7 @@
     go = false,
     showSpace = true,
     disabled = false,
+    keys,
   }: {
     onkey: (k: string) => void;
     showDone?: boolean;
@@ -21,11 +22,18 @@
     go?: boolean;
     showSpace?: boolean;
     disabled?: boolean;
+    /** The lesson's characters, in the order they were learned. While they are few, a touch screen shows only these, as wide keys. */
+    keys?: string[];
   } = $props();
 
   /** On a computer with a mouse the drawn keys stay away until asked for: its own keyboard types the answers. */
   const desk = typeof matchMedia === 'function' && matchMedia('(hover: hover) and (pointer: fine)').matches;
   const drawn = $derived(!desk || settings.screenKeys);
+
+  const few = $derived(!desk && !!keys && keys.length > 1 && keys.length <= 15);
+  const short = $derived(few && settings.lessonKeys);
+  /** Four to a row, then five: at least 57 px wide on the narrowest phone. */
+  const across = $derived(keys ? Math.min(keys.length > 12 ? 5 : 4, keys.length) : 4);
 
   let layer: 'abc' | '123' = $state('abc');
 
@@ -81,7 +89,15 @@
 </script>
 
 <div class="kb" class:disabled class:bare={!drawn} role="group" aria-label="Answer keyboard">
-  {#if drawn}{#each rows as row, ri (ri)}
+  {#if drawn && short && keys}
+    <div class="lesson" style:grid-template-columns="repeat({across}, minmax(0, 1fr))">
+      {#each keys as k (k)}
+        <button type="button" class="key" aria-disabled={disabled || undefined} onclick={() => press(k)} aria-label={k.startsWith('<') ? `prosign ${displayToken(k)}` : k}>
+          <span class="mono" class:prosign={k.startsWith('<')}>{displayToken(k)}</span>
+        </button>
+      {/each}
+    </div>
+  {:else if drawn}{#each rows as row, ri (ri)}
     <div class="row" class:offset={layer === 'abc' && ri === 1}>
       {#if ri === 2}
         <button type="button" class="key fn" aria-disabled={disabled || undefined} onclick={() => (layer = layer === 'abc' ? '123' : 'abc')}>
@@ -99,8 +115,10 @@
       {/if}
     </div>
   {/each}{/if}
-  {#if (drawn && showSpace) || showDone}
+  {#if (drawn && (showSpace || few)) || showDone}
     <div class="row">
+      {#if few}<button type="button" class="key fn" onclick={() => (settings.lessonKeys = !settings.lessonKeys)}>{short ? 'All keys' : 'Lesson keys'}</button>{/if}
+      {#if short}<button type="button" class="key fn" aria-disabled={disabled || undefined} onclick={() => press('DEL')} aria-label="Delete">Del</button>{/if}
       {#if drawn && showSpace}<button type="button" class="key space" aria-disabled={disabled || undefined} onclick={() => press(' ')}>space</button>{/if}
       {#if showDone}<button type="button" class="key done" class:go aria-disabled={disabled || undefined} onclick={() => press('DONE')}>{done}{#if !drawn}<span class="cap" aria-hidden="true">Enter</span>{/if}</button>{/if}
     </div>
@@ -157,6 +175,15 @@
     display: flex;
     gap: 5px;
     justify-content: center;
+  }
+
+  .lesson {
+    display: grid;
+    gap: 6px;
+  }
+
+  .disabled .lesson {
+    opacity: 0.5;
   }
 
   .offset {

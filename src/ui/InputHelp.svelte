@@ -4,6 +4,8 @@
   import { signal } from '../lib/state/signal.svelte';
   import { href } from '../lib/state/router.svelte';
   import { straightOnly } from '../lib/train/session';
+
+  const finger = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 </script>
 
 <p class="help muted">
@@ -18,7 +20,7 @@
       <button type="button" class="switch" onclick={() => (settings.input = 'touch')}>use the touch key</button>.
     {/if}
   {:else if settings.input === 'touch'}
-    Hold the touch pad at the bottom of the screen, or hold Space.
+    {finger ? 'Hold the pad at the bottom of the screen to send.' : 'Hold the pad at the bottom of the screen, or hold Space on the keyboard.'}
   {:else if settings.input === 'straight'}
     Hold Space to key. A real straight key on a VBand USB adapter works too.
   {:else if straightOnly()}

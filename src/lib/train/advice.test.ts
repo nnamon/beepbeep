@@ -59,19 +59,26 @@ describe('what to work on', () => {
     });
     expect(a.map((x) => x.id)).toEqual(['pair', 'weak', 'timing']);
     expect(a[1].title).toBe('Copy M and K');
-    expect(a[1].why).toBe('You hit 50% and 60% over the last 30 days; a Pocket round brings them up more often.');
+    expect(a[1].why).toBe('You copied these at 50% and 60% over the last 30 days. This round plays only them.');
+    expect(a[1].to).toEqual(['practice', 'copy', 'only', 'M', 'K']);
     expect(a[2].why).toBe('From your last send: Word gaps short: 4.8 units, aim 7.');
   });
   it('writes about one character in the singular', () => {
-    expect(advice({ ...none, chars: [{ t: '<AR>', n: 10, accuracy: 0.5 }] })[0].why).toBe('You hit 50% over the last 30 days; a Pocket round brings it up more often.');
+    expect(advice({ ...none, chars: [{ t: '<AR>', n: 10, accuracy: 0.5 }] })[0].why).toBe('You copied it at 50% over the last 30 days. It comes up more often in a Pocket round.');
   });
   it('mentions the sending share only after 20 minutes in the week', () => {
     expect(advice({ ...none, week: { seconds: 600, sending: 0 } })).toEqual([]);
     expect(advice({ ...none, week: { seconds: 2400, sending: 120 } })[0].why).toContain('Sending was 5% of your practice');
   });
-  it('names the timing figure furthest off, and leaves unmeasured ones out', () => {
+  it('agrees with the gauges: long word gaps are fine, and the Timing notes setting counts', () => {
+    expect(timingNote({ ...fist, wordGap: 9.5 })).toBeNull();
+    const slack = { ...fist, dahRatio: 2.4 };
+    expect(timingNote(slack, 'tight')).toBe('Dahs short: 2.4 dits, aim 3.');
+    expect(timingNote(slack, 'loose')).toBeNull();
+  });
+  it('leaves unmeasured figures out', () => {
     expect(timingNote({ ...fist, charGap: null, wordGap: null, dahRatio: 2.2 })).toBe('Dahs short: 2.2 dits, aim 3.');
-    expect(timingNote({ ...fist, charGap: 4.5, dahRatio: 2.4 })).toBe('Letter gaps long: 4.5 units, aim 3.');
+    expect(timingNote({ ...fist, charGap: 4.8, wordGap: null })).toBe('Letter gaps long: 4.8 units, aim 3.');
   });
 });
 

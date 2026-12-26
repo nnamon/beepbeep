@@ -16,7 +16,9 @@
 
   const marks = $derived(tokens.map((t) => buildSchedule(t, { charWpm: 20, leadIn: 0, tail: 0 }).marks));
   const long = (m: { start: number; end: number }[]) => m[m.length - 1].end - m[0].start;
-  const span = $derived(Math.max(0.01, ...marks.map(long)));
+  /** One scale for every lesson, as wide as a zero: an E is a dot in its place, not a bar the size of a T. */
+  const FULL = long(buildSchedule('0', { charWpm: 20, leadIn: 0, tail: 0 }).marks);
+  const span = $derived(Math.max(FULL, ...marks.map(long)));
 
   let playing = $state(-1);
   let lit = $state(0);

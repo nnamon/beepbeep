@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
+  import KeyTape from '../ui/KeyTape.svelte';
   import Button from '../ui/Button.svelte';
   import Segmented from '../ui/Segmented.svelte';
   import TokenText from '../ui/TokenText.svelte';
@@ -282,7 +283,7 @@
   {#if settings.input === 'straight' || settings.input === 'iambicA' || settings.input === 'iambicB'}
     <p class="muted small">
       Use Space (or [ and ]) for a straight key, and [ and ] (or Z and X) for paddles. A real key on a VBand USB adapter
-      works the same way: pick Straight key or Paddles here and the adapter maps your key to the Ctrl keys.
+      works the same way: left Ctrl is the straight key or the dit paddle, and right Ctrl is the dah paddle.
     </p>
   {/if}
   {#if straightOnly()}
@@ -387,6 +388,8 @@
     <p class="muted">Send <span class="mono">V V V</span> to measure your sending speed and check your tone.</p>
     {#if cal === 'listening'}
       <p class="muted">Listening, {calLeft} s left</p>
+      <div class="left" aria-hidden="true"><span style:width="{(calLeft / CAL_SECONDS) * 100}%"></span></div>
+      <KeyTape live={() => calLive} />
     {/if}
     {#if calText}<TokenText tokens={textTokens(calText).map((t) => ({ t }))} size="l" />{/if}
     {#if calNote}<p>{calNote}</p>{/if}
@@ -422,6 +425,19 @@
 </section>
 
 <style>
+  /* The time left to send in, running down. */
+  .left {
+    height: 4px;
+    background: var(--line);
+  }
+
+  .left span {
+    display: block;
+    height: 100%;
+    background: var(--signal);
+    transition: width 1s linear;
+  }
+
   .title {
     display: flex;
     flex-wrap: wrap;

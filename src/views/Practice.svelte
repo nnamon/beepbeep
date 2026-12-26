@@ -93,7 +93,7 @@
     { group: 'Send and copy', items: [
       { id: 'hear-send', name: 'Hear it, send it', text: 'Listen to a character or word, then key it straight back.' },
       { id: 'qso-learn', name: 'Learn QSOs', text: 'Walk through each part of a QSO (a contact between two stations), with each step checked.', href: href('qso', 'learn') },
-      { id: 'qso', name: 'QSO simulator', text: 'Make full contacts with a simulated operator: a chat, a contest, a park activation and more.', href: href('qso') },
+      { id: 'qso', name: 'QSO simulator', text: 'Make full contacts with a simulated operator: a chat, a contest or a quick exchange.', href: href('qso') },
     ] },
     { group: 'Copy', items: [
       { id: 'copy', name: 'Copy drill', text: 'Type groups or words built from your lesson.' },
@@ -103,8 +103,8 @@
       { id: 'ifr', name: 'Sound surfing', text: 'Copy a steady stream without pausing.' },
       { id: 'head-copy', name: 'Head copy', text: 'Listen without writing, then answer questions on what you heard.' },
       { id: 'sprint', name: 'Callsign and word sprint', text: 'Copy callsigns or words as the speed climbs.' },
-      { id: 'comfort', name: 'Comfort session', text: `Copy comfortably at ${settings.comfortWpm} wpm.`, href: href('practice', 'copy', 'comfort') },
-      { id: 'stretch', name: 'Stretch session', text: `Push your copy speed at ${settings.stretchWpm} wpm.`, href: href('practice', 'copy', 'stretch') },
+      { id: 'comfort', name: 'Comfort session', text: `Copy a round at your comfort speed, ${settings.comfortWpm} wpm.`, href: href('practice', 'copy', 'comfort') },
+      { id: 'stretch', name: 'Stretch session', text: `Copy a round at your stretch speed, ${settings.stretchWpm} wpm.`, href: href('practice', 'copy', 'stretch') },
     ] },
   ]);
 </script>
@@ -153,7 +153,7 @@
         <div class="ask" role="group" aria-labelledby="ask-h">
           <h2 id="ask-h">LICW strict mode</h2>
           <p class="muted">
-            Strict mode follows the LICW method closely: it hides rhythm bars and the character reference, holds your
+            Strict mode follows the LICW method: it hides rhythm bars and the character reference, holds your
             decoded sending and receive answers until the end, and keeps BC lessons on the straight key. You can switch
             this anytime in Settings.
           </p>
@@ -305,15 +305,16 @@
           <div class="col">
             {#each col as g (g.group)}
               <section class="modes" aria-labelledby="g-{g.group}">
-                <h3 id="g-{g.group}">{g.group}</h3>
+                <h3 id="g-{g.group}"><span class="hue" aria-hidden="true">{#if g.group !== 'Copy'}<span class="tx"></span>{/if}{#if g.group !== 'Send'}<span class="rx"></span>{/if}</span>{g.group}</h3>
                 <ul>
                   {#each g.items as m (m.id)}
                     {@const when = lastDone(m.id)}
                     <li>
                       <a href={m.href ?? href('practice', m.id)}>
                         <span class="name">{m.name}</span>
-                        {#if when}<span class="when muted"><span class="visually-hidden">, last done </span>{when}</span>{/if}
+                        <span class="when muted">{#if when}<span class="visually-hidden">, last done </span>{when}{/if}</span>
                         <span class="text muted">{m.text}</span>
+                        <span class="chev"><Icon name="forward" size={16} /></span>
                       </a>
                     </li>
                   {/each}
@@ -710,7 +711,7 @@
 
   .modes a {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto auto;
     align-content: center;
     column-gap: var(--s-2);
     min-height: 60px;
@@ -720,7 +721,37 @@
   }
 
   .modes .text {
-    grid-column: 1 / -1;
+    grid-column: 1 / 3;
+  }
+
+  .chev {
+    grid-column: 3;
+    grid-row: 1 / 3;
+    align-self: center;
+    display: flex;
+    color: var(--muted);
+  }
+
+  .modes a:hover .chev {
+    color: var(--ink);
+  }
+
+  /* Amber for sending, blue for receiving, as on every drill's display. */
+  .hue {
+    display: inline-flex;
+    gap: 3px;
+    margin-right: var(--s-1);
+    vertical-align: 0.1em;
+  }
+
+  .hue span {
+    width: 8px;
+    height: 8px;
+    background: var(--rx);
+  }
+
+  .hue .tx {
+    background: var(--signal);
   }
 
   .when {

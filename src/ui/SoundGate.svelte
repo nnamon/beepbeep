@@ -1,3 +1,8 @@
+<script module lang="ts">
+  /** True while the bar that turns sound on shows: its button plays a tone, so nothing else needs to offer one. */
+  export const soundGate = $state({ shut: false });
+</script>
+
 <script lang="ts">
   // iPhone and iPad: audio starts only from a tap, and the ringer switch mutes
   // web audio unless the page asks for playback. One tap here does both and
@@ -13,6 +18,10 @@
     check();
     const t = setInterval(check, 700);
     return () => clearInterval(t);
+  });
+
+  $effect(() => {
+    soundGate.shut = IS_IOS && !running;
   });
 
   async function enable() {

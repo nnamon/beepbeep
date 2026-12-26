@@ -13,8 +13,12 @@
     onfollow,
   }: { signals: RadioSignal[]; followed: number | null; quiet: (s: RadioSignal) => boolean; onfollow: (id: number) => void } = $props();
 
-  const LO = 200;
-  const HI = 3000;
+  // Most Morse sits between 400 and 1100 Hz, so that part fills the width; it
+  // widens to everything Radio reads when a signal is outside it.
+  const wide = $derived(signals.some((s) => s.pitch < 320 || s.pitch > 1360));
+  const LO = $derived(wide ? 200 : 300);
+  const HI = $derived(wide ? 3000 : 1400);
+  const TICKS = $derived(wide ? [500, 1000, 1500, 2000, 2500] : [400, 600, 800, 1000, 1200]);
   let canvas: HTMLCanvasElement;
   let width = $state(0);
   const pct = (hz: number) => ((hz - LO) / (HI - LO)) * 100;
@@ -84,7 +88,7 @@
     {/each}
   </div>
   <div class="ticks" aria-hidden="true">
-    {#each [500, 1000, 1500, 2000, 2500] as f (f)}<span class="num" style:left="{pct(f)}%">{f}{f === 2500 ? ' Hz' : ''}</span>{/each}
+    {#each TICKS as f, i (f)}<span class="num" style:left="{pct(f)}%">{f}{i === TICKS.length - 1 ? ' Hz' : ''}</span>{/each}
   </div>
 </div>
 
@@ -187,16 +191,9 @@
       height: var(--target-min);
     }
 
-    /* The figures sit inside the plot, so the text below keeps its room. */
     .ticks {
-      position: absolute;
-      right: 0;
-      bottom: 0;
-      left: 0;
       height: 15px;
-      border-top: 0;
       line-height: 15px;
-      pointer-events: none;
     }
   }
 

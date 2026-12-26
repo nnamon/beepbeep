@@ -8,6 +8,7 @@
   import DrillFrame from '../../ui/DrillFrame.svelte';
   import Display from '../../ui/Display.svelte';
   import Readout from '../../ui/Readout.svelte';
+  import SpeedSteps from '../../ui/SpeedSteps.svelte';
   import Button from '../../ui/Button.svelte';
   import Segmented from '../../ui/Segmented.svelte';
   import Keyboard from '../../ui/Keyboard.svelte';
@@ -93,8 +94,7 @@
   function onkey(k: string) {
     if (stage !== 'playing') return;
     if (k === 'DEL') typed.pop();
-    else if (k === 'DONE') finish();
-    else typed.push(k);
+    else if (k !== 'DONE') typed.push(k);
   }
 
   function finish() {
@@ -143,6 +143,7 @@
 <DrillFrame title="Sound surfing" eyebrow="{level.name} · {receiveSpeeds().charWpm} wpm" running={stage === 'playing'} progress={stage === 'playing' ? gone : null}>
   {#if stage === 'ready'}
     <div class="intro">
+      <SpeedSteps overall={false} />
       <Segmented
         label="Length"
         bind:value={length}
@@ -157,7 +158,7 @@
     <Display label="Receiving" tone="rx" live meta="{receiveSpeeds().charWpm} wpm">
       <p class="typed mono" aria-live="off">{typed.slice(-14).join('')}<span class="caret" aria-hidden="true"></span></p>
     </Display>
-    <Keyboard {onkey} />
+    <Keyboard {onkey} showDone={false} keys={level.known} />
   {:else if result}
     <Readout
       big
@@ -219,11 +220,4 @@
     white-space: pre;
   }
 
-  .caret {
-    flex: none;
-    width: 3px;
-    height: 0.8em;
-    margin: 0 50% 0 var(--s-half);
-    background: var(--signal);
-  }
 </style>

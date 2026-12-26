@@ -415,6 +415,10 @@
 <svelte:window onkeydown={onkey} onkeyup={(e) => press(e, false)} onpointerdown={(e) => press(e, true)} onpointerup={(e) => press(e, false)} />
 
 {#snippet station()}
+      {#if !ready}
+        <p>The lessons build your replies from your callsign, name and QTH. Fill them in, or start with practice details: N0CALL, SAM and SINGAPORE. You can change them at any time.</p>
+        <div><Button kind="primary" onclick={practiceDetails}>Use practice details</Button></div>
+      {/if}
       <div class="fields">
         <label><span class="label">Callsign</span><input bind:value={settings.you.call} autocapitalize="characters" autocomplete="off" spellcheck="false" /></label>
         <label><span class="label">Name</span><input bind:value={settings.you.name} autocapitalize="characters" autocomplete="off" spellcheck="false" /></label>
@@ -425,10 +429,6 @@
         The lessons put these details into the replies you send. If you don't have a licence yet, make one up (like
         N0CALL). Leave Region blank for a city-state like Singapore.
       </p>
-      {#if !ready}
-        <p class="warn">Fill in your callsign, name and QTH first so the lessons can build your replies.</p>
-        <Button onclick={practiceDetails}>Use practice details</Button>
-      {/if}
 {/snippet}
 
 {#if !lesson}
@@ -458,12 +458,12 @@
         <Segmented label="Your part" bind:value={settings.qsoInput} options={[{ value: 'key', label: 'Key it' }, { value: 'type', label: 'Type it' }]} />
       </div>
     </div>
-    <p class="muted small">Try typing first to learn the structure, then switch to keying. Drop from full text to an outline, and finally nothing, as it sticks.</p>
+    <p class="muted small">Type your replies to practise what goes in them, or key them to practise sending. Show the full text, an outline of it, or nothing.</p>
 
     <ol class="lessons">
       {#each LESSONS as l, i (l.id)}
         <li>
-          <a href={href('qso', 'learn', l.id)} aria-disabled={!ready}>
+          <a href={href('qso', 'learn', l.id)}>
             <span class="n num" class:did={done[l.id]}>{#if done[l.id]}<Icon name="check" size={18} />{:else}{i + 1}{/if}</span>
             <span class="name">{l.name}</span>
             <span class="text muted">{l.summary}</span>
@@ -731,10 +731,6 @@
     text-decoration: none;
   }
 
-  .lessons a[aria-disabled='true'] {
-    pointer-events: none;
-    opacity: 0.55;
-  }
 
   .lessons a:hover .name {
     text-decoration: underline;

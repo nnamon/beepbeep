@@ -236,7 +236,7 @@
     const intendedWord = textTokens(prompt).join('').split(' ').find((w) => w && text.startsWith(w.slice(0, 2))) ?? text;
     const std = buildSchedule(merged ? prompt.split(' ').slice(0, 2).join(' ') : intendedWord, { charWpm: report.wpm, leadIn: 0, tail: 0 });
     return [
-      { label: 'yours', marks, tone: 'tx' },
+      { label: 'yours', marks, chars: pick.filter((c) => c.token && c.marks.length).map((c) => ({ token: c.token!, start: c.marks[0].start, end: c.marks[c.marks.length - 1].end })), tone: 'tx' },
       { label: 'standard', marks: std.marks.slice(0, Math.max(marks.length, 1) + 2), style: 'outline' },
     ];
   }

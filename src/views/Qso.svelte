@@ -52,6 +52,7 @@
   import Toggle from '../ui/Toggle.svelte';
   import TokenText, { type Tok } from '../ui/TokenText.svelte';
   import InputHelp from '../ui/InputHelp.svelte';
+  import { guideFor } from '../lib/qso/guide';
   import KeyTape from '../ui/KeyTape.svelte';
   import { engine, type Playback } from '../lib/audio/engine';
   import { LiveDecoder } from '../lib/audio/live';
@@ -371,8 +372,16 @@
   }
 
   /** The station sends (or sends `again` once more), then it is your turn, or the contact is over. */
+  /** What the station is sending, or sent last: the boxes for it are marked while they are empty. */
+  let nowSending = $state('');
+  const coming = (f: FieldKey) => {
+    if (strict() || stage !== 'running' || !bot?.active || copied[f].trim()) return false;
+    return ` ${nowSending} `.includes(` ${asKeyed(bot.active, f).toUpperCase()} `);
+  };
+
   async function botSays(turns: BotTurn[], again?: Audio) {
     turn = 'bot';
+    nowSending = turns.map((t) => t.text).join(' ').toUpperCase();
     armed = null;
     const ctx = await engine.ensure();
     if (gone || stage !== 'running') return;
@@ -633,6 +642,12 @@
     } else if (e.key === 'Escape' && tag !== 'INPUT') stop();
   }
 
+  /** Your details in the examples of what to send, with stand-ins for what is blank. */
+  const guideMe = $derived.by(() => {
+    const y = settings.you;
+    const up = (s: string, other: string) => s.trim().toUpperCase() || other;
+    return { call: up(y.call, 'N0CALL'), name: up(y.name, 'SAM'), qth: up(y.qth, 'SINGAPORE'), state: up(y.state, ''), skcc: up(y.skcc, '') };
+  });
   const toks = (s: string): Tok[] => textTokens(s).map((t) => ({ t }));
   const mins = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
@@ -666,7 +681,10 @@
 
 {#if stage === 'setup'}
   <section class="setup">
-    <h1>QSO</h1>
+    <div class="title">
+      <h1>QSO</h1>
+      <div class="begin"><Button kind="primary" onclick={start} disabled={signal.starting}>Start QSO</Button></div>
+    </div>
     <p class="learn">
       Practise a QSO (a contact between two stations) with a simulated operator that responds to what you send. If you
       haven't made a contact before, start with <a href={href('qso', 'learn')}>Learn QSOs</a> to walk through each part
@@ -718,7 +736,6 @@
         <InputHelp />
       </div>
     </div>
-    <div class="begin"><Button kind="primary" onclick={start} disabled={signal.starting}>Start QSO</Button></div>
   </section>
 {:else}
   <section class="run">
@@ -832,9 +849,19 @@
           <h3>{working ? `Copy what ${working} sends` : format === 'pileup' ? 'Copy the station you work' : 'Copy what they send'}</h3>
           <div class="copy">
             {#each fields as f (f)}
-              <label><span class="label">{LABEL[f]}</span><input class="mono" bind:value={copied[f]} autocapitalize="characters" autocomplete="off" spellcheck="false" /></label>
+              <label class:coming={coming(f)}><span class="label">{LABEL[f]}{#if coming(f)}<span class="now">{turn === 'bot' ? 'being sent now' : 'just sent'}</span>{/if}</span><input class="mono" bind:value={copied[f]} autocapitalize="characters" autocomplete="off" spellcheck="false" /></label>
             {/each}
           </div>
+          {#if !strict()}
+            <details class="guide">
+              <summary>What to send in this format</summary>
+              <ol>
+                {#each guideFor(format, opener, guideMe, bot?.active?.call ?? 'DL1ABC') as g (g.what)}
+                  <li>{g.what}<TokenText tokens={toks(g.send)} size="s" /></li>
+                {/each}
+              </ol>
+            </details>
+          {/if}
         </aside>
       {/if}
     </div>
@@ -854,6 +881,13 @@
     display: flex;
     flex-direction: column;
     gap: var(--s-3);
+  }
+
+  .title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-2);
   }
 
   .setup,
@@ -922,7 +956,7 @@
   }
 
   .formats label.on {
-    border-left-color: var(--ink);
+    border-left-color: var(--signal);
     background: var(--surface-2);
   }
 
@@ -1134,6 +1168,35 @@
     color: var(--signal);
   }
 
+  /* The station has sent this one, or is sending it: only that it came, never what it was. */
+  .coming input {
+    border-left: 3px solid var(--rx);
+  }
+
+  .now {
+    margin-left: var(--s-1);
+    color: var(--rx);
+    font-weight: var(--weight-regular);
+  }
+
+  .guide summary {
+    display: flex;
+    align-items: center;
+    min-height: var(--target);
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .guide ol {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-1);
+    margin: 0;
+    padding-left: 1.4em;
+    font-size: var(--size-s);
+  }
+
   .side {
     display: flex;
     flex-direction: column;
@@ -1205,7 +1268,12 @@
 
   /* On a phone held upright Start stays on screen, above the tab bar, however long the list of formats is. */
   @media (max-width: 760px) and (min-height: 501px) {
+    .title {
+      display: contents;
+    }
+
     .begin {
+      order: 1;
       position: sticky;
       bottom: var(--tabbar);
       z-index: 4;

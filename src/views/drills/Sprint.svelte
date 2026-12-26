@@ -84,7 +84,6 @@
   }
 
   function onkey(k: string) {
-    if (stage === 'shown' && k === 'DONE') return void next();
     if (stage !== 'typing' && stage !== 'playing') return;
     if (k === 'DEL') typed.pop();
     // Enter with nothing typed before it has finished playing is a stray press.
@@ -146,6 +145,7 @@
 
 <DrillFrame title="Callsign and word sprint" eyebrow={material === 'callsigns' ? 'Callsigns' : 'Words'} count={stage !== 'ready' && stage !== 'done' ? `${Math.min(n + 1, ROUND)} / ${ROUND}` : ''}
   running={stage !== 'ready' && stage !== 'done'}
+  review={stage === 'shown'}
   answers={stage !== 'ready' ? log.map((l) => (strict() && stage !== 'done' ? 'in' : l.ok ? 'ok' : 'miss')) : undefined}
   total={ROUND}
 >
@@ -181,27 +181,35 @@
         </Display>
       {/if}
     </div>
-    <Keyboard {onkey} done={stage === 'shown' ? 'Next' : 'Done'} go={stage === 'shown'} showSpace={material === 'words'} />
+    {#if stage !== 'shown'}<Keyboard {onkey} showSpace={material === 'words'} keys={currentLevel().known} />{/if}
   {/if}
 
   {#snippet footer()}
     {#if stage !== 'ready' && stage !== 'done'}
-      <Button onclick={replay} disabled={stage === 'playing'}>Replay</Button>
+      {#if stage === 'shown'}<Button kind="primary" onclick={next} hint="Enter">Next</Button>{/if}
+      <Button onclick={replay} disabled={stage === 'playing'} hint={stage === 'shown' ? 'R' : ''}>Replay</Button>
       {#if log.length}<Button kind="quiet" onclick={finishEarly} hint="Esc">Finish now</Button>{/if}
     {:else}
-      <Button kind={stage === 'done' ? againKind() : 'primary'} onclick={start}>{stage === 'done' ? 'Again' : 'Start'}</Button>
+      <Button kind={stage === 'done' ? againKind() : 'primary'} onclick={start} hint="Enter">{stage === 'done' ? 'Again' : 'Start'}</Button>
     {/if}
   {/snippet}
 </DrillFrame>
 
 <svelte:window
   onkeydown={(e) => {
+    // The press that sent the answer in is not also Next.
+    if (e.defaultPrevented) return;
     if (e.key === 'Escape' && log.length && stage !== 'ready' && stage !== 'done') {
       e.preventDefault();
       finishEarly();
     } else if (e.key === 'Enter' && (stage === 'ready' || stage === 'done') && !forControl(e)) {
       e.preventDefault();
       void start();
+    } else if (stage === 'shown' && !e.repeat && !forControl(e) && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        void next();
+      } else if (e.key.toLowerCase() === 'r') void replay();
     }
   }}
 />
@@ -220,14 +228,6 @@
     font-size: var(--size-xl);
   }
 
-  .caret {
-    display: inline-block;
-    width: 0.08em;
-    height: 0.8em;
-    margin-left: 0.1em;
-    vertical-align: -0.06em;
-    background: var(--signal);
-  }
 
   .list {
     list-style: none;

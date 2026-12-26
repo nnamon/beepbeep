@@ -87,6 +87,8 @@ export interface Settings {
   headphones: boolean;
   /** On a computer: draw the answer keys under the drill as well. */
   screenKeys: boolean;
+  /** On a touch screen: in early lessons draw only the lesson's characters, as wide keys. */
+  lessonKeys: boolean;
   /** Learn QSOs: how much of what to send is shown, and whether you key or type it. */
   qsoHelp: 'text' | 'outline' | 'none';
   qsoInput: 'key' | 'type';
@@ -136,6 +138,7 @@ const DEFAULTS: Settings = {
   autoTaper: false,
   headphones: false,
   screenKeys: false,
+  lessonKeys: true,
   stationMix: 'auto',
   qsoHelp: 'text',
   qsoInput: 'key',

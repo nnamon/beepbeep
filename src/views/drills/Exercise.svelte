@@ -303,7 +303,11 @@
           <TokenText tokens={textTokens(current.cw || current.speech).map((t) => ({ t }))} size={(current.cw || current.speech).length > 7 ? 'xl' : 'display'} />
           {#if current.speech && current.speech.toUpperCase() !== current.cw}<p class="muted">{current.speech}</p>{/if}
         {:else if !finishedRun}
-          <span class="blank" aria-hidden="true"></span>
+          {#if ex.recipe.steps}
+            <!-- The speed steps while you listen, so it says how fast this one is. -->
+            <p class="now num">{st.wpm} wpm</p>
+            {#if st.fwpm < st.wpm}<p class="muted">{st.fwpm} wpm overall</p>{/if}
+          {:else}<span class="blank" aria-hidden="true"></span>{/if}
         {/if}
         </Display>
       </div>
@@ -377,6 +381,13 @@
     text-decoration: underline;
     padding: 0;
     font: inherit;
+  }
+
+  .now {
+    color: var(--rx);
+    font-size: var(--size-xl);
+    font-weight: var(--weight-strong);
+    line-height: 1.2;
   }
 
   .blank {

@@ -132,6 +132,7 @@
   .pad.on {
     border-color: var(--signal);
     background: var(--signal-soft);
+    transform: translateY(2px);
   }
 
   .name {

@@ -13,6 +13,7 @@
     answers,
     total = 0,
     running = false,
+    review = false,
     back = 'practice',
     side,
     children,
@@ -28,6 +29,8 @@
     total?: number;
     /** Something is playing or being answered: on a phone it gets the whole screen. */
     running?: boolean;
+    /** The answer is showing: on a phone the buttons take the place of the answer keys, Next at the bottom under the thumbs. */
+    review?: boolean;
     back?: string;
     side?: Snippet;
     children: Snippet;
@@ -49,7 +52,7 @@
   }}
 />
 
-<section class="drill" class:wide={!!side}>
+<section class="drill" class:wide={!!side} class:review>
   <div class="top">
     <a class="back" href={href(back)} aria-label="Back"><Icon name="back" size={18} /></a>
     <div class="titles">
@@ -213,9 +216,24 @@
       order: 3;
     }
 
-    .drill:has(.main > :global(.kb)) {
+    .drill:has(.main > :global(.kb)),
+    .drill.review {
       flex: 1;
       width: 100%;
+    }
+
+    .review .footer {
+      position: sticky;
+      bottom: calc(var(--tabbar) + var(--s-1));
+      z-index: 5;
+      margin-top: auto;
+      padding-top: var(--s-1);
+      background: var(--bg);
+    }
+
+    .review .footer :global(.btn.primary) {
+      order: 1;
+      flex: 1 1 100%;
     }
 
     .drill:has(.main > :global(.kb)) .main {

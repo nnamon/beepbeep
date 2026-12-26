@@ -340,7 +340,7 @@
     <div class="center well" aria-busy="true"></div>
   {:else if phase === 'empty'}
     {#if stage === 'custom'}
-      <p class="muted">Add at least two characters or words to your custom set on the Pocket screen.</p>
+      <p class="muted">Add at least 2 characters or words to your custom set on the Pocket screen.</p>
     {:else}
       <p class="muted">Your lesson ({level.name}) doesn't have enough characters for {title.toLowerCase()} yet. Pick another round, or build a custom set.</p>
     {/if}
@@ -401,7 +401,7 @@
       {#if phase === 'reveal' && last && !strict()}
         <span class="label">{last.ok ? 'Right' : 'It was'}</span>
         <Compare want={last.item} got={last.got} />
-        {#if last.rows.length && !strict()}<div class="rhythm"><RhythmView rows={last.rows} labelWidth={90} /></div>{/if}
+        {#if last.rows.length && !strict()}<div class="rhythm"><RhythmView rows={last.rows} labelWidth={90} unit={1.2 / receiveSpeeds().charWpm} /></div>{/if}
       {:else}
         <span class="muted">Tap to replay</span>
         <p class="typed mono">{typed.join('') || ' '}</p>
@@ -411,7 +411,7 @@
       {#if phase === 'reveal' && last && !last.ok}
         <Button kind="primary" wide onclick={next} hint="Enter">Next</Button>
       {/if}
-      <Keyboard {onkey} showSpace={!single} showDone={!single} disabled={phase !== 'quiz'} />
+      <Keyboard {onkey} showSpace={!single} showDone={!single} disabled={phase !== 'quiz'} keys={stage === 'custom' ? undefined : level.known} />
     </div>
   {/if}
 </section>

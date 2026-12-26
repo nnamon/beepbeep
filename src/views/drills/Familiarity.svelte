@@ -149,12 +149,12 @@
   {#if !targets.length}
     <p class="lead">{level.name} doesn't add any new characters, so there is nothing to spot here.</p>
   {:else if stage === 'ready'}
-    <p class="lead">A new character from this lesson plays three times on its own first.</p>
+    <p class="lead">A new character from this lesson plays 3 times on its own first.</p>
     <p class="muted lead">Then it plays mixed in with other characters. Tap whenever you hear it, and its name is revealed once you catch most of them.</p>
   {:else if stage === 'intro' || stage === 'playing'}
     <Display label="Receiving" tone="rx" live>
       <p class="big">{stage === 'intro' ? 'Listen for this sound.' : 'Tap whenever you hear it.'}</p>
-      <p class="muted">{stage === 'intro' ? 'It plays three times on its own. Then tap the pad each time it comes up among the others.' : 'It is mixed in with other characters now.'}</p>
+      <p class="muted">{stage === 'intro' ? 'It plays 3 times on its own. Then tap the pad each time it comes up among the others.' : 'It is mixed in with other characters now.'}</p>
     </Display>
     <button type="button" class="tap" aria-disabled={stage === 'intro'} onpointerdown={tap}>Tap<span class="muted">{stage === 'intro' ? 'Wait for the mix' : 'Space'}</span></button>
   {:else if stage === 'scored'}

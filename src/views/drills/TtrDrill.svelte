@@ -6,6 +6,7 @@
   import { onDestroy } from 'svelte';
   import DrillFrame from '../../ui/DrillFrame.svelte';
   import Display from '../../ui/Display.svelte';
+  import SpeedSteps from '../../ui/SpeedSteps.svelte';
   import Button from '../../ui/Button.svelte';
   import Keyboard from '../../ui/Keyboard.svelte';
   import TokenText from '../../ui/TokenText.svelte';
@@ -33,6 +34,8 @@
   let pressed = $state('');
   /** Every answer this run, for the summary at the end (the only answers shown in LICW strict mode). */
   let results = $state<{ ch: string; outcome: 'before' | 'late' | 'wrong'; pressed: string }[]>([]);
+  /** The character has played: the time left before the voice runs down. */
+  let counting = $state(false);
   let recent: number[] = [];
   let got = 0;
   let stopFlag = false;
@@ -62,11 +65,13 @@
         (async () => {
           await pb.done;
           const left = endPerf + delay * 1000 - performance.now();
+          counting = !stopFlag && !!pending && left > 0;
           if (left > 0) await wait(left);
           return '';
         })(),
       ]);
       pending = null;
+      counting = false;
       // Stopped or left: this one wasn't answered, so it isn't scored.
       if (stopFlag) break;
       const ms = key ? Math.max(0, performance.now() - endPerf) : delay * 1000;
@@ -137,12 +142,15 @@
   answers={running || results.length ? results.map((r) => (strict() && running ? 'in' : r.outcome === 'before' ? 'ok' : 'miss')) : undefined}
   total={MAX}
 >
+  {#if !running && !results.length}<SpeedSteps overall={false} />{/if}
   <div class="row">
     <div class="delay">
       <span class="label">Time before the voice</span>
       <p class="figure"><span class="num">{delay.toFixed(2)}</span> s</p>
-      <!-- 0.3 to 3 seconds, the range the drill uses. -->
-      <span class="scale" aria-hidden="true"><span style:width="{((delay - 0.3) / 2.7) * 100}%"></span></span>
+      <!-- Before a round, where the delay sits between 0.3 and 3 seconds. In one, it empties from the end of the character to the voice. -->
+      <span class="scale" class:running aria-hidden="true"
+        >{#if running}<span class:counting style:animation-duration="{delay}s"></span>{:else}<span style:width="{((delay - 0.3) / 2.7) * 100}%"></span>{/if}</span
+      >
     </div>
     <div class="answer" aria-live="polite">
     <Display label={shown ? (outcome === 'before' ? 'Right' : outcome === 'late' ? 'Too late' : 'Missed') : running ? 'Receiving' : results.length ? 'Your round' : ''} tone={shown ? (outcome === 'before' ? 'ok' : 'miss') : running ? 'rx' : ''} live={running && !shown}>
@@ -163,12 +171,12 @@
           </p>
         {/if}
       {:else}
-        <p class="muted">Each character plays, then a voice names it. Type the character before you hear the voice; as you speed up, the delay tightens to keep you beating it about two times in three.</p>
+        <p class="muted">Each character plays, then a voice names it. Type the character before you hear the voice; as you speed up, the delay tightens to keep you beating it about 2 times in 3.</p>
       {/if}
     </Display>
     </div>
   </div>
-  {#if running}<Keyboard {onkey} showDone={false} showSpace={false} />{/if}
+  {#if running}<Keyboard {onkey} showDone={false} showSpace={false} keys={level.known} />{/if}
 
   {#snippet footer()}
     {#if running}
@@ -228,6 +236,31 @@
     height: 100%;
     background: var(--ink);
     transition: width var(--transition);
+  }
+
+  .scale.running span {
+    background: var(--rx);
+  }
+
+  .scale .counting {
+    transform-origin: left;
+    animation: drain linear forwards;
+  }
+
+  @keyframes drain {
+    from {
+      transform: scaleX(1);
+    }
+
+    to {
+      transform: scaleX(0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .scale .counting {
+      animation: none;
+    }
   }
 
   .answer p {

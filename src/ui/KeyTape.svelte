@@ -4,6 +4,7 @@
   // redrawn when a mark ends. Only ever your sending: what the app plays is
   // not drawn while you copy it, since that would give the answer away.
   import { onMount } from 'svelte';
+  import { settings } from '../lib/state/settings.svelte';
   import { keyClock, type LiveDecoder } from '../lib/audio/live';
 
   let { live, seconds = 6 }: { live: () => LiveDecoder | null; seconds?: number } = $props();
@@ -37,7 +38,9 @@
       const x = (t: number) => width - ((now - t) / seconds) * width;
       ctx.fillStyle = css.borderTopColor;
       ctx.fillRect(0, H - 1, width, 1);
-      for (let s = Math.ceil(now - seconds); s <= now; s++) if (!still.matches) ctx.fillRect(x(s), H - 6, 1, 5);
+      // A ruler to key against: the ticks are one dah apart at your sending speed.
+      const dah = 3.6 / settings.sendWpm;
+      if (!still.matches) for (let s = Math.ceil((now - seconds) / dah) * dah; s <= now; s += dah) ctx.fillRect(x(s), H - 6, 1, 5);
       ctx.fillStyle = css.color;
       for (let i = marks.length - 1; i >= 0; i--) {
         const m = marks[i];

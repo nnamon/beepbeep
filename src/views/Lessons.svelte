@@ -73,16 +73,17 @@
     <div class="track" aria-hidden="true"><span style:width="{(known / total) * 100}%"></span></div>
   </div>
   <p class="muted lead">
-    Drills draw from the lesson you pick and every lesson before it. The percentage shows how accurately you copied each
-    lesson's new characters over the last 30 days.
+    Drills draw from the lesson you pick and every lesson before it. {#if rx.size}The percentage shows how accurately you copied
+      each lesson's new characters over the last 30 days.{/if}
   </p>
   {#each groups as g (g.name)}
     {#if g.name}<h2>{g.name}</h2>{/if}
     <ol>
       {#each g.items as l (l.id)}
+        {@const n = levels.indexOf(l) + 1}
         {@const c = copied(l)}
         <li>
-          <button type="button" class:on={l.id === current} aria-current={l.id === current ? 'true' : undefined} onclick={() => choose(l)}>
+          <button type="button" class:on={l.id === current} class:past={n < at || !!here} class:ahead={!here && n > at} aria-current={l.id === current ? 'true' : undefined} onclick={() => choose(l)}>
             <span class="name">{l.name}{#if l.id === current}<span class="here">, your lesson</span>{/if}</span>
             <span class="chars mono"
               >{#each l.added as t, i (t)}{#if i}{' '}{/if}<span class:prosign={isProsign(t)}>{displayToken(t)}</span>{/each}{#if l.addedWords}{` ${l.addedWords.join(' ')}`}{/if}</span
@@ -215,6 +216,21 @@
 
   button:hover {
     border-color: var(--muted);
+  }
+
+  /* Lessons behind you carry a green edge; the ones to come are drawn on the page, not raised from it. */
+  .past {
+    border-left: 3px solid var(--ok);
+    padding-left: 14px;
+  }
+
+  .ahead {
+    background: transparent;
+  }
+
+  .ahead .chars {
+    color: var(--muted);
+    font-weight: var(--weight-regular);
   }
 
   .on {

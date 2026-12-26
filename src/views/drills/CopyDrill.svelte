@@ -8,8 +8,9 @@
   import Display from '../../ui/Display.svelte';
   import Compare from '../../ui/Compare.svelte';
   import Readout from '../../ui/Readout.svelte';
-  import RhythmView from '../../ui/RhythmView.svelte';
+  import RhythmView, { type RhythmRow } from '../../ui/RhythmView.svelte';
   import { buildSchedule } from '../../lib/morse/schedule';
+  import SpeedSteps from '../../ui/SpeedSteps.svelte';
   import Button from '../../ui/Button.svelte';
   import Segmented from '../../ui/Segmented.svelte';
   import TextPicker from '../../ui/TextPicker.svelte';
@@ -28,7 +29,7 @@
   import { wordsFromKnown, QSO_WORDS, COMMON_WORDS } from '../../lib/train/words';
   import { displayToken } from '../../lib/morse/code';
   import { listed } from '../../lib/util/list';
-  import { encodePart } from '../../lib/util/path';
+  import { decodePart, encodePart } from '../../lib/util/path';
   import { textTokens, align } from '../../lib/util/text';
   import { mulberry32, pick, randomSeed } from '../../lib/util/random';
   import { keepAwake } from '../../lib/util/wakelock';
@@ -58,7 +59,9 @@
   signal.receiving = true;
 
   /** A round of only the characters missed in the last one. It counts as practice and opens no lesson. */
-  let only = $state<string[] | null>(null);
+  // Also from a link: /practice/copy/only/<character>/<character>...
+  const linked = preset === 'only' ? [...new Set(route.path.slice(3).map(decodePart))].filter((c) => currentLevel().known.includes(c)) : [];
+  let only = $state<string[] | null>(linked.length > 1 ? linked : null);
 
   // Follows "Next lesson": the next round uses the new lesson's characters.
   const level = $derived(currentLevel());
@@ -143,7 +146,6 @@
   function onkey(k: string) {
     if (submitting) return;
     if (stage !== 'typing' && stage !== 'playing') {
-      if (k === 'DONE' && stage === 'shown') void advance();
       return;
     }
     if (k === 'DEL') typed.pop();
@@ -269,7 +271,16 @@
   const speeds = $derived(speedOverride ?? receiveSpeeds());
   /** The one just answered: right or not, and its rhythm, drawn only once the answer is in. */
   const gotIt = $derived(typed.join('') === item);
-  const itemMarks = $derived(stage === 'shown' ? buildSchedule(item, { charWpm: speeds.charWpm, effectiveWpm: speeds.effectiveWpm, leadIn: 0, tail: 0 }).marks : []);
+  const rhythm = $derived.by((): RhythmRow[] => {
+    if (stage !== 'shown') return [];
+    const of = (t: string) => buildSchedule(t, { charWpm: speeds.charWpm, effectiveWpm: speeds.effectiveWpm, leadIn: 0, tail: 0 });
+    const it = of(item);
+    // One character for another: the two rhythms, one under the other.
+    if (!gotIt && textTokens(item).length === 1 && typed.length === 1) {
+      return [{ label: 'It was', marks: it.marks, tone: 'rx' }, { label: 'You typed', marks: of(typed[0]).marks, style: 'outline' }];
+    }
+    return [{ label: '', marks: it.marks, chars: it.chars, tone: 'rx' }];
+  });
 </script>
 
 <DrillFrame
@@ -277,19 +288,13 @@
   eyebrow="{level.name}{only ? ` · only ${only.map(displayToken).join(' ')}` : ''} · {speedShort(speeds.charWpm, speeds.effectiveWpm)}"
   count={stage !== 'ready' && stage !== 'done' ? `${Math.min(i + 1, ROUND)} / ${ROUND}` : ''}
   running={stage !== 'ready' && stage !== 'done'}
+  review={stage === 'shown'}
   answers={stage !== 'ready' ? log.map((l) => (strict() && stage !== 'done' ? 'in' : l.want === l.got ? 'ok' : 'miss')) : undefined}
   total={ROUND}
 >
   {#if stage === 'ready'}
     <div class="intro">
-      <Readout
-        items={[
-          { label: 'Characters', value: speeds.charWpm, unit: 'wpm' },
-          { label: 'Overall', value: speeds.effectiveWpm, unit: 'wpm' },
-          { label: 'You know', value: known.length, unit: known.length === 1 ? 'character' : 'characters' },
-          { label: 'Round', value: ROUND, unit: 'prompts' },
-        ]}
-      />
+      {#if !session}<SpeedSteps />{/if}
       <Segmented
         label="Material"
         bind:value={material}
@@ -305,9 +310,10 @@
         <TextPicker bind:texts value={textId} onchange={(id) => (settings.exercisePrefs.copy = { ...settings.exercisePrefs.copy, text: id })} />
         <p class="muted">Copy {ROUND} words from your text, in order. This round doesn't count towards the next lesson.</p>
       {:else}<p class="muted">
-        Copy {ROUND} prompts drawn from the {known.length} characters you know. Replays don't affect your score, and
+        Copy {ROUND} prompts drawn from {only ? 'these' : 'the'} {known.length} characters{only ? '' : ' you know'}. Replays don't affect your score, and
         {strict() ? 'your answers appear at the end.' : 'the answer appears after each one.'}
       </p>{/if}
+      {#if only}<p class="muted">This round plays only {listed(only.map(displayToken))}, so it doesn't count towards the next lesson.</p>{/if}
       {#if fewWords && (material === 'words' || material === 'context')}
         <p class="muted">Your lesson doesn't have enough characters to make 5 words yet, so this round plays character groups instead.</p>
       {/if}
@@ -336,7 +342,7 @@
       {/if}
       <ul class="list">
         {#each log as l, k (k)}
-          <li><TokenText tokens={marked(l.want, l.got)} size="l" graded /><span class="muted mono">{l.got || 'nothing'}</span></li>
+          <li><TokenText tokens={marked(l.want, l.got)} size="l" graded />{#if l.want !== l.got}<span class="muted">you typed <span class="mono">{l.got || 'nothing'}</span></span>{:else}<span class="visually-hidden">right</span>{/if}</li>
         {/each}
       </ul>
       {#if nextLevel && !session}
@@ -355,7 +361,9 @@
       {#if stage === 'shown'}
         <Display label={gotIt ? 'Right' : 'Missed'} tone={gotIt ? 'ok' : 'miss'} meta="{speeds.charWpm} wpm">
           <Compare want={item} got={typed.join('')} />
-          {#snippet foot()}<RhythmView rows={[{ label: '', marks: itemMarks, tone: 'rx' }]} labelWidth={0} height={14} />{/snippet}
+          {#snippet foot()}<div class="heard">
+              <RhythmView rows={rhythm} labelWidth={rhythm.length > 1 ? 72 : 0} height={14} unit={1.2 / speeds.charWpm} />
+            </div>{/snippet}
         </Display>
       {:else}
         <Display label={stage === 'playing' ? 'Listen' : 'Type what you heard'} tone="rx" live={stage === 'playing'} meta="{speeds.charWpm} wpm">
@@ -363,7 +371,7 @@
         </Display>
       {/if}
     </div>
-    <Keyboard {onkey} done={stage === 'shown' ? 'Next' : 'Done'} go={stage === 'shown'} showSpace={false} />
+    {#if stage !== 'shown'}<Keyboard {onkey} showSpace={false} keys={material === 'text' && !only ? undefined : level.known} />{/if}
   {/if}
 
   {#snippet footer()}
@@ -375,13 +383,31 @@
       {#if mixed}<Button href={href('practice', 'pair', encodePart(mixed[0]), encodePart(mixed[1]))}>Tell {displayToken(mixed[0])} and {displayToken(mixed[1])} apart</Button>{/if}
       {#if nextLevel && !session}<Button onclick={levelUp}>Next lesson</Button>{/if}
     {:else}
-      <Button onclick={replay} disabled={stage === 'playing'}>Replay</Button>
+      {#if stage === 'shown'}<Button kind="primary" onclick={advance} hint="Enter">Next</Button>{/if}
+      <Button onclick={replay} disabled={stage === 'playing'} hint={stage === 'shown' ? 'R' : ''}>Replay</Button>
       {#if log.length}<Button kind="quiet" onclick={finishEarly} hint="Esc">Finish now</Button>{/if}
     {/if}
   {/snippet}
 </DrillFrame>
 
-<svelte:window onkeydown={(e) => { if (e.key === 'Escape' && log.length && stage !== 'done' && stage !== 'ready') { e.preventDefault(); finishEarly(); } else if (e.key === 'Enter' && stage === 'ready' && !forControl(e)) { e.preventDefault(); void start(); } }} />
+<svelte:window
+  onkeydown={(e) => {
+    // The press that sent the answer in is not also Next.
+    if (e.defaultPrevented) return;
+    if (e.key === 'Escape' && log.length && stage !== 'done' && stage !== 'ready') {
+      e.preventDefault();
+      finishEarly();
+    } else if (e.key === 'Enter' && stage === 'ready' && !forControl(e)) {
+      e.preventDefault();
+      void start();
+    } else if (stage === 'shown' && !e.repeat && !forControl(e) && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        void advance();
+      } else if (e.key.toLowerCase() === 'r') void replay();
+    }
+  }}
+/>
 
 <style>
   .intro {
@@ -412,13 +438,11 @@
     font-size: var(--size-xl);
   }
 
-  .caret {
-    display: inline-block;
-    width: 0.08em;
-    height: 0.8em;
-    margin-left: 0.1em;
-    vertical-align: -0.06em;
-    background: var(--signal);
+
+  /* Bars at one scale whatever the length, so a dit never looks like a dah. */
+  .heard {
+    display: flex;
+    justify-content: center;
   }
 
   .done {
@@ -439,8 +463,7 @@
   .list li {
     display: flex;
     align-items: baseline;
-    justify-content: space-between;
-    gap: var(--s-1);
+    gap: var(--s-2);
     border-bottom: var(--hairline) solid var(--line);
     padding: var(--s-half) 0;
   }

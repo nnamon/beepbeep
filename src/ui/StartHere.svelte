@@ -4,6 +4,7 @@
   // they will send can wait. Kept small, so Today and its Start stay in view.
   import { MediaQuery } from 'svelte/reactivity';
   import Segmented from './Segmented.svelte';
+  import { soundGate } from './SoundGate.svelte';
   import Button from './Button.svelte';
   import { playCw } from '../lib/train/session';
   import { href } from '../lib/state/router.svelte';
@@ -33,7 +34,7 @@
     <button type="button" class="dismiss" onclick={() => (settings.guideSeen = true)}>Dismiss</button>
   </p>
   <div class="send">
-    <Button onclick={() => playCw('V', { plain: true })}>Play a test sound</Button>
+    {#if !soundGate.shut}<Button onclick={() => playCw('V', { plain: true })}>Play a test sound</Button>{/if}
     <!-- A phone has room for the sound and one line; the choice itself is in Setup. -->
     {#if narrow}
       <p class="muted how">Later, you'll send with {name}. <a href={href('setup')}>Change</a></p>

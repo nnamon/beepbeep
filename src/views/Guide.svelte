@@ -26,33 +26,33 @@
   const START = [
     { when: 'No key with you', go: 'Pocket', to: ['pocket'], what: 'Practise by ear using the on-screen keyboard.' },
     { when: 'No key, but you want to send', go: 'Touch key', to: ['setup'], what: 'Pick Touch key as your input. A keying pad appears at the bottom of the screen during sending drills.' },
-    { when: 'Key, rig or CW toy nearby', go: 'Setup', to: ['setup'], what: 'Start the mic and send V V V to calibrate, then open Send drill under Practice.' },
+    { when: 'Key, rig or CW toy nearby', go: 'Setup', to: ['setup'], what: 'Start the microphone and send V V V to calibrate, then open Send drill under Practice.' },
     { when: 'At a computer, no key', go: 'Setup', to: ['setup'], what: 'Key on the keyboard: hold Space as a straight key, or use [ and ] (or Z and X) as paddles.' },
-    { when: 'A key and a VBand USB adapter', go: 'Setup', to: ['setup'], what: 'Plug the VBand USB adapter into your computer, then pick Straight key or Paddles A or B in Setup. Left Ctrl works the straight key or dit paddle; right Ctrl works the dah paddle.' },
+    { when: 'A key and a VBand USB adapter', go: 'Setup', to: ['setup'], what: 'A VBand USB adapter plugs a real straight key or paddles into a computer as keyboard keys. Plug it in, then pick Straight key or Paddles A or B in Setup. Left Ctrl works the straight key or dit paddle; right Ctrl works the dah paddle.' },
     { when: 'New to QSOs (contacts between stations)', go: 'Learn QSOs', to: ['qso', 'learn'], what: 'Walk through answering a CQ, swapping reports and signing off, with each step checked.' },
     { when: 'Ready for whole QSOs', go: 'QSO', to: ['qso'], what: 'Pick a contact format and key with a simulated operator that answers what you send.' },
     { when: 'Listening to a radio', go: 'Radio', to: ['radio'], what: "Run your radio's audio into the microphone, or put your device near its speaker, and press Start to decode live." },
   ];
 
   const AREAS = [
-    { name: 'Practice', to: ['practice'], what: 'Your course (Koch or LICW), current lesson, daily checklist and all practice drills.' },
-    { name: 'Pocket', to: ['pocket'], what: 'Short audio quizzes on characters, chunks, words, callsigns, phrases or your own custom set.' },
-    { name: 'QSO', to: ['qso'], what: 'Guided lessons on each part of a contact, plus a simulator for ragchews, contests, park activations and more.' },
-    { name: 'Progress', to: ['progress'], what: 'Speed charts, per-character accuracy, spacing slips, recent sends and your QSO log.' },
+    { name: 'Practice', to: ['practice'], what: 'Open your course (Koch or LICW), your lesson, today\'s checklist and every practice drill.' },
+    { name: 'Pocket', to: ['pocket'], what: 'Take short audio quizzes on characters, chunks, words, callsigns, phrases or your own custom set.' },
+    { name: 'QSO', to: ['qso'], what: 'Learn each part of a contact step by step, then make whole contacts with a simulated operator.' },
+    { name: 'Progress', to: ['progress'], what: 'See your speeds, your accuracy for each character, your spacing slips, your recent sends and your QSO log.' },
     {
       name: 'Radio',
       to: ['radio'],
       what: 'Radio decodes Morse off a real radio. It reads up to 8 signals at the same time. The active signal shows in large text and the rest are listed by pitch. Copy any signal or save a timestamped .txt transcript.',
     },
-    { name: 'Settings', to: ['settings'], what: 'Speeds, pitch, spoken answers, band conditions, keying input and backup export or import.' },
+    { name: 'Settings', to: ['settings'], what: 'Change your speeds, the pitch, spoken answers, band conditions and how you key, and back up your progress.' },
     { name: 'Signal bar', to: ['setup'], what: 'The signal bar sits at the top right on larger screens, or under the header on phones whenever a screen is listening. It shows your input, locked pitch and key light (or audio level and activity on Radio). Select it to open Setup.' },
   ];
 
   const INPUTS = [
-    { name: 'Microphone', key: 'Your rig, oscillator or practice buzzer near the mic', when: 'When you have a real key and sidetone' },
-    { name: 'Touch key', key: 'Hold the pad at the bottom of the screen', when: 'On a phone or tablet without a key' },
-    { name: 'Straight key (keyboard)', key: 'Hold Space, or left Ctrl via a VBand USB adapter', when: 'At a computer without a key, or with a straight key on a VBand adapter' },
-    { name: 'Paddles A or B (keyboard)', key: '[ or Z for dit, ] or X for dah, or left and right Ctrl via a VBand USB adapter', when: 'Practising paddles on a keyboard, or with real paddles on a VBand adapter (A and B are the two standard iambic modes)' },
+    { name: 'Microphone', key: 'Put your rig, oscillator or practice buzzer near the microphone.', when: 'Use it when you have a key that makes a tone.' },
+    { name: 'Touch key', key: 'Hold the pad at the bottom of the screen.', when: 'Use it on a phone or tablet without a key.' },
+    { name: 'Straight key (keyboard)', key: 'Hold Space. A VBand USB adapter uses left Ctrl.', when: 'Use it at a computer without a key, or with a straight key on a VBand USB adapter.' },
+    { name: 'Paddles A or B (keyboard)', key: 'Press [ or Z for dit and ] or X for dah. A VBand USB adapter uses left and right Ctrl.', when: 'Use it to practise paddles on a keyboard, or with real paddles on a VBand USB adapter. A and B are the 2 standard ways paddles work when you squeeze both.' },
   ];
 </script>
 

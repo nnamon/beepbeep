@@ -71,7 +71,7 @@ function familiarity(id: string, name: string, w: number, source: Source, opts: 
   return {
     id,
     name,
-    summary: `The voice ${opts.spelled ?? true ? 'spells' : 'says'} each one, then it plays${plays === 1 ? ' once' : plays === 2 ? ' twice' : ` ${plays === 3 ? 'three' : plays} times`} at ${w} wpm.`,
+    summary: `The voice ${opts.spelled ?? true ? 'spells' : 'says'} each one, then it plays${plays === 1 ? ' once' : plays === 2 ? ' twice' : ` ${plays} times`} at ${w} wpm.`,
     recipe: { wpm: w, fwpm: w, repeats: plays - 1, repeatGap: 2, voice: (opts.spelled ?? true ? spell : word)('before', opts.delay ?? 1.5, opts.after ?? 0.25) },
     source,
     perLine: opts.perLine,
@@ -284,7 +284,6 @@ function bc(n: 1 | 2): ClassInfo {
     routine: [
       'Exercises draw from your current lesson and every lesson before it.',
       'Write by hand on paper for the copy exercises.',
-      'Practising 15 to 20 minutes daily helps more than an hour once a week.',
       ...(n === 2 ? ['Treat numbers and prosigns like any other character: say them as you hear them, such as five or A R.'] : []),
     ],
     exercises: [

@@ -112,6 +112,33 @@ a {
   text-decoration-thickness: 1.5px;
 }
 
+/* Where the next character you type goes: a line under it, so it is never taken for a letter I. */
+.caret {
+  flex: none;
+  display: inline-block;
+  width: 0.55em;
+  height: 4px;
+  margin-left: 0.06em;
+  background: var(--signal);
+  animation: caret 1.1s steps(2, jump-none) infinite;
+}
+
+@keyframes caret {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0.25;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .caret {
+    animation: none;
+  }
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;

@@ -247,11 +247,15 @@
     noticeTimer = setTimeout(() => (notice = ''), 6000);
   }
 
+  /** Copy text says so on the button itself for 2 seconds. */
+  let copied = $state(false);
   async function copy() {
     if (!followed) return;
     const pitch = Math.round(followed.pitch);
     try {
       await navigator.clipboard.writeText(readable(`${followed.text}${followed.pending}`.trim()));
+      copied = true;
+      setTimeout(() => (copied = false), 2000);
       tell(`Copied the text of the signal at ${pitch} Hz.`);
     } catch {
       tell('The text could not be copied to the clipboard. Select it manually, or use Save all signals.');
@@ -491,7 +495,7 @@
 
         <!-- A compact row under the text it acts on. -->
         <div class="tools">
-          <Button kind="quiet" onclick={copy} disabled={!hasAny}>Copy text</Button>
+          <Button kind="quiet" onclick={copy} disabled={!hasAny}>{copied ? 'Copied' : 'Copy text'}</Button>
           <Button kind="quiet" onclick={save} disabled={total === 0}>Save all signals</Button>
           <Button kind="quiet" onclick={clear} disabled={total === 0}>Clear</Button>
           {#if devices.length > 1 && listening && !changing}

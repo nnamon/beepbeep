@@ -152,7 +152,7 @@
         A station tells you about itself, as it would in a QSO (a contact between two stations), with nothing shown on
         screen. Listen to the end, then answer 6 questions about what it sent.
       </p>
-      <Toggle bind:checked={notesAllowed} label="Allow notes" detail="Jot down up to three words while listening." />
+      <Toggle bind:checked={notesAllowed} label="Allow notes" detail="Write up to 3 words while listening." />
     </div>
   {:else if stage === 'playing'}
     <Display label="Receiving" tone="rx" live meta="{receiveSpeeds().charWpm} wpm"><p class="big">Listening</p></Display>

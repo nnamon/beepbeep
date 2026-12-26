@@ -6,6 +6,7 @@
   import { onDestroy, onMount } from 'svelte';
   import DrillFrame from '../../ui/DrillFrame.svelte';
   import Readout from '../../ui/Readout.svelte';
+  import Icon from '../../ui/Icon.svelte';
   import Button from '../../ui/Button.svelte';
   import Segmented from '../../ui/Segmented.svelte';
   import Select from '../../ui/Select.svelte';
@@ -254,7 +255,7 @@
           onclick={() => (stage === 'missed' ? hear(t) : choose(t))}
           ><span class:prosign={isProsign(t)}>{displayToken(t)}</span>{#if stage === 'missed'}<span class="bars"
               ><RhythmView rows={[{ label: '', marks: rows[k].marks, tone: t === item ? 'ok' : 'miss' }]} labelWidth={0} fixedSpan={span} /></span
-            >{:else}<span class="key" aria-hidden="true">{k ? '→' : '←'}</span>{/if}</button
+            ><span class="again" aria-hidden="true"><Icon name="play" size={14} /> Hear it</span>{:else}<span class="key" aria-hidden="true">{k ? '→' : '←'}</span>{/if}</button
         >
       {/each}
     </div>
@@ -274,6 +275,16 @@
 </DrillFrame>
 
 <style>
+  .again {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-half);
+    color: var(--muted);
+    font-family: var(--font-ui);
+    font-size: var(--size-s);
+    font-weight: var(--weight-regular);
+  }
+
   .lead {
     max-width: var(--reading);
   }
