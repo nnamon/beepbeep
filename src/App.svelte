@@ -55,7 +55,8 @@
     const away = !listens(route.path);
     if (micTimer) clearTimeout(micTimer);
     micTimer = null;
-    if (away) micTimer = setTimeout(() => signal.micOn && !listens(route.path) && stopMic(), 10_000);
+    // The engine's own state too: a start that failed part way may have left the microphone on.
+    if (away) micTimer = setTimeout(() => (signal.micOn || engine.micActive) && !listens(route.path) && stopMic(), 10_000);
   });
 
   const tabs = [

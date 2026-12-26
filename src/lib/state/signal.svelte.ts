@@ -103,6 +103,12 @@ async function openMic(): Promise<MicInfo | null> {
   }
 }
 
+// A microphone unplugged while on (or taken by the system): it is off, and the screens that listen say so.
+engine.onMicEnded(() => {
+  stopMic();
+  signal.error = 'The microphone was disconnected.';
+});
+
 export function stopMic() {
   unsub?.();
   unsub = null;

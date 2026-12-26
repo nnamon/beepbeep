@@ -31,7 +31,7 @@
   import Select from '../ui/Select.svelte';
   import { engine } from '../lib/audio/engine';
   import { settings } from '../lib/state/settings.svelte';
-  import { micError, stopMic } from '../lib/state/signal.svelte';
+  import { micError, signal, stopMic } from '../lib/state/signal.svelte';
   import { ending, fileName, parts, readable } from '../lib/radio/transcript';
   import { keepAwake } from '../lib/util/wakelock';
   import { forControl, inField } from '../lib/util/keys';
@@ -106,6 +106,13 @@
       error = `Listening stopped because the ${device} paused its audio, for example for a call. Press Start to listen again.`;
     }
   }, 1000);
+  // A microphone unplugged while listening is off (signal.micOn): listening has stopped, so say so.
+  $effect(() => {
+    if (listening && !signal.micOn) {
+      stop();
+      error = 'The microphone was disconnected, so listening stopped. Press Start to listen again.';
+    }
+  });
 
   /** Set on leaving: a start still waiting for the microphone gives up. */
   let gone = false;

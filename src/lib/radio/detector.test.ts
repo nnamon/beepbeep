@@ -30,8 +30,8 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { renderBand, type Band, type StationTruth } from './band';
 import { SCENARIOS, type Scenario } from './scenarios';
 import { scoreBand, type BandScore, type Signal } from './score';
-import { RadioDetector, lifeTuning } from './detector';
-import { BLOCK, listenPlain as listen, reseeded, type Heard, type Listening } from './listen';
+import { RadioDetector, lifeTuning, select } from './detector';
+import { BLOCK, listenApp, listenPlain as listen, reseeded, type Heard, type Listening } from './listen';
 import { gaussian, mulberry32 } from '../util/random';
 
 const FS = 48000;
@@ -302,6 +302,69 @@ describe('radio detector', () => {
     console.log(`Real time: ${(best / seconds).toFixed(4)} s of CPU per second of 48 kHz audio with five stations; a call of 128 samples took ${q(0.5)} ms (median), ${q(0.99)} ms (99th percentile) by the clock`);
     expect(best / seconds).toBeLessThan(0.1);
   }, 120_000);
+
+  it('keeps a station that sits at twice the pitch of a louder one and keys on its own', () => {
+    // Not a harmonic: now and then one of its marks starts and ends with one of
+    // the other station's (here about 1 in 14), and those marks are kept too.
+    for (const wpm of [22, 26]) {
+      const band: Band = {
+        stations: [
+          { name: 'A', pitch: 600, wpm: 20, sends: [{ text: 'CQ CQ DE 9V1NE 9V1NE K', at: 0.5 }, { text: 'TEST DE 9V1NE K', at: 18 }] },
+          { name: 'B', pitch: 1200, wpm, levelDb: -6, sends: [{ text: 'VK2BHF DE JA1QRT UR 579 K', at: 1.2 }, { text: 'TNX FER CALL 73', at: 17 }] },
+        ],
+        noise: { snrDb: 25 },
+        passband: [300, 2700],
+        seed: 7,
+      };
+      const { samples, truth } = renderBand(band, FS);
+      const heard = listen(samples, FS);
+      expect(heard.channels.length).toBe(2);
+      const score = scoreBand(truth, heard.channels.map((c) => ({ pitch: c.hz, text: c.settled })));
+      expect(score.stations.map((x) => x.cer), `B at ${wpm} wpm`).toEqual([0, 0]);
+    }
+  });
+
+  it('makes room for new stations when every place is taken by stations that have stopped', () => {
+    // Eight stations call and stop; two new ones start more than 10 seconds
+    // later. Before, they waited until a channel had been silent 45 seconds.
+    // The first station comes back after its channel made room: the screen's
+    // signal goes on with its text.
+    const calls = ['9V1AB', 'JA1CD', 'VK2EF', 'ZL1GH', 'G4IJK', 'DL2LM', 'PY2NO', 'VU2PQ'];
+    const band: Band = {
+      stations: [
+        ...calls.map((call, i) => ({
+          name: call,
+          pitch: 400 + 120 * i,
+          wpm: 20 + i,
+          sends: [{ text: `CQ DE ${call} K`, at: 0.5 + 0.4 * i }, ...(i > 1 ? [{ text: `TEST DE ${call} K`, at: 10 + 0.4 * i }] : i === 0 ? [{ text: `QRL DE ${call} K`, at: 40 }] : [])],
+        })),
+        { name: 'HS0ZDY', pitch: 1500, wpm: 18, sends: [{ text: 'CQ CQ DE HS0ZDY K', at: 22 }] },
+        { name: 'CT1EHK', pitch: 1700, wpm: 24, sends: [{ text: 'CQ CQ DE CT1EHK K', at: 23 }] },
+      ],
+      noise: { snrDb: 20 },
+      passband: [300, 2700],
+      seed: 9,
+    };
+    const { samples, truth } = renderBand(band, FS);
+    const heard = listen(samples, FS);
+    for (const [hz, text] of [[1500, 'CQ CQ DE HS0ZDY K'], [1700, 'CQ CQ DE CT1EHK K']] as const) {
+      const c = heard.channels.find((x) => Math.abs(x.hz - hz) < 30);
+      expect(c?.settled, `${hz} Hz`).toBe(text);
+      expect(heard.liveAt.get(c!.ch)! - truth.find((t) => t.pitch === hz)!.marks[0].start).toBeLessThan(2);
+    }
+    const app = listenApp(samples, FS);
+    expect(app.signals).toHaveLength(10);
+    expect(app.signals.find((s) => Math.abs(s.pitch - 400) < 25)!.text).toBe('CQ DE 9V1AB K\nQRL DE 9V1AB K');
+  }, 120_000);
+
+  it('picks the same levels out of a list as sorting it would', () => {
+    const rng = mulberry32(5);
+    for (const n of [1, 2, 3, 10, 51, 1000]) {
+      const v = Float64Array.from({ length: n }, () => Math.round(20 * gaussian(rng)) / 2);
+      const sorted = [...v].sort((a, b) => a - b);
+      for (const k of [0, Math.floor(0.2 * (n - 1)), n >> 1, Math.floor(0.97 * (n - 1)), n - 1]) expect(select(v.slice(), k)).toBe(sorted[k]);
+    }
+  });
 
   it('shows the spectrum over the band', () => {
     const det = new RadioDetector(FS);

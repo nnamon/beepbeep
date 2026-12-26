@@ -15,7 +15,9 @@ export type WorkletCommand =
   | { type: 'squelch'; db: number | null }
   | { type: 'mute'; muted: boolean }
   | { type: 'spectrum' }
-  | { type: 'record'; on: boolean };
+  | { type: 'record'; on: boolean }
+  /** The microphone stopped: process() returns false from now on, so the browser can free the processor. */
+  | { type: 'stop' };
 
 export type WorkletMessage =
   | { type: 'events'; events: DetectorEvent[]; time: number }
@@ -31,6 +33,13 @@ class DetectorProcessor extends AudioWorkletProcessor {
     this.detector = new Detector(sampleRate, {});
     this.port.onmessage = (e: MessageEvent<WorkletCommand>) => {
       const m = e.data;
+      if (m.type === 'stop') {
+        this.stopped = true;
+        this.rec = null;
+        this.port.close();
+        return;
+      }
+      if (this.stopped) return;
       if (m.type === 'dit') this.detector.setDit(m.dit);
       else if (m.type === 'pin') {
         const events = this.detector.setPinned(m.hz);
@@ -50,6 +59,7 @@ class DetectorProcessor extends AudioWorkletProcessor {
     };
   }
 
+  private stopped = false;
   private rec: Float32Array[] | null = null;
   private recLen = 0;
   private recT0 = 0;
@@ -69,6 +79,7 @@ class DetectorProcessor extends AudioWorkletProcessor {
   private lastPost = 0;
 
   process(inputs: Float32Array[][]): boolean {
+    if (this.stopped) return false;
     const channel = inputs[0]?.[0];
     if (channel && channel.length) {
       if (this.rec) {

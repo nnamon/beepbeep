@@ -19,7 +19,7 @@ const precise = typeof perf?.now === 'function';
 const clock = precise ? () => perf!.now!() : () => Date.now();
 
 class RadioProcessor extends AudioWorkletProcessor {
-  private runner = new RadioRunner(sampleRate);
+  private runner: RadioRunner | null = new RadioRunner(sampleRate);
   private quanta = 0;
   private samples = 0;
   private ms = 0;
@@ -29,6 +29,13 @@ class RadioProcessor extends AudioWorkletProcessor {
     super();
     this.port.onmessage = (e: MessageEvent<RadioCommand>) => {
       const m = e.data;
+      if (m.type === 'stop') {
+        // process() returns false from now on, and the browser frees this processor.
+        this.runner = null;
+        this.port.close();
+        return;
+      }
+      if (!this.runner) return;
       if (m.type === 'stats') {
         const stats: RadioMessage = { type: 'stats', quanta: this.quanta, audioSec: this.samples / sampleRate, ms: this.ms, maxMs: this.maxMs, clock: precise ? 'performance' : 'date' };
         this.port.postMessage(stats);
@@ -40,6 +47,7 @@ class RadioProcessor extends AudioWorkletProcessor {
   }
 
   process(inputs: Float32Array[][]): boolean {
+    if (!this.runner) return false;
     const input = inputs[0]?.[0];
     if (input && input.length) {
       // Timed with the post: the batch is copied to the main thread here too.
