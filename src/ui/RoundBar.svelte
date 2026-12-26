@@ -6,7 +6,7 @@
 <script lang="ts">
   // The round as one short bar for each prompt: which were right and which were
   // missed. A screen reader hears how each question went.
-  let { answers, total }: { answers: Answered[]; total: number } = $props();
+  let { answers, total, waiting = false }: { answers: Answered[]; total: number; /** The next prompt is playing or waiting for its answer: its bar is marked. */ waiting?: boolean } = $props();
   const last = $derived(answers[answers.length - 1]);
 </script>
 
@@ -14,7 +14,7 @@
   {#if last}Question {answers.length} of {total}. {last === 'ok' ? 'Right' : last === 'miss' ? 'Missed' : 'Answered'}.{/if}
 </p>
 <div class="round" aria-hidden="true">
-  {#each { length: total }, i (i)}<span class="{answers[i] ?? ''}" class:now={i === answers.length}></span>{/each}
+  {#each { length: total }, i (i)}<span class="{answers[i] ?? ''}" class:now={waiting && i === answers.length}></span>{/each}
 </div>
 
 <style>

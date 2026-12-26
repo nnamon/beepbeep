@@ -85,10 +85,13 @@
     settings.level[settings.track] = next.id;
   }
 
+  /** The first 2 groups make the left column and the other 2 the right one: as many drills in each. */
   const MODES = $derived([
-    { group: 'Send', items: [
-      { id: 'live', name: 'Live decoder', text: strict() ? 'Key anything and see what BeepBeep reads. The text appears after you pause.' : 'Key anything and see what BeepBeep reads.' },
-      { id: 'send', name: 'Send drill', text: 'Send the text on screen and compare it with what BeepBeep reads.' },
+    { group: 'Listen and recognise', items: [
+      { id: 'familiarity', name: 'Spot the new character', text: 'Tap whenever a new character plays.' },
+      { id: 'pair', name: 'Tell two apart', text: 'Choose which of 2 characters you heard.' },
+      { id: 'ttr', name: 'Time to recognise (TTR)', text: 'Type each character before the time runs out.' },
+      { id: 'head-copy', name: 'Head copy', text: 'Listen to a station, then answer 6 questions. You can take short notes.' },
     ] },
     { group: 'Send and copy', items: [
       { id: 'hear-send', name: 'Hear it, send it', text: 'Listen to a character or word, then key it straight back.' },
@@ -97,14 +100,14 @@
     ] },
     { group: 'Copy', items: [
       { id: 'copy', name: 'Copy drill', text: "Type what you hear, from your lesson's characters or your own text." },
-      { id: 'pair', name: 'Tell two apart', text: 'Choose which of 2 characters you heard.' },
-      { id: 'familiarity', name: 'Spot the new character', text: 'Tap whenever a new character plays.' },
-      { id: 'ttr', name: 'Time to recognise (TTR)', text: 'Type each character before the voice names it.' },
       { id: 'ifr', name: 'Sound surfing', text: 'Copy a steady stream without pausing.' },
-      { id: 'head-copy', name: 'Head copy', text: 'Listen to a station, then answer 6 questions. You can take short notes.' },
       { id: 'sprint', name: 'Callsign and word sprint', text: 'The speed rises after a right answer and falls after a miss.' },
       { id: 'comfort', name: 'Comfort session', text: `Copy a round at your comfort speed, ${settings.comfortWpm} wpm.`, href: href('practice', 'copy', 'comfort') },
       { id: 'stretch', name: 'Stretch session', text: `Copy a round at your stretch speed, ${settings.stretchWpm} wpm.`, href: href('practice', 'copy', 'stretch') },
+    ] },
+    { group: 'Send', items: [
+      { id: 'live', name: 'Live decoder', text: strict() ? 'Key anything and see what BeepBeep reads. The text appears after you pause.' : 'Key anything and see what BeepBeep reads.' },
+      { id: 'send', name: 'Send drill', text: 'Send the text on screen and compare it with what BeepBeep reads.' },
     ] },
   ]);
 </script>
@@ -153,8 +156,8 @@
         <div class="ask" role="group" aria-labelledby="ask-h">
           <h2 id="ask-h">LICW strict mode</h2>
           <p class="muted">
-            Strict mode hides rhythm drawings and the character reference. Answers appear at the end of a round, and
-            your sending is shown after you pause. In BC1 and BC2 you key with a straight key, not paddles. You can
+            Strict mode hides rhythm drawings and the character reference. In copying rounds the written answers appear at
+            the end, and your sending is shown after you pause. In BC1 and BC2 you key with a straight key, not paddles. You can
             change this in Settings.
           </p>
           <div class="ask-actions">
@@ -177,22 +180,16 @@
       <div class="line" aria-hidden="true">
         {#each required as s (s.id)}<span class:full={isDone(s)} class:now={s.id === next?.id} style:flex-grow={s.minutes}></span>{/each}
       </div>
-      <div class="go">
-        {#if next}
-          <div class="up">
-            <span class="label">{doneCount ? 'Up next' : 'First up'}</span>
-            <p class="up-name">{next.title}</p>
-          </div>
-          <Button kind={asking ? 'secondary' : 'primary'} href={href(...next.to)} onclick={begin}>{doneCount ? 'Continue' : 'Start'}</Button>
-        {:else}
+      {#if !next}
+        <div>
           <p class="up-name">All steps are done for today.</p>
-          <p class="muted">A fresh list starts tomorrow.</p>
-        {/if}
-      </div>
+          <p class="muted">Tomorrow's practice starts with a new list.</p>
+        </div>
+      {/if}
       {#snippet stepList(list: Step[])}
         <ol class="steps">
           {#each list as s (s.id)}
-            <li class:done={isDone(s)} class:next={s.id === next?.id}>
+            <li class:done={isDone(s)} class:next={s.id === next?.id} class:many={s.rounds > 1 && !isDone(s)}>
               <button
                 type="button"
                 class="tick"
@@ -208,7 +205,9 @@
                 <span class="name">{s.title}</span>
                 <span class="text muted">{s.why}</span>
               </a>
-              <span class="min muted num">{#if s.rounds > 1 && !isDone(s)}<span class="rounds">{roundsOf(s)} of {s.rounds} rounds</span>{/if}{s.minutes} min</span>
+              <span class="min muted num">{#if s.rounds > 1 && !isDone(s)}<span class="rounds">{roundsOf(s) ? `${roundsOf(s)} of ${s.rounds}` : s.rounds} rounds</span>{/if}{s.minutes} min</span>
+              <!-- The step to do now: larger, with the button that opens it. -->
+              {#if s.id === next?.id}<div class="start"><Button kind={asking ? 'secondary' : 'primary'} href={href(...s.to)} onclick={begin}>{doneCount ? 'Continue' : 'Start'}</Button></div>{/if}
             </li>
           {/each}
         </ol>
@@ -246,10 +245,10 @@
         {#if speedsOpen}
           <div class="speeds" id="lesson-speeds">
             {#if courseSpeedsInUse()}
-              <p class="muted">This lesson sets the receive speeds. To choose your own, turn off lesson speeds in <a href={href('settings')}>Settings</a>.</p>
+              <p class="muted">This lesson sets the receive speeds. To choose your own, turn off Use lesson speeds in <a href={href('settings')}>Settings</a>.</p>
             {:else}
-              <Slider label="Character speed" bind:value={settings.charWpm} min={5} max={45} unit="wpm" onchange={() => (settings.effectiveWpm = Math.min(settings.effectiveWpm, settings.charWpm))} />
-              <Slider label="Overall speed" bind:value={settings.effectiveWpm} min={3} max={settings.charWpm} unit="wpm" />
+              <Slider label="Character speed" bind:value={settings.charWpm} min={3} least={5} max={45} unit="wpm" onchange={() => (settings.effectiveWpm = Math.min(settings.effectiveWpm, settings.charWpm))} />
+              <Slider label="Overall speed" bind:value={settings.effectiveWpm} min={3} max={45} limit={settings.charWpm} unit="wpm" />
             {/if}
             <Slider label="Your sending speed" bind:value={settings.sendWpm} min={5} max={45} unit="wpm" />
           </div>
@@ -289,6 +288,7 @@
                 <a href={e.drill ? href('practice', ...e.drill) : href('practice', 'class', cls.id, e.id)}>
                   <span class="name">{e.name}</span>
                   <span class="text muted">{e.summary}</span>
+                  <span class="chev"><Icon name="forward" size={16} /></span>
                 </a>
               </li>
             {/each}
@@ -305,7 +305,7 @@
           <div class="col">
             {#each col as g (g.group)}
               <section class="modes" aria-labelledby="g-{g.group}">
-                <h3 id="g-{g.group}"><span class="hue" aria-hidden="true">{#if g.group !== 'Copy'}<span class="tx"></span>{/if}{#if g.group !== 'Send'}<span class="rx"></span>{/if}</span>{g.group}</h3>
+                <h3 id="g-{g.group}"><span class="hue" aria-hidden="true">{#if g.group.startsWith('Send')}<span class="tx"></span>{/if}{#if g.group !== 'Send'}<span class="rx"></span>{/if}</span>{g.group}</h3>
                 <ul>
                   {#each g.items as m (m.id)}
                     {@const when = lastDone(m.id)}
@@ -427,15 +427,22 @@
     margin: var(--s-1) 0 0;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0 var(--s-3);
     border-top: var(--hairline) solid var(--line);
   }
 
-  .bc a {
+  .bc li {
     display: flex;
-    flex-direction: column;
-    padding: var(--s-2) 0;
+  }
+
+  .bc a {
+    display: grid;
+    flex: 1;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: center;
+    column-gap: var(--s-2);
+    padding: var(--s-1) 0;
     border-bottom: var(--hairline) solid var(--line);
     text-decoration: none;
   }
@@ -535,20 +542,6 @@
     background: var(--ok);
   }
 
-  .go {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--s-1) var(--s-3);
-    padding: var(--s-1) 0;
-  }
-
-  .up {
-    flex: 1 1 200px;
-    min-width: 0;
-  }
-
   .up-name {
     text-wrap: balance;
     font-size: var(--size-big);
@@ -557,7 +550,28 @@
     letter-spacing: -0.01em;
   }
 
-  .go :global(.btn) {
+  .steps .next {
+    --pad: var(--s-1);
+    --tick-top: 7px;
+  }
+
+  .next .name {
+    font-size: var(--size-big);
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+
+  .next .text {
+    margin-top: var(--s-half);
+    font-size: var(--size-m);
+  }
+
+  .start {
+    grid-column: 2 / -1;
+  }
+
+  .start :global(.btn) {
     min-width: 144px;
     font-size: var(--size-l);
   }
@@ -569,12 +583,17 @@
   }
 
   .steps li {
+    --pad: var(--s-half);
+
+    /* Where each circle starts, level with the first line of its step. */
+    --tick-top: 2px;
+
     position: relative;
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: center;
-    gap: var(--s-2);
-    padding: var(--s-half) 0;
+    align-items: start;
+    gap: var(--s-1) var(--s-2);
+    padding: var(--pad) 0;
   }
 
   /* The steps run in order: a rule joins each circle to the next. */
@@ -589,13 +608,13 @@
 
   /* From the circle down to the end of its row, then from the top of the next row to its circle. */
   .steps li:not(:last-child)::before {
-    top: calc(50% + 14px);
+    top: calc(var(--pad) + var(--tick-top) + 28px);
     bottom: 0;
   }
 
   .steps li + li::after {
     top: 0;
-    bottom: calc(50% + 14px);
+    height: calc(var(--pad) + var(--tick-top));
   }
 
   .steps .done:not(:last-child)::before,
@@ -610,6 +629,7 @@
     justify-content: center;
     width: 28px;
     height: 28px;
+    margin-top: var(--tick-top);
     padding: 0;
     border: 2px solid var(--muted);
     border-radius: 50%;
@@ -640,9 +660,9 @@
   .steps a {
     display: flex;
     flex-direction: column;
-    justify-content: center;
     min-width: 0;
     min-height: var(--target);
+    padding-top: var(--s-half);
     text-decoration: none;
   }
 
@@ -651,12 +671,13 @@
   }
 
   .min {
+    padding-top: var(--s-half);
     font-size: var(--size-s);
+    text-align: right;
   }
 
   .rounds {
     display: block;
-    text-align: right;
   }
 
   .extra {
@@ -737,6 +758,11 @@
     color: var(--muted);
   }
 
+  .bc .chev {
+    grid-column: 2;
+  }
+
+  .bc a:hover .chev,
   .modes a:hover .chev {
     color: var(--ink);
   }
@@ -776,12 +802,48 @@
       padding: var(--s-2);
     }
 
-    .go :global(.btn) {
-      flex: 1 1 100%;
+    .start :global(.btn) {
+      width: 100%;
     }
 
-    .up {
-      flex-basis: 100%;
+    .next .name {
+      font-size: var(--size-l);
+    }
+
+    .next .text {
+      margin-top: 0;
+      font-size: var(--size-s);
+    }
+
+    .steps .next {
+      --tick-top: 2px;
+    }
+
+    /* The minutes sit in the corner, so the words below use the whole width. */
+    .steps a {
+      grid-column: 2 / -1;
+    }
+
+    .steps .name {
+      padding-right: 64px;
+    }
+
+    .steps .many .name {
+      padding-right: 128px;
+    }
+
+    .min {
+      position: absolute;
+      top: var(--pad);
+      right: 0;
+    }
+
+    .rounds {
+      display: inline;
+    }
+
+    .rounds::after {
+      content: ', ';
     }
 
     .index {
@@ -790,6 +852,12 @@
 
     .bc ol {
       grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 640px) {
+    .bc ol {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 </style>

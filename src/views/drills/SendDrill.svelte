@@ -9,6 +9,7 @@
   import { displayToken } from '../../lib/morse/code';
   import KeyTape from '../../ui/KeyTape.svelte';
   import Button from '../../ui/Button.svelte';
+  import Slider from '../../ui/Slider.svelte';
   import Segmented from '../../ui/Segmented.svelte';
   import TextPicker from '../../ui/TextPicker.svelte';
   import type { SavedText } from '../../lib/state/texts';
@@ -27,7 +28,7 @@
   import { items, stationLine, type Material } from '../../lib/train/generate';
   import { usesOnly } from '../../lib/train/words';
   import { analyseFist, type FistReport } from '../../lib/train/fist';
-  import { compareCopy, describeIssue, oneNote, spacingIssues, type SendIssue } from '../../lib/train/scoring';
+  import { compareCopy, describeIssue, oneNote, rhythmWords, spacingIssues, type SendIssue } from '../../lib/train/scoring';
   import { buildSchedule } from '../../lib/morse/schedule';
   import { textTokens } from '../../lib/util/text';
   import { mulberry32, randomSeed } from '../../lib/util/random';
@@ -59,7 +60,8 @@
   /** How many of the characters asked for were read as sent. */
   let matched = $state({ n: 0, of: 0 });
   let rhythm = $state<RhythmRow[]>([]);
-  let liveRows = $state<RhythmRow[]>([]);
+  /** A sound too short to be an attempt was heard and left out: say so. */
+  let ignored = $state(false);
   let inspecting = $state<{ start: number; end: number }[] | null>(null);
   let n = $state(0);
   let correctTotal = 0;
@@ -113,6 +115,7 @@
   let gone = false;
 
   async function begin(fresh = true) {
+    ignored = false;
     if (material === 'text' && !ownLines.length) return;
     if (starting || (stage === 'sending' && fresh)) return;
     starting = true;
@@ -134,7 +137,6 @@
     else practice.touch();
     lastKey = 0;
     liveTokens = [];
-    liveRows = [];
     inspecting = null;
     stage = 'sending';
     live?.stop();
@@ -153,12 +155,6 @@
         practice.touch();
         lastKey = performance.now();
         signal.wpm = live?.decoder.wpm ?? 0;
-        if (!down && live) {
-          const r = live.recentRhythm(20);
-          liveRows = r.standard.length
-            ? [{ label: 'yours', marks: r.yours, tone: 'tx' }, { label: 'standard', marks: r.standard, style: 'outline' }]
-            : [{ label: 'yours', marks: r.yours, tone: 'tx' }];
-        }
       },
     });
     await live.start();
@@ -171,16 +167,35 @@
       // A pause after real sending ends the attempt. A few stray marks (a knock,
       // a voice near the mic) are not an attempt: start listening again.
       if (attempted()) finish();
-      else void listen(false);
+      else {
+        ignored = true;
+        void listen(false);
+      }
     }, 200);
   }
 
   /** Enough decoded to be an attempt at the prompt, not room noise. */
   function attempted(): boolean {
-    const want = textTokens(prompt).filter((t) => t !== ' ').length;
-    const got = liveTokens.filter((t) => t.t !== ' ').length;
-    return got >= Math.min(2, want) && (live?.marks.length ?? 0) >= 3;
+    const want = textTokens(prompt).filter((t) => t !== ' ');
+    const got = liveTokens.filter((t) => t.t !== ' ');
+    // All of a short text, such as E or T, is an attempt too.
+    if (got.length === want.length && got.every((t, k) => t.t === want[k])) return true;
+    return got.length >= Math.min(2, want.length) && (live?.marks.length ?? 0) >= 3;
   }
+
+  /** The text to send, with what has been read right from the start of it in green. */
+  const asked = $derived.by((): Tok[] => {
+    const want = textTokens(prompt);
+    if (strict()) return want.map((t) => ({ t }));
+    const got = liveTokens.filter((t) => t.t !== ' ').map((t) => t.t);
+    let k = 0;
+    let on = true;
+    return want.map((t) => {
+      if (t === ' ') return { t };
+      on = on && got[k++] === t;
+      return on ? { t, state: 'ok' } : { t };
+    });
+  });
 
   let liveReq = 0;
   let finishing = false;
@@ -217,38 +232,27 @@
     stage = 'review';
   }
 
+  /** Your rhythm beside the standard one, for the first word with a mistake in it. */
   function buildRhythm(): RhythmRow[] {
     if (!chars.length || !report) return [];
-    // Focus on the first spacing issue if there is one, else the last word.
-    const words: DecodedChar[][] = [];
-    let cur: DecodedChar[] = [];
+    const words: DecodedChar[][] = [[]];
     for (const o of live!.outputs) {
-      if (o.kind === 'space') {
-        if (cur.length) words.push(cur);
-        cur = [];
-      } else cur.push(o.char);
+      if (o.kind === 'space') words.push([]);
+      else words[words.length - 1].push(o.char);
     }
-    if (cur.length) words.push(cur);
-    const merged = issues.find((i) => i.kind === 'merged-words');
-    let pick = words[words.length - 1];
-    if (merged) {
-      let count = 0;
-      for (const w of words) {
-        const len = w.length;
-        if (merged.at >= count && merged.at <= count + len) {
-          pick = w;
-          break;
-        }
-        count += len + 1;
-      }
-    }
-    const marks = pick.flatMap((c) => c.marks.map((m) => ({ start: m.start, end: m.end })));
-    const text = pick.map((c) => c.token ?? '').join('');
-    const intendedWord = textTokens(prompt).join('').split(' ').find((w) => w && text.startsWith(w.slice(0, 2))) ?? text;
-    const std = buildSchedule(merged ? prompt.split(' ').slice(0, 2).join(' ') : intendedWord, { charWpm: report.wpm, leadIn: 0, tail: 0 });
+    const heard = words.filter((w) => w.length);
+    const at = rhythmWords(prompt, received);
+    const mine = heard.slice(at.got[0], at.got[1] + 1).flat();
+    if (!mine.length) return [];
+    const std = buildSchedule(prompt.split(' ').slice(at.want[0], at.want[1] + 1).join(' '), { charWpm: report.wpm, leadIn: 0, tail: 0 });
     return [
-      { label: 'yours', marks, chars: pick.filter((c) => c.token && c.marks.length).map((c) => ({ token: c.token!, start: c.marks[0].start, end: c.marks[c.marks.length - 1].end })), tone: 'tx' },
-      { label: 'standard', marks: std.marks.slice(0, Math.max(marks.length, 1) + 2), style: 'outline' },
+      {
+        label: 'yours',
+        marks: mine.flatMap((c) => c.marks.map((m) => ({ start: m.start, end: m.end }))),
+        chars: mine.filter((c) => c.marks.length).map((c) => ({ token: c.token ?? '○', start: c.marks[0].start, end: c.marks[c.marks.length - 1].end })),
+        tone: 'tx',
+      },
+      { label: 'standard', marks: std.marks, chars: std.chars, style: 'outline' },
     ];
   }
 
@@ -303,6 +307,8 @@
   eyebrow={currentLevel().name}
   count={n ? `${n} sent` : ''}
   running={stage !== 'ready'}
+  review={stage === 'review'}
+  sideFirst={stage === 'ready'}
 >
   {#if stage === 'ready'}
     <div class="intro">
@@ -322,15 +328,16 @@
         <p class="muted">Add your callsign under Your station in <a href={href('settings')}>Settings</a> to practise your own details. Until then, the drill uses practice phrases.</p>
       {/if}
       {#if material === 'text'}<TextPicker bind:texts value={textId} perLine onchange={(id) => ((settings.exercisePrefs.send = { ...settings.exercisePrefs.send, text: id }), (line = 0))} />{/if}
-      <p class="muted">Send the text shown on screen. Press Done, or pause for {settings.overTimeout} seconds, to see what BeepBeep read.</p>
+      <p class="muted">Send the text on screen, then press Done to see what BeepBeep read. It also checks your sending after {settings.overTimeout} seconds of silence.</p>
       <InputHelp />
     </div>
   {:else if stage === 'sending'}
     <div class="block">
       {#snippet tape()}<KeyTape live={() => live} />{/snippet}
       <Display foot={strict() ? undefined : tape} label="Send" tone="tx" live meta="{settings.sendWpm} wpm">
-        <TokenText tokens={textTokens(prompt).map((t) => ({ t }))} size={prompt.length > 12 ? 'xl' : 'display'} />
+        <TokenText tokens={asked} graded size={prompt.length > 12 ? 'xl' : 'display'} />
       </Display>
+      {#if ignored && !liveTokens.length}<p class="muted" role="status">BeepBeep heard only a short sound and ignored it. Send the whole text, then press Done.</p>{/if}
       {#if fellBack}<p class="muted issue">Your lesson doesn't have enough characters for {material === 'station' ? 'phrases' : material} yet, so the drill uses groups.</p>{/if}
     </div>
     {#if !strict()}
@@ -338,7 +345,6 @@
         <span class="label">Read so far</span>
         {#if liveTokens.length}<TokenText tokens={liveTokens} size="l" />{:else}<p class="muted">Nothing yet.</p>{/if}
       </div>
-      {#if liveRows.length && liveRows[0].marks.length}<RhythmView rows={liveRows} />{/if}
     {/if}
   {:else}
     <div class="block">
@@ -362,7 +368,8 @@
   {/if}
 
   {#snippet side()}
-    <FistPanel {report} {note} />
+    {#if stage === 'ready'}<div class="speed"><h2>Speed</h2><Slider label="Your sending" bind:value={settings.sendWpm} min={5} max={45} unit="wpm" /></div>
+    {:else}<FistPanel {report} {note} />{/if}
   {/snippet}
 
   {#snippet footer()}
@@ -380,6 +387,10 @@
 </DrillFrame>
 
 <style>
+  .speed h2 {
+    font-size: var(--size-m);
+  }
+
   .intro {
     display: flex;
     flex-direction: column;

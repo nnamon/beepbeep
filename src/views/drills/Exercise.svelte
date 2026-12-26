@@ -154,18 +154,19 @@
 
   function finished() {
     void keepAwake(false);
-    record();
+    record(true);
     if (loopTimer) clearTimeout(loopTimer);
     if (prefs.loop) loopTimer = setTimeout(begin, 2000);
   }
 
-  function record() {
+  /** `whole`: it played to the end. Skipping most of a timed one with Next is not that. */
+  function record(whole = false) {
     if (saved || !player || !st || !st.done) return;
     saved = true;
     void saveSession({
       mode: `class:${key}`,
       seconds: practice.seconds(),
-      partial: (player.length ? st.elapsed / player.length : st.done / Math.max(1, st.total)) < 0.8,
+      partial: !whole || (player.length !== null && st.elapsed < player.length * 0.8),
       sending: false,
       items: st.done,
       accuracy: null,
@@ -296,7 +297,7 @@
         {#if texts.length}<Toggle label="Shuffle" checked={!!prefs.shuffle} onchange={(v) => setPref('shuffle', v)} />{/if}
       {/if}
       {#if !strict()}
-        <Toggle label="Show each one after it plays" detail="If you leave this off, the text appears with the spoken answer, or when the exercise ends." checked={!!prefs.show} onchange={(v) => setPref('show', v)} />
+        <Toggle label="Show the text after each sound" detail="With this off, the text appears with the spoken answer, or when the exercise ends." checked={!!prefs.show} onchange={(v) => setPref('show', v)} />
       {/if}
       <Toggle label="Repeat" detail="The exercise starts again automatically when it finishes." checked={!!prefs.loop} onchange={(v) => setPref('loop', v)} />
       {#if !useText && !playable}
@@ -320,7 +321,7 @@
             <p class="now num">{st.wpm} wpm characters</p>
             {#if st.fwpm < st.wpm}<p class="now num">{st.fwpm} wpm overall</p>{/if}
             {#if stepNow}<p class="muted">Speed {stepNow.n} of {stepNow.of}</p>{/if}
-          {:else}<span class="blank" aria-hidden="true"></span>{/if}
+          {:else}<p class="now">{st.phase === 'paused' ? 'Paused' : 'Listen'}</p>{/if}
         {/if}
         </Display>
       </div>
@@ -401,11 +402,6 @@
     font-size: var(--size-xl);
     font-weight: var(--weight-strong);
     line-height: 1.2;
-  }
-
-  .blank {
-    display: block;
-    height: 56px;
   }
 
   .played ol {

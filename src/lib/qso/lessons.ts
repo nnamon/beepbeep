@@ -126,7 +126,7 @@ function copyOver(c: Ctx): Step {
     kind: 'listen',
     title: 'Copy their first over',
     explain: [
-      "An over is one station's turn to send. In their first over they come back with your call and theirs, a greeting, then three things you will hear in almost every contact: a signal report, their name and where they are.",
+      "An over is one station's turn to send. In their first over they come back with your call and theirs, a greeting, then 3 things you will hear in almost every contact: a signal report, their name and where they are.",
       `BT${drawn(c, BT)} separates the parts. Names and places are usually sent twice, so you get a second chance.`,
     ],
     play: theirOver(c),
@@ -144,7 +144,7 @@ const exchangeSlots = (c: Ctx): Slot[] => [
   // The report, your name and your QTH may come in any order.
   { role: 'UR', accept: ['UR'], optional: true, missing: '', part: 'report' },
   { role: 'RST', accept: ['RST'], optional: true, missing: '', part: 'report' },
-  { role: 'your report', accept: [], kind: 'rst', min: 1, max: 2, missing: 'Give them a report: three digits, such as 579.', part: 'report' },
+  { role: 'your report', accept: [], kind: 'rst', min: 1, max: 2, missing: 'Give them a report: 3 digits, such as 579.', part: 'report' },
   { role: 'NAME', accept: ['NAME', 'OP'], missing: 'Say NAME before your name.', part: 'name' },
   { role: 'your name', accept: [first(c.me.name)], max: 2, missing: `Send your name, ${first(c.me.name)}.`, part: 'name' },
   { role: 'QTH', accept: ['QTH'], missing: 'Say QTH before where you are.', part: 'qth' },
@@ -177,7 +177,7 @@ function hearSignoff(c: Ctx): Step {
     title: 'They sign off',
     explain: [
       "R R means they received everything. TNX FER FB QSO means thanks for the fine contact. 73 is 'best regards', and ES GL is 'and good luck'.",
-      `SK, sent as one character${drawn(c, SK)}, says the contact is over. The two dits at the very end (EE) are a friendly last goodbye.`,
+      `SK, sent as one character${drawn(c, SK)}, says the contact is over. The 2 dits at the very end (EE) are a friendly last goodbye.`,
     ],
     play: theirSignoff(c),
     fields: [{ key: 'name', label: 'The name they used for you', answer: first(c.me.name), kind: 'name' }],
@@ -190,7 +190,7 @@ function sendSignoff(c: Ctx): Step {
     title: 'Sign off',
     explain: [
       `Thank them, send 73, both calls with DE between, then SK as one character with no gap inside${drawn(c, SK)}. Add EE if you like.`,
-      'No K at the end: SK already says the contact is over.',
+      'Leave K off the end: SK already says the contact is over.',
     ],
     model: `TNX ${first(c.them.name)} 73 ${c.them.call} DE ${up(c.me.call)} <SK> EE`,
     outline: 'TNX and their name · 73 · their call · DE · your call · SK · EE',
@@ -228,7 +228,7 @@ export const LESSONS: Lesson[] = [
   {
     id: 'copy-over',
     name: 'Copy their first over',
-    summary: 'A signal report, a name and a town, one part at a time, then their whole turn.',
+    summary: 'Copy a signal report, a name and a town one part at a time, then copy their whole turn.',
     steps: (c) => [
       {
         kind: 'listen',
@@ -243,7 +243,7 @@ export const LESSONS: Lesson[] = [
       {
         kind: 'listen',
         title: 'The name',
-        explain: ['NAME, then the name, twice. Some operators send OP instead of NAME.'],
+        explain: ['They send NAME, then their name twice. Some operators send OP instead of NAME.'],
         play: `NAME ${c.them.name} ${c.them.name}`,
         fields: [overFields(c)[1]],
       },
@@ -290,7 +290,7 @@ export const LESSONS: Lesson[] = [
         kind: 'send',
         title: 'Your report on them',
         explain: [
-          'UR RST, then your report on them, twice. It has three digits.',
+          'Send UR RST, then your report on them, twice. It has 3 digits.',
           'Readability runs 1 to 5 (5 is clear copy), strength runs 1 to 9 (9 is loud), and tone runs 1 to 9 (9 is a clean tone, which nearly every modern rig has).',
         ],
         model: 'UR RST 579 579',
@@ -298,13 +298,13 @@ export const LESSONS: Lesson[] = [
         slots: [
           { role: 'UR', accept: ['UR'], optional: true, missing: '' },
           { role: 'RST', accept: ['RST'], optional: true, missing: '' },
-          { role: 'your report', accept: [], kind: 'rst', min: 2, max: 2, missing: 'Send a report: three digits, such as 579.' },
+          { role: 'your report', accept: [], kind: 'rst', min: 2, max: 2, missing: 'Send a report: 3 digits, such as 579.' },
         ],
       },
       {
         kind: 'send',
         title: 'Your name',
-        explain: ['NAME, then your name twice.'],
+        explain: ['Send NAME, then your name twice.'],
         model: `NAME ${first(c.me.name)} ${first(c.me.name)}`,
         outline: 'NAME · your name twice',
         slots: [
@@ -315,7 +315,7 @@ export const LESSONS: Lesson[] = [
       {
         kind: 'send',
         title: 'Where you are',
-        explain: ['QTH, then where you are: your town, and your region (state, province or country) if it adds something.'],
+        explain: ['Send QTH, then where you are: your town, and your region (state, province or country) if it adds something.'],
         model: `QTH ${where(c.me)}`,
         outline: 'QTH · where you are',
         slots: [
@@ -349,13 +349,13 @@ export const LESSONS: Lesson[] = [
         kind: 'send',
         title: 'Call CQ',
         explain: [
-          "CQ means 'calling any station'. Send CQ two or three times, then DE, your call twice, and K.",
+          "CQ means 'calling any station'. Send CQ 2 or 3 times, then DE, your call twice, and K.",
           'Then listen. If nobody answers, call again.',
         ],
         model: `CQ CQ CQ DE ${up(c.me.call)} ${up(c.me.call)} K`,
-        outline: 'CQ two or three times · DE · your call twice · K',
+        outline: 'CQ 2 or 3 times · DE · your call twice · K',
         slots: [
-          { role: 'CQ', accept: ['CQ'], min: 2, max: 3, missing: 'Start with CQ, sent two or three times.' },
+          { role: 'CQ', accept: ['CQ'], min: 2, max: 3, missing: 'Start with CQ, sent 2 or 3 times.' },
           de,
           myCall(c, 2, 2),
           k,
@@ -372,7 +372,7 @@ export const LESSONS: Lesson[] = [
         kind: 'send',
         title: 'Welcome them',
         explain: [
-          'Their call, DE, your call, then a greeting and thanks for the call. GM is good morning, GA good afternoon and GE good evening.',
+          'Send their call, DE, your call, then a greeting and thanks for the call. GM is good morning, GA good afternoon and GE good evening.',
           'Your report, name and QTH follow, as in the lesson Send your first over.',
         ],
         model: `${c.them.call} DE ${up(c.me.call)} GM TNX FER CALL`,

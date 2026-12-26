@@ -18,6 +18,11 @@ export function byDay(points: readonly { t: number; y: number }[]): { t: number;
     });
 }
 
+/** The seconds of a session that were your own sending. Drills that also play Morse record them apart. */
+export function sendingSeconds(s: { seconds: number; sending: boolean; sendSeconds?: number }): number {
+  return s.sendSeconds !== undefined ? Math.max(0, Math.min(s.seconds, s.sendSeconds)) : s.sending === true ? s.seconds : 0;
+}
+
 export interface DayMinutes {
   /** Any moment of the day, ms. */
   t: number;
@@ -26,7 +31,7 @@ export interface DayMinutes {
 }
 
 /** Minutes practised on each of the last `n` days, oldest first; days without practice are 0. */
-export function minutesByDay(sessions: readonly { at: number; seconds: number; sending: boolean }[], n: number, now = Date.now()): DayMinutes[] {
+export function minutesByDay(sessions: readonly { at: number; seconds: number; sending: boolean; sendSeconds?: number }[], n: number, now = Date.now()): DayMinutes[] {
   const today = localDay(now);
   const out: DayMinutes[] = Array.from({ length: n }, (_, i) => {
     // By the calendar, not 24 hours at a time, so a clock change does not skip a day.
@@ -38,7 +43,9 @@ export function minutesByDay(sessions: readonly { at: number; seconds: number; s
   for (const s of sessions) {
     const i = n - 1 - (today - localDay(s.at));
     if (i < 0 || i >= n || !Number.isFinite(s.seconds)) continue;
-    out[i][s.sending ? 'send' : 'receive'] += s.seconds / 60;
+    const mine = sendingSeconds(s);
+    out[i].send += mine / 60;
+    out[i].receive += (s.seconds - mine) / 60;
   }
   return out;
 }

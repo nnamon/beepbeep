@@ -18,6 +18,8 @@ export interface CopyResult {
   confusions: { want: string; got: string }[];
   /** Lengths of each run of consecutive misses (the IFR measure). */
   missRuns: number[];
+  /** Characters missed at the very end, with no right one after them: 0 if the last one was right. */
+  unrecovered: number;
 }
 
 export function compareCopy(want: string, got: string): CopyResult {
@@ -48,7 +50,7 @@ export function compareCopy(want: string, got: string): CopyResult {
     }
   }
   if (run) missRuns.push(run);
-  return { ops, total, correct, extra, accuracy: total + extra ? correct / (total + extra) : 1, confusions, missRuns };
+  return { ops, total, correct, extra, accuracy: total + extra ? correct / (total + extra) : 1, confusions, missRuns, unrecovered: run };
 }
 
 /** A round of separate answers, each compared on its own, added up. */
@@ -65,13 +67,16 @@ export function compareRound(answers: readonly { want: string; got: string }[]):
     accuracy: total + extra ? correct / (total + extra) : 1,
     confusions: parts.flatMap((r) => r.confusions),
     missRuns: parts.flatMap((r) => r.missRuns),
+    unrecovered: parts.at(-1)?.unrecovered ?? 0,
   };
 }
 
 /** Average characters needed to get back in step after a miss (lower is better). */
 export function recoveryLength(r: CopyResult): number | null {
-  if (!r.missRuns.length) return null;
-  return r.missRuns.reduce((a, b) => a + b, 0) / r.missRuns.length;
+  // Misses up to the very end were not followed by a right one, so they say nothing about getting back.
+  const runs = r.unrecovered ? r.missRuns.slice(0, -1) : r.missRuns;
+  if (!runs.length) return null;
+  return runs.reduce((a, b) => a + b, 0) / runs.length;
 }
 
 export interface SendIssue {
@@ -206,4 +211,21 @@ export function oneNote(report: FistReport | null, issues: SendIssue[] = [], tol
   if (Math.abs(report.drift) > 3 * t)
     return `Speed ${report.drift > 0 ? 'rose' : 'fell'} ${Math.abs(report.drift).toFixed(0)} wpm per minute.`;
   return WITHIN;
+}
+
+/**
+ * Which words to draw side by side after sending: the first with a mistake in it, or the last if all were right.
+ * Word numbers in the text and in what was read, `from` up to and including `to`: a space left out joins 2 words
+ * of the text, and one too many splits a word in 2.
+ */
+export function rhythmWords(want: string, got: string): { want: [number, number]; got: [number, number] } {
+  let w = 0;
+  let g = 0;
+  for (const o of align(textTokens(want), textTokens(got))) {
+    const space = { want: o.op !== 'ins' && o.want === ' ', got: o.op !== 'del' && o.got === ' ' };
+    if (o.op !== 'match') return { want: [w, w + (space.want ? 1 : 0)], got: [g, g + (space.got ? 1 : 0)] };
+    if (space.want) w++;
+    if (space.got) g++;
+  }
+  return { want: [w, w], got: [g, g] };
 }

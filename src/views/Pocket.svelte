@@ -10,6 +10,7 @@
   import { items } from '../lib/train/generate';
   import { mulberry32 } from '../lib/util/random';
   import Button from '../ui/Button.svelte';
+  import SpeedSteps from '../ui/SpeedSteps.svelte';
   import Icon from '../ui/Icon.svelte';
   import PocketRound from './PocketRound.svelte';
   import PocketListen from './PocketListen.svelte';
@@ -34,6 +35,13 @@
   let wordsText = $state('');
 
   const size = $derived(new Set([...custom.chars, ...wordsText.toUpperCase().split(/[\s,]+/).filter(Boolean)]).size);
+  /** "3 characters and 2 words", leaving out what there is none of. */
+  const chose = $derived.by(() => {
+    const c = new Set(custom.chars).size;
+    const w = size - c;
+    return [c && `${c} ${c === 1 ? 'character' : 'characters'}`, w && `${w} ${w === 1 ? 'word' : 'words'}`].filter(Boolean).join(' and ');
+  });
+  let speedsOpen = $state(false);
   onMount(async () => {
     // A stored set of the wrong shape reads as empty lists.
     custom = customSetOf(await getKv('pocket.custom', null).catch(() => null));
@@ -92,7 +100,7 @@
       <h1>Custom set</h1>
       <Button kind="primary" disabled={size < 2} onclick={() => ((now = true), go('pocket', 'round', 'custom'))}>Start a round</Button>
     </div>
-    <p class="muted" role="status">{size < 2 ? 'Choose at least 2 different characters or words to start a round.' : `Your set has ${size} characters and words.`}{unsaved ? " Your changes couldn't be saved. You can still use them until you close BeepBeep." : ''}</p>
+    <p class="muted" role="status">{size < 2 ? 'Choose at least 2 different characters or words to start a round.' : `You chose ${chose}.`}{unsaved ? " Your changes couldn't be saved. You can still use them until you close BeepBeep." : ''}</p>
     <h3>Characters</h3>
     <div class="presets">
       <Button onclick={() => preset(level.known)}>Your lesson's characters</Button>
@@ -136,9 +144,11 @@
       </div>
     </div>
     <p class="muted lead">
-      Listen, then type what you heard. You don't need a key. Each round has 20 questions. A Characters round with at
-      least {settings.track === 'licw' ? '80' : '90'}% right opens the next lesson.
+      Listen, then type what you heard. You don't need a key. A full quiz has 20 questions. In Characters, at least
+      {settings.track === 'licw' ? '80' : '90'}% right in a full quiz opens the next lesson.
     </p>
+    {#if speedsOpen}<div id="pocket-speeds"><SpeedSteps /></div>{/if}
+    <div class="speeds-toggle"><Button kind="quiet" expanded={speedsOpen} onclick={() => (speedsOpen = !speedsOpen)}>{speedsOpen ? 'Close speeds' : 'Change speeds'}</Button></div>
     <div class="first">
       <div>
         <span class="label">{level.name}</span>
@@ -152,7 +162,8 @@
       <li>
         <a href={href('pocket', 'listen')}>
           <span class="name">Listen only</span>
-          <span class="muted">Each character plays, then a voice names it. After Start there is nothing to press.</span>
+          <span class="muted">Listen to each character, then hear or see its name. You don't need to answer.</span>
+          <span class="chev"><Icon name="forward" size={16} /></span>
         </a>
       </li>
       {#each ROUNDS.slice(1) as s (s.id)}
@@ -169,16 +180,22 @@
               <span class="name">{s.name}</span>
               <span class="muted">{s.note}</span>
               {#if s.count !== null}<span class="muted count">{s.count} {s.unit}</span>{/if}
+              <span class="chev"><Icon name="forward" size={16} /></span>
             </a>
+            {#if s.id === 'custom' && size >= 2}<a class="edit" href={href('pocket', 'custom')}>Edit<span class="visually-hidden"> custom set</span></a>{/if}
           {/if}
         </li>
       {/each}
     </ul>
-    <a class="edit" href={href('pocket', 'custom')}>Edit custom set</a>
   </section>
 {/if}
 
 <style>
+  /* The words line up with the text above. */
+  .speeds-toggle {
+    margin-left: calc(-1 * var(--s-1));
+  }
+
   .home,
   .custom {
     display: flex;

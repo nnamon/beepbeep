@@ -93,12 +93,21 @@
   @media (max-width: 600px) {
     .many {
       width: 100%;
+      padding: 0;
+      gap: 1px;
+      overflow: hidden;
+      background: var(--line);
     }
 
     .many button {
       flex: 1 1 auto;
       padding: 0 var(--s-1);
-      border: var(--hairline) solid var(--line);
+      border-radius: 0;
+      background: var(--bg);
+    }
+
+    .many button:focus-visible {
+      outline-offset: -2px;
     }
 
     /* Five choices: three above two, never one alone on a row. */
@@ -116,8 +125,7 @@
     }
 
     .many .on {
-      border-color: var(--ink);
-      box-shadow: none;
+      background: var(--surface-2);
     }
   }
 </style>

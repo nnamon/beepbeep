@@ -1,3 +1,10 @@
+<script module lang="ts">
+  import { MediaQuery } from 'svelte/reactivity';
+
+  /** A phone held upright: the answer keys are at the bottom, so what ends a round sits at the top, away from the thumbs. */
+  export const upright = new MediaQuery('(max-width: 760px) and (min-height: 501px)');
+</script>
+
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import Icon from './Icon.svelte';
@@ -14,6 +21,8 @@
     total = 0,
     running = false,
     review = false,
+    waiting,
+    leave,
     back = 'practice',
     side,
     sideFirst = false,
@@ -32,6 +41,10 @@
     running?: boolean;
     /** The answer is showing: on a phone the buttons take the place of the answer keys, Next at the bottom under the thumbs. */
     review?: boolean;
+    /** The next prompt is playing or waiting for its answer. Without it: whenever a round runs and no answer is showing. */
+    waiting?: boolean;
+    /** What ends the round early. On an upright phone it shows at the top; elsewhere the drill puts it in its footer. */
+    leave?: { label: string; onclick: () => void };
     back?: string;
     side?: Snippet;
     /** The side holds settings to look at before Start: on a phone it comes before the buttons. */
@@ -41,6 +54,12 @@
   } = $props();
 
   $effect(() => (running ? drillFocus() : undefined));
+
+  /** Something was at the side once: the drill keeps its column when there is nothing there, so it never jumps sideways. */
+  let sided = $state(false);
+  $effect(() => {
+    if (side) sided = true;
+  });
 </script>
 
 <!-- Esc leaves the drill (which ends it), unless the drill used Esc itself, e.g. to stop and show results. -->
@@ -55,18 +74,20 @@
   }}
 />
 
-<section class="drill" class:wide={!!side} class:review>
+<section class="drill" class:wide={!!side || sided} class:review>
   <div class="top">
     <a class="back" href={href(back)} aria-label="Back"><Icon name="back" size={18} /></a>
     <div class="titles">
       <h1>{title}</h1>
-      {#if eyebrow}<p class="eyebrow">{eyebrow}</p>{/if}
+      {#if leave && upright.current}{#if count}<p class="eyebrow count num">{count}</p>{/if}
+      {:else if eyebrow}<p class="eyebrow">{eyebrow}</p>{/if}
     </div>
-    {#if count}<span class="count num">{count}</span>{/if}
+    {#if leave && upright.current}<button type="button" class="leave" onclick={leave.onclick}>{leave.label}</button>
+    {:else if count}<span class="count num">{count}</span>{/if}
   </div>
-  {#if answers}<RoundBar {answers} {total} />
+  {#if answers}<RoundBar {answers} {total} waiting={waiting ?? (running && !review)} />
   {:else if progress !== null}<div class="progress" aria-hidden="true"><span style:width="{Math.min(1, progress) * 100}%"></span></div>{/if}
-  <div class="body" class:has-side={!!side}>
+  <div class="body" class:has-side={!!side || sided}>
     <div class="main">{@render children()}</div>
     {#if side}<aside class="side" class:first={sideFirst}>{@render side()}</aside>{/if}
   </div>
@@ -78,12 +99,13 @@
     display: flex;
     flex-direction: column;
     gap: var(--s-3);
+    width: 100%;
     max-width: 760px;
     margin: 0 auto;
   }
 
   .drill.wide {
-    max-width: 1040px;
+    max-width: 1080px;
   }
 
   .progress {
@@ -138,6 +160,20 @@
     font-size: var(--size-l);
     font-weight: var(--weight-strong);
     white-space: nowrap;
+  }
+
+  .eyebrow.count {
+    font-size: var(--size-m);
+  }
+
+  .leave {
+    flex: none;
+    min-height: var(--target);
+    padding: 0 var(--s-1);
+    border: 0;
+    background: none;
+    color: var(--muted);
+    text-decoration: underline;
   }
 
   .body {
@@ -253,12 +289,33 @@
       flex: 1 1 100%;
     }
 
+    /* Four buttons: two rows of two, so they cover less of the result. */
+    .review .footer:has(> :global(.btn:nth-child(4))) :global(.btn) {
+      flex: 1 1 40%;
+    }
+
     .drill:has(.main > :global(.kb)) .main {
       display: contents;
     }
 
     .drill:has(.main > :global(.kb)) .main > :global(*) {
       order: 1;
+    }
+
+    /* What you hear or type takes the height between the title and the keys, so nothing moves when the answer shows. */
+    .drill:has(.main > :global(.kb)) .main > :global(.grow),
+    .review .main {
+      flex: 1;
+    }
+
+    .main > :global(.grow) {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+    }
+
+    .main > :global(.grow > .display) {
+      flex: 1;
     }
 
     .drill:has(.main > :global(.kb)) .main > :global(.kb) {

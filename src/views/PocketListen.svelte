@@ -6,6 +6,7 @@
   import Button from '../ui/Button.svelte';
   import Display from '../ui/Display.svelte';
   import DrillFrame from '../ui/DrillFrame.svelte';
+  import Segmented from '../ui/Segmented.svelte';
   import Readout from '../ui/Readout.svelte';
   import TokenText from '../ui/TokenText.svelte';
   import { engine } from '../lib/audio/engine';
@@ -37,6 +38,7 @@
   async function start() {
     if (running || silent) return;
     const me = ++run;
+    const until = settings.listenMinutes ? Date.now() + settings.listenMinutes * 60_000 : Infinity;
     running = true;
     heard = 0;
     practice.start();
@@ -49,12 +51,13 @@
       last = [...last, ch].slice(-3);
       await (await playCw(ch)).done;
       if (me !== run) return;
-      await wait(1200);
+      await wait(settings.listenPause * 1000);
       if (me !== run) return;
       named = true;
       heard++;
       await say(ch);
       await wait(settings.voice === 'off' ? 1500 : 900);
+      if (me === run && Date.now() >= until) stop();
     }
   }
 
@@ -106,10 +109,18 @@
     {#if heard}<Readout big items={[{ label: 'Heard', value: heard, unit: heard === 1 ? 'character' : 'characters' }]} />{/if}
     <p>
       The {level.known.length} characters of your lesson play in a mixed order. After each one there is a short pause, then
-      {settings.voice === 'off' ? 'its name appears on screen' : 'a voice names it'}. It goes on until you press Stop.
+      {settings.voice === 'off' ? 'its name appears on screen' : 'a voice names it'}. {settings.listenMinutes ? `It stops after ${settings.listenMinutes} minutes.` : 'It goes on until you press Stop.'}
     </p>
+    <div class="field">
+      <span class="label">Pause before the name</span>
+      <Segmented label="Pause before the name" bind:value={settings.listenPause} options={[1, 1.5, 2, 3].map((v) => ({ value: v, label: v === 1 ? '1 second' : `${v} seconds` }))} />
+    </div>
+    <div class="field">
+      <span class="label">Play for</span>
+      <Segmented label="Play for" bind:value={settings.listenMinutes} options={[{ value: 0, label: 'Until I stop' }, ...[2, 5, 10].map((v) => ({ value: v, label: `${v} minutes` }))]} />
+    </div>
     {#if settings.voice === 'off'}
-      <p>{silent ? "Spoken answers are off, and strict mode doesn't show the characters, so nothing would name them. Turn spoken answers on to start." : "Spoken answers are off. Turn them on to hear each character's name."}</p>
+      <p>{silent ? "Turn on spoken answers to hear each character's name in strict mode." : "Spoken answers are off. Turn them on to hear each character's name."}</p>
       <div><Button kind={silent ? 'primary' : 'secondary'} onclick={() => (settings.voice = 'builtin')}>Turn on spoken answers</Button></div>
     {/if}
     <p class="muted">Keep BeepBeep open. Your phone may stop the sound when the screen locks.</p>

@@ -13,7 +13,8 @@
   import { voices } from '../lib/audio/speech';
   import { clearAll, exportAll, importAll, readExport, stored } from '../lib/state/db';
   import type { TrackId } from '../lib/train/courses';
-  import { courseSpeedsInUse, playCw } from '../lib/train/session';
+  import { courseSpeedsInUse, playCw, sendInput, straightOnly } from '../lib/train/session';
+  import type { InputSource } from '../lib/audio/live';
   import { textsOf } from '../lib/state/records';
   import { reloadFresh } from '../lib/state/update';
 
@@ -209,7 +210,7 @@
     <p class="muted small">
       These details appear in QSOs (contacts between stations) and the My station option in Send drill. QTH is your
       location as you send it; Region (state, province or country) is sent after QTH and in SKCC (Straight Key Century
-      Club), SST, POTA and SOTA exchanges. Leave Region blank for a city-state like Singapore.
+      Club), SST (the K1USN slow speed contest), POTA (Parks on the Air) and SOTA (Summits on the Air) exchanges. Leave Region blank for a city-state like Singapore.
     </p>
     <div class="field">
       <span class="label">Stations you hear</span>
@@ -243,7 +244,7 @@
       bind:checked={settings.licwStrict}
       onchange={() => (settings.licwAsked = true)}
       label="LICW strict mode"
-      detail="On the LICW track, strict mode hides rhythm drawings and the character reference. In scored rounds, answers appear at the end. Live decoder shows the text after you pause. BC lessons use the straight key."
+      detail="On the LICW track, strict mode hides rhythm drawings and the character reference. In scored copying rounds the written answers appear at the end. Live decoder shows the text after you pause. BC lessons use the straight key."
     />
     <Toggle
       bind:checked={settings.licwEnrolled}
@@ -264,8 +265,8 @@
   <div class="group">
     <h2 id="set-speed" tabindex="-1">Speed</h2>
     <div class="two">
-      <Slider label="Receive: character speed" bind:value={settings.charWpm} min={5} max={45} unit="wpm" />
-      <Slider label="Receive: overall speed" bind:value={settings.effectiveWpm} min={3} max={settings.charWpm} unit="wpm" />
+      <Slider label="Receive: character speed" bind:value={settings.charWpm} min={3} least={5} max={45} unit="wpm" onchange={() => (settings.effectiveWpm = Math.min(settings.effectiveWpm, settings.charWpm))} />
+      <Slider label="Receive: overall speed" bind:value={settings.effectiveWpm} min={3} max={45} limit={settings.charWpm} unit="wpm" />
       <Slider label="Your sending" bind:value={settings.sendWpm} min={5} max={45} unit="wpm" />
       <Slider label="Session length" bind:value={settings.sessionMinutes} min={5} max={45} step={5} unit="min" />
       <Slider label="Comfort speed" bind:value={settings.comfortWpm} min={5} max={45} unit="wpm" />
@@ -289,7 +290,7 @@
   <div class="group">
     <h2 id="set-sound" tabindex="-1">Sound</h2>
     <div class="two">
-      <Slider label="Pitch" bind:value={settings.pitch} min={400} max={1000} step={10} unit="Hz" />
+      <Slider label="Pitch" bind:value={settings.pitch} min={400} max={1000} step={10} unit="Hz" onrelease={(hz) => { engine.stopAll(); void engine.playText('T', { charWpm: 14, pitch: hz }); }} />
       <Slider label="Volume" bind:value={settings.volume} min={0} max={1} step={0.05} format={(v) => `${Math.round(v * 100)}%`} onchange={(v) => engine.setVolume(v)} />
     </div>
     <div><Button onclick={tone}>Play a test tone</Button></div>
@@ -369,16 +370,22 @@
       <span class="label">Key with</span>
       <Segmented
         label="Key with"
-        bind:value={settings.input}
+        value={sendInput()}
+        onchange={(v) => (settings.input = v)}
         options={[
-          { value: 'mic', label: 'Microphone' },
-          { value: 'touch', label: 'Touch key' },
-          { value: 'straight', label: 'Straight key' },
-          { value: 'iambicA', label: 'Paddles A' },
-          { value: 'iambicB', label: 'Paddles B' },
+          { value: 'mic' as InputSource, label: 'Microphone' },
+          { value: 'touch' as InputSource, label: 'Touch key' },
+          { value: 'straight' as InputSource, label: 'Straight key' },
+          ...(straightOnly()
+            ? []
+            : [
+                { value: 'iambicA' as InputSource, label: 'Paddles A' },
+                { value: 'iambicB' as InputSource, label: 'Paddles B' },
+              ]),
         ]}
       />
     </div>
+    {#if straightOnly()}<p class="muted small">BC lessons in LICW strict mode use the straight key only. Turn strict mode off to use paddles.</p>{/if}
     <p class="muted small">
       Touch key puts a keying pad at the bottom of the screen during sending drills and QSOs. Straight key uses Space (or
       [ and ]); paddles use [ and ] (or Z and X). A real key on a VBand USB adapter works too: left Ctrl keys a straight
@@ -407,7 +414,7 @@
     <Toggle
       bind:checked={settings.keepSends}
       label="Keep recent sends"
-      detail="Save the rhythm of your last 8 sends so you can replay them in Progress. Only timing is stored, never audio."
+      detail="BeepBeep saves the decoded text and timing of your last 8 sends, so you can replay them in Progress. It does not save audio."
     />
   </div>
 
@@ -448,8 +455,7 @@
     </p>
     <div><Button onclick={freshReload}>Reload the latest version</Button></div>
     <p class="muted small">
-      Load the latest version from the web instead of the cached copy on this device, which helps when running from a
-      phone's home screen. Your progress and settings stay intact.
+      Reload BeepBeep from the web if it still shows an older version. Your progress and settings stay on this device.
     </p>
     {#if versionNote}<p class="small" role="status">{versionNote}</p>{/if}
   </div>
@@ -629,10 +635,6 @@
 
   .small {
     font-size: var(--size-s);
-  }
-
-  p.small {
-    font-size: var(--size-m);
   }
 
   .select {

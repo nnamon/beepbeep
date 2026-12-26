@@ -84,11 +84,11 @@ test.describe.configure({ retries: 2 });
 test('lessons wait for your station details', async ({ page }) => {
   await open(page, 'qso/learn', { you: { call: '', name: '', qth: '', state: '', skcc: '' } });
   await expect(page.getByRole('heading', { name: 'Learn QSOs' })).toBeVisible();
-  await expect(page.getByText(/Fill them in, or use practice details/)).toBeVisible();
+  await expect(page.getByText(/Enter them below or use practice details/)).toBeVisible();
   await page.getByLabel('Call').fill('k1xyz');
   await page.getByLabel('Name').fill('tom');
   await page.getByLabel('Location (QTH)').fill('singapore');
-  await expect(page.getByText(/Fill them in, or use practice details/)).toHaveCount(0);
+  await expect(page.getByText(/Enter them below or use practice details/)).toHaveCount(0);
   await page.getByRole('link', { name: /^1\s*Answer a CQ/ }).click();
   await expect(page).toHaveURL(/#\/qso\/learn\/answer-cq$/);
 });
@@ -113,13 +113,13 @@ test('Answer a CQ, typed, with mistakes and second tries', async ({ page }, info
   await expect(page.locator('.model .text')).toHaveText(new RegExp(`${call}\\s*DE\\s*K1XYZ\\s*K1XYZ\\s*K`));
   await page.getByLabel('Type what you would send').fill(`${call} de k1xyz k1xyz`);
   await page.getByRole('button', { name: 'Check' }).click();
-  await expect(page.getByText('Not yet.')).toBeVisible();
+  await expect(page.getByText('Something is missing or wrong.')).toBeVisible();
   await expect(page.getByText("End with K. It means 'over to you'.")).toBeVisible();
   await page.screenshot({ path: `test-results/screens/${info.project.name}-qso-learn-feedback.png`, fullPage: true });
   await page.getByRole('button', { name: 'Try again' }).click();
   await page.getByLabel('Type what you would send').fill(`${call} de k1xyz k1xyz k`);
   await page.getByLabel('Type what you would send').press('Enter');
-  await expect(page.getByText('Right.')).toBeVisible();
+  await expect(page.getByText('That matches.')).toBeVisible();
   await page.getByRole('button', { name: 'Next' }).click();
   await expect(page.getByText('You have a contact', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: 'Next' }).click();
@@ -196,7 +196,7 @@ test('after a reload into a keyed step, the first key press starts the sound and
   await page.keyboard.up('Space');
   await page.waitForTimeout(700);
   await key(page, 'W1AW DE K1XYZ K1XYZ K');
-  await expect(page.getByText('Right.')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('That matches.')).toBeVisible({ timeout: 15_000 });
   await expect(page.locator('.keyed .text')).toContainText(/W1AW\s*DE\s*K1XYZ/);
 });
 
@@ -250,7 +250,7 @@ test('after a reload into a keyed step, the touch key says a tap starts it, and 
   await expect(pad).toContainText('Hold to send');
   await page.waitForTimeout(500);
   await tap(page, 'W1AW DE K1XYZ K1XYZ K');
-  await expect(page.locator('.result .big')).toHaveText(/Right|Almost/, { timeout: 15_000 });
+  await expect(page.locator('.result .big')).toHaveText(/matches|almost right/, { timeout: 15_000 });
   await expect(page.locator('.keyed .text')).toContainText(/W1AW\s*DE\s*K1XYZ/);
 });
 
@@ -260,7 +260,7 @@ test('POTA: the reply without the leading BK is right', async ({ page }) => {
   await expect(page.getByText('Step 4 of 5 · Your report and region')).toBeVisible();
   await page.getByLabel('Type what you would send').fill('TU 5NN MA MA BK');
   await page.getByRole('button', { name: 'Check' }).click();
-  await expect(page.getByText('Right.')).toBeVisible();
+  await expect(page.getByText('That matches.')).toBeVisible();
 });
 
 test('LICW strict mode: prosigns are not drawn as dits and dahs', async ({ page }) => {
@@ -281,7 +281,7 @@ test('your part keyed on the straight key is decoded and checked', async ({ page
   const model = (await page.locator('.model .text').innerText()).replace(/\s+/g, ' ').trim();
   await key(page, model);
   // Checked once you stop for 2 s (the over timeout).
-  await expect(page.getByText('Right.')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('That matches.')).toBeVisible({ timeout: 15_000 });
   await expect(page.locator('.keyed .text')).toHaveText(new RegExp(model.replace(/ /g, '\\s*')));
 });
 
@@ -334,12 +334,12 @@ test('microphone not set up: switch to the touch key on the step and carry on', 
   await expect(page.locator('.pad')).toHaveCount(0);
   // The test browser has no microphone: the step says so and offers the touch key, as the other sending screens do.
   await expect(page.getByText(/^(No microphone was found|The microphone is blocked|Another app is using the microphone|The microphone didn't start)\./)).toBeVisible();
-  await expect(page.getByRole('button', { name: 'use the touch key' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^use the (touch key|space bar)$/ })).toBeVisible();
   await page.getByRole('radiogroup', { name: 'Key with' }).getByRole('radio', { name: 'Touch key' }).click();
   await expect(page.locator('.pad')).toBeVisible();
   const model = (await page.locator('.model .text').innerText()).replace(/\s+/g, ' ').trim();
   await tap(page, model);
-  await expect(page.getByText('Right.')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('That matches.')).toBeVisible({ timeout: 15_000 });
 });
 
 test('go to Setup mid-lesson and come back to the same step', async ({ page }) => {
@@ -355,7 +355,7 @@ test('go to Setup mid-lesson and come back to the same step', async ({ page }) =
   await expect(page.locator('.model .text')).toHaveText(new RegExp(model.replace(/ /g, '\\s*')));
   await expect(page.locator('.pad')).toBeVisible();
   await tap(page, model);
-  await expect(page.getByText('Right.')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('That matches.')).toBeVisible({ timeout: 15_000 });
 });
 
 test('the same slip twice gives feedback, not a frozen page', async ({ page }) => {
@@ -366,7 +366,7 @@ test('the same slip twice gives feedback, not a frozen page', async ({ page }) =
   const call = (await page.locator('.model .text').innerText()).replace(/\s+/g, ' ').trim().split(' ')[0];
   await page.getByLabel('Type what you would send').fill(`${call} DE K1XYA K1XYA K`);
   await page.getByRole('button', { name: 'Check' }).click();
-  await expect(page.getByText('Almost.')).toBeVisible();
+  await expect(page.getByText('That is almost right.')).toBeVisible();
   await expect(page.getByText('Your call: you sent K1XYA; it is K1XYZ.')).toHaveCount(1);
   expect(errors).toEqual([]);
 });

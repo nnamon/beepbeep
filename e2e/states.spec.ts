@@ -163,7 +163,7 @@ const STATES: { name: string; route: string; set?: Record<string, unknown>; go: 
     set: { ...KEYED, you: { call: '9V1NE', name: 'AMY', qth: 'SINGAPORE', state: '', skcc: '' } },
     go: async (page) => {
       await page.getByRole('button', { name: 'Start QSO' }).click();
-      await expect(page.getByText('Your turn')).toBeVisible({ timeout: 40_000 });
+      await expect(page.getByText('Your turn', { exact: true })).toBeVisible({ timeout: 40_000 });
       await keySpace(page, 'DE 9V1NE', 20);
       await page.waitForTimeout(500);
     },

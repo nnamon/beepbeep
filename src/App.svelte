@@ -152,8 +152,8 @@
   <header class="head">
     <a class="mark" href={href('practice')}><Logo /><span class="word">BeepBeep</span></a>
     <!-- The version opens its history: what changed in each version. -->
-    <a class="ver num" href={href('changes')} title="Version history"
-      ><span>v{__APP_VERSION__}</span><span class="sep">{' · '}</span><span>{__APP_BUILD__}</span><span class="visually-hidden">, version history</span></a
+    <a class="ver num" href={href('changes')} title="Version history (build {__APP_BUILD__})"
+      ><span>v{__APP_VERSION__}</span><span class="visually-hidden">, version history</span></a
     >
     <nav class="nav" aria-label="Main">
       {#each tabs as t (t.id)}
@@ -418,9 +418,6 @@
       line-height: 1.25;
     }
 
-    .sep {
-      display: none;
-    }
   }
 
   /* Where the links and the signal bar need the room, the logo stands alone; the link keeps its name. */
@@ -465,10 +462,6 @@
       flex-direction: column;
       justify-content: center;
       line-height: 1.25;
-    }
-
-    .sep {
-      display: none;
     }
 
     .signal-strip {

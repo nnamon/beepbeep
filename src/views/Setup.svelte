@@ -9,7 +9,7 @@
   import Icon from '../ui/Icon.svelte';
   import { engine } from '../lib/audio/engine';
   import { LiveDecoder, type InputSource } from '../lib/audio/live';
-  import { settings } from '../lib/state/settings.svelte';
+  import { settings, strict } from '../lib/state/settings.svelte';
   import { href, route } from '../lib/state/router.svelte';
   import { signal, touchKeyArea, startMic, stopMic } from '../lib/state/signal.svelte';
   import { textTokens } from '../lib/util/text';
@@ -197,7 +197,7 @@
     const rise = Math.round(median(calLevels.rise));
     if (good) {
       settings.squelchDb = Math.max(9, Math.min(20, Math.round(rise / 2)));
-      calLevelNote = `Tone is ${rise} dB above room noise. Squelch set to ${settings.squelchDb} dB: quieter sounds are ignored.`;
+      calLevelNote = `Tone is ${rise} dB above room noise. Squelch is now ${settings.squelchDb} dB: quieter sounds are ignored.`;
     } else {
       calLevelNote = `Tone is ${rise} dB above room noise. Squelch stayed at ${settings.squelchDb ? `${settings.squelchDb} dB` : 'the default'}.`;
     }
@@ -330,7 +330,7 @@
           <p class="warn">Your browser left voice processing on, which can chop up steady tones.</p>
         {/if}
         {#if signal.info.bluetooth}
-          <p class="warn">Bluetooth mics drop to phone-call quality. Use wired earphones or the built-in mic instead.</p>
+          <p class="warn">Bluetooth can make the tone harder to read. Try the built-in microphone or wired earphones.</p>
         {/if}
       {/if}
     </div>
@@ -379,7 +379,7 @@
         <div class="row between">
           <p class="muted small">
             Input level {Math.round(signal.level)} dB · tone {Math.round(signal.snr)} dB above noise.{#if settings.squelchDb}
-              Squelch set to {settings.squelchDb} dB from calibration.{/if}
+              Squelch is set to {settings.squelchDb} dB from calibration.{/if}
           </p>
           {#if settings.squelchDb}<Button kind="quiet" onclick={clearSquelch}>Clear squelch</Button>{/if}
         </div>
@@ -400,9 +400,9 @@
     <h2>Calibrate</h2>
     <p class="muted">Send <span class="mono">V V V</span> to measure your sending speed and check your tone.</p>
     {#if cal === 'listening'}
-      <p class="muted">Listening for <span class="mono">V V V</span>, {calLeft} seconds left</p>
+      <p class="muted">Send <span class="mono">V V V</span>. You have {calLeft} {calLeft === 1 ? 'second' : 'seconds'} left.</p>
       <div class="left" aria-hidden="true"><span style:width="{(calLeft / CAL_SECONDS) * 100}%"></span></div>
-      <KeyTape live={() => calLive} />
+      {#if !strict()}<KeyTape live={() => calLive} />{/if}
     {/if}
     {#if calText}<TokenText tokens={textTokens(calText).map((t) => ({ t }))} size="l" />{/if}
     {#if calNote}<p>{calNote}</p>{/if}
@@ -601,10 +601,6 @@
 
   .small {
     font-size: var(--size-s);
-  }
-
-  p.small {
-    font-size: var(--size-m);
   }
 
   .notes ul {

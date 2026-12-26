@@ -91,7 +91,7 @@
       {#if playable.length}
         <p class="preview mono">{playable[0].cw}</p>
         <p class="muted small">
-          {playable.length === 1 ? `1 ${perLine ? 'line' : 'word'} of Morse` : `${playable.length} ${perLine ? 'lines' : 'words'} of Morse, each played on its own`}. The first is shown above.
+          {playable.length === 1 ? `BeepBeep will play the ${perLine ? 'line' : 'word'} above.` : `BeepBeep will play ${playable.length} ${perLine ? 'lines' : 'words'}, one at a time. The first is shown above.`}
         </p>
       {:else}
         <p class="warn">This text has no characters BeepBeep can play. Paste or open another one.</p>
@@ -187,10 +187,6 @@
 
   .small {
     font-size: var(--size-s);
-  }
-
-  p.small {
-    font-size: var(--size-m);
   }
 
   .warn {

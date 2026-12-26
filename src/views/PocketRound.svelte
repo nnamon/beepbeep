@@ -72,7 +72,7 @@
   let learnItem = $state('');
   let learnPlay = $state(0);
   let last = $state<{ item: string; got: string; ok: boolean; rows: RhythmRow[] } | null>(null);
-  let log = $state<{ item: string; got: string; ok: boolean; ms: number; replays: number }[]>([]);
+  let log = $state<{ item: string; got: string; ok: boolean; ms: number; timed: boolean; replays: number }[]>([]);
   let replays = 0;
   let pool: string[] = [];
   let map = new Map<string, ItemStat>();
@@ -240,7 +240,7 @@
     const slow = single ? 1500 : 2500 + 300 * item.length;
     // Replays don't count against you: timing runs from the end of the last play.
     const ms = firstKey || slow;
-    log.push({ item, got, ok, ms, replays });
+    log.push({ item, got, ok, ms, timed: firstKey > 0, replays });
     practice.touch();
     n++;
     if (stage !== 'callsigns' && stage !== 'phrases') {
@@ -257,7 +257,7 @@
     if (!ok && single && got) {
       const a = buildSchedule(item, { charWpm: receiveSpeeds().charWpm, leadIn: 0, tail: 0 });
       const b = buildSchedule(got, { charWpm: receiveSpeeds().charWpm, leadIn: 0, tail: 0 });
-      rows.push({ label: 'It was', marks: a.marks }, { label: 'Your pick', marks: b.marks, style: 'outline' });
+      rows.push({ label: 'Sent', marks: a.marks, tone: 'rx' }, { label: 'You typed', marks: b.marks, style: 'outline' });
     }
     last = { item, got, ok, rows };
     if (!ok) {
@@ -283,7 +283,7 @@
     void saveSession({
       mode: `pocket-${stage}`,
       seconds: practice.seconds(),
-      partial: !!repeat || log.length < ROUND * 0.8,
+      partial: !!repeat || log.length < ROUND,
       sending: false,
       items: log.length,
       accuracy,
@@ -333,16 +333,22 @@
   /** Prosigns by their letters, as they are written everywhere else. */
   const shownAs = (t: string) => textTokens(t).map(displayToken).join('');
   const right = $derived(log.filter((l) => l.ok).length);
-  const avgMs = $derived(log.length ? log.reduce((a, l) => a + l.ms, 0) / log.length : 0);
+  /** The time to the first key says how fast you knew one character; the questions left empty have none. */
+  const timed = $derived(single ? log.filter((l) => l.timed) : []);
+  const avgMs = $derived(timed.reduce((a, l) => a + l.ms, 0) / Math.max(1, timed.length));
   const replayed = $derived(log.filter((l) => l.replays > 0));
   const missed = $derived(log.filter((l) => !l.ok));
+  /** Words of your own can hold any character. */
+  const customKeys = $derived([...new Set([...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', ...distinct.flatMap(textTokens)])].filter((t) => t !== ' '));
   const title = $derived(stage.charAt(0).toUpperCase() + stage.slice(1));
 </script>
 
 <svelte:window
   onkeydown={(e) => {
+    // As in the other drills: Esc ends the round and keeps the answers so far; with none, or after the round, it leaves.
     if (e.key === 'Escape') {
-      go('pocket');
+      if (log.length && (phase === 'quiz' || phase === 'reveal')) finishEarly();
+      else go('pocket');
       return;
     }
     if (forControl(e) || e.repeat) return;
@@ -368,7 +374,7 @@
     {#if log.length && (phase === 'quiz' || phase === 'reveal')}<button type="button" class="finish" onclick={finishEarly}>Finish now</button>{/if}
     {#if phase !== 'ready' && phase !== 'empty' && phase !== 'wrap'}<span class="num muted">{Math.min(n + (phase === 'quiz' ? 1 : 0), total)} / {total}</span>{/if}
   </div>
-  <RoundBar answers={log.map((l) => (strict() && phase !== 'wrap' ? 'in' : l.ok ? 'ok' : 'miss'))} {total} />
+  <RoundBar answers={log.map((l) => (strict() && phase !== 'wrap' ? 'in' : l.ok ? 'ok' : 'miss'))} {total} waiting={phase === 'quiz'} />
 
   {#if phase === 'ready'}
     <div class="center well">
@@ -401,7 +407,7 @@
       big
       items={[
         { label: 'Right', value: `${right} of ${log.length}`, tone: right / log.length >= threshold ? 'ok' : '' },
-        { label: 'Average time to answer', value: (avgMs / 1000).toFixed(1), unit: 's' },
+        ...(timed.length ? [{ label: 'Average time to the first key', value: (avgMs / 1000).toFixed(1), unit: 's' }] : []),
         { label: 'Replayed', value: replayed.length },
       ]}
     />
@@ -414,7 +420,7 @@
       <h3>Missed</h3>
       <ul class="missed">
         {#each missed as l, k (k)}
-          <li><span class="mono">{shownAs(l.item)}</span> <span class="muted">you typed {shownAs(l.got) || 'nothing'}</span></li>
+          <li><span class="mono">{shownAs(l.item)}</span>, <span class="muted">you typed {shownAs(l.got) || 'nothing'}</span></li>
         {/each}
       </ul>
     {/if}
@@ -425,14 +431,14 @@
       <h3>Mixed up</h3>
       <ul class="pairs">
         {#each pairs as p (`${p.want} ${p.got}`)}
-          <li><span class="mono">{shownAs(p.want)}</span> heard as <span class="mono">{shownAs(p.got)}</span>{#if p.n > 1}<span class="muted">, {p.n} times</span>{/if}</li>
+          <li>You typed <span class="mono">{shownAs(p.got)}</span> instead of <span class="mono">{shownAs(p.want)}</span>{#if p.n > 1}<span class="muted">, {p.n} times</span>{/if}</li>
         {/each}
       </ul>
     {/if}
     <div class="actions">
       {#if opened}<Button kind="primary" onclick={nextLesson}>Next lesson</Button>{/if}
       <Button kind={opened ? 'secondary' : againKind()} onclick={() => begin()}>{opened ? `Stay on ${level.name}` : 'Another round'}</Button>
-      {#if missed.length > 1}<Button onclick={missedAgain}>Repeat the {missed.length} missed</Button>{/if}
+      {#if missed.length}<Button onclick={missedAgain}>{missed.length === 1 ? 'Repeat the missed question' : `Repeat ${missed.length} missed questions`}</Button>{/if}
       {#if mixed}<Button href={href('practice', 'pair', encodePart(mixed[0]), encodePart(mixed[1]))}>Tell {displayToken(mixed[0])} and {displayToken(mixed[1])} apart</Button>{/if}
       <Button href={href('pocket')}>All rounds</Button>
     </div>
@@ -454,7 +460,7 @@
       {#if phase === 'reveal' && last && !last.ok}
         <Button kind="primary" wide onclick={next} hint="Enter">Next</Button>
       {/if}
-      <Keyboard {onkey} showSpace={stage === 'phrases' || (stage === 'custom' && !single)} showDone={!single} disabled={phase !== 'quiz'} keys={stage === 'custom' ? (single ? customSet.chars : undefined) : level.known} also={stage === 'custom' ? distinct : []} />
+      <Keyboard {onkey} showSpace={stage === 'phrases' || (stage === 'custom' && !single)} showDone={!single} showDel={!single} go={typed.length > 0} disabled={phase !== 'quiz'} keys={stage === 'custom' ? (single ? customSet.chars : customKeys) : level.known} also={stage === 'custom' ? distinct : []} />
     </div>
   {/if}
 </section>
@@ -470,6 +476,11 @@
 
     /* Roughly the screen less the header, its padding and the notch and home bar. */
     min-height: calc(100dvh - 200px - var(--safe-top) - var(--safe-bottom));
+  }
+
+  /* While a phone hides the header and the tabs, the round has their height too. */
+  :global(:root[data-focus]) .round {
+    min-height: calc(100dvh - var(--s-4) - var(--safe-top) - var(--safe-bottom));
   }
 
   .top {

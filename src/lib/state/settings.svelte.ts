@@ -67,6 +67,9 @@ export interface Settings {
   visualCue: 'off' | 'steady' | 'flash';
   /** Spoken-answer delay for TTR drills, seconds. */
   ttrDelay: number;
+  /** Listen only: seconds between a character and its name, and how many minutes it plays (0: until Stop). */
+  listenPause: number;
+  listenMinutes: number;
   /** Comfort and stretch speeds (WPM). */
   comfortWpm: number;
   stretchWpm: number;
@@ -129,6 +132,8 @@ const DEFAULTS: Settings = {
   voiceURI: '',
   visualCue: 'off',
   ttrDelay: 1.0,
+  listenPause: 1.5,
+  listenMinutes: 0,
   comfortWpm: 15,
   stretchWpm: 19,
   sessionMinutes: 15,
@@ -187,6 +192,8 @@ const RANGES: Partial<Record<keyof Settings, [min: number, max: number, step?: n
   qrn: [0, 3, 1],
   overTimeout: [1.5, 6, 0.5],
   ttrDelay: [0.3, 3],
+  listenPause: [1, 3, 0.5],
+  listenMinutes: [0, 10, 1],
   pinnedHz: [300, 1200, 1],
   squelchDb: [9, 20, 1],
 };

@@ -6,28 +6,31 @@
   import { straightOnly } from '../lib/train/session';
 
   const finger = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+  /** What works without a microphone: the pad on a touch screen, the space bar at a computer. */
+  const other = finger ? { input: 'touch' as const, label: 'use the touch key' } : { input: 'straight' as const, label: 'use the space bar' };
 </script>
 
 <p class="help muted">
   {#if settings.input === 'mic'}
     {#if signal.error}
       {signal.error} <a href={href('setup')}>Open setup</a>, or
-      <button type="button" class="switch" onclick={() => (settings.input = 'touch')}>use the touch key</button> instead.
+      <button type="button" class="switch" onclick={() => (settings.input = other.input)}>{other.label}</button> instead.
     {:else if signal.info?.bluetooth}
-      Bluetooth mics drop to phone-call quality. Wired earphones or the built-in mic decode much better.
+      Bluetooth can make the tone harder to read. Try the built-in microphone or wired earphones.
     {:else}
-      Listening for your key on the microphone. Wear headphones so it doesn't pick up the app's own audio, or
-      <button type="button" class="switch" onclick={() => (settings.input = 'touch')}>use the touch key</button>.
+      BeepBeep listens for your key through the microphone. Wear headphones so it doesn't pick up the app's own sound, or
+      <button type="button" class="switch" onclick={() => (settings.input = other.input)}>{other.label}</button>.
     {/if}
   {:else if settings.input === 'touch'}
     {finger ? 'Hold the pad at the bottom of the screen to send.' : 'Hold the pad at the bottom of the screen, or hold Space on the keyboard.'}
   {:else if settings.input === 'straight'}
-    Hold Space to key. A real straight key on a VBand USB adapter works too.
+    Hold Space on the keyboard to send. A real straight key on a VBand USB adapter works too.
   {:else if straightOnly()}
     BC lessons in LICW strict mode use the straight key: hold Space, or plug a straight key into a VBand USB adapter. Turn strict mode off in Settings to use paddles.
   {:else}
     Paddles {settings.input === 'iambicA' ? 'A' : 'B'}: press [ or Z for dit and ] or X for dah, or plug paddles into a VBand USB adapter.
   {/if}
+  {#if !(settings.input === 'mic' && signal.error)}<a href={href('setup')}>Change input</a>{/if}
 </p>
 
 <style>

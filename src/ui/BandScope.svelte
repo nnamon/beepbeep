@@ -8,12 +8,15 @@
 
   let {
     signals,
+    idle = false,
     followed,
     quiet,
     onfollow,
     onchoose,
   }: {
     signals: RadioSignal[];
+    /** Not listening yet: the empty band says what will show there. */
+    idle?: boolean;
     followed: number | null;
     quiet: (s: RadioSignal) => boolean;
     onfollow: (id: number) => void;
@@ -43,6 +46,16 @@
     if (close.length > 1) onchoose(close.map((s) => s.id));
     else onfollow(hit[0].id);
   }
+
+  /** The signals with their pitch written beside them: the one you follow, then the strongest that have room for it. */
+  const tagged = $derived.by(() => {
+    const at = (s: RadioSignal) => (pct(s.pitch) / 100) * width;
+    const out: RadioSignal[] = [];
+    for (const s of [...signals].sort((a, b) => Number(b.id === followed) - Number(a.id === followed) || b.snr - a.snr)) {
+      if (out.every((o) => Math.abs(at(o) - at(s)) >= 48)) out.push(s);
+    }
+    return new Set(out.map((s) => s.id));
+  });
 
   onMount(() => {
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -91,9 +104,10 @@
     <canvas bind:this={canvas} aria-hidden="true"></canvas>
     {#each signals as s (s.id)}
       <span class="mark" class:on={s.id === followed} class:quiet={quiet(s)} class:keying={s.keying} style:left="{pct(s.pitch)}%" aria-hidden="true"
-        >{#if s.id === followed}<span class="tag num" class:left={pct(s.pitch) > 82}>{Math.round(s.pitch)}</span>{/if}</span
+        >{#if tagged.has(s.id)}<span class="tag num" class:left={pct(s.pitch) > 82}>{Math.round(s.pitch)}</span>{/if}</span
       >
     {/each}
+    {#if idle}<p class="idle">The band shows here while BeepBeep listens.</p>{/if}
   </div>
   <div class="ticks" aria-hidden="true">
     {#each TICKS as f, i (f)}<span class="num" style:left="{pct(f)}%">{f}{i === TICKS.length - 1 ? ' Hz' : ''}</span>{/each}
@@ -159,7 +173,7 @@
     background: var(--ink);
   }
 
-  /* The pitch you follow, beside its line. */
+  /* The pitch, beside its line. */
   .tag {
     position: absolute;
     top: 0;
@@ -169,6 +183,28 @@
     color: var(--ink);
     font-size: var(--size-xs);
     line-height: 1.3;
+  }
+
+  .mark:not(.on) .tag {
+    top: 6px;
+    left: 5px;
+    color: var(--muted);
+  }
+
+  .mark:not(.on) .tag.left {
+    right: 5px;
+    left: auto;
+  }
+
+  .idle {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    margin: 0;
+    color: var(--muted);
+    font-size: var(--size-s);
+    text-align: center;
   }
 
   .tag.left {

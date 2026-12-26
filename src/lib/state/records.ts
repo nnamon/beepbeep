@@ -71,8 +71,9 @@ export function sessionRow(v: unknown): SessionRecord {
   optional(s, 'effectiveWpm', isNum);
   optional(s, 'sentWpm', isNum);
   optional(s, 'ttrDelay', isNum);
+  optional(s, 'sendSeconds', isNum);
   optional(s, 'recovery', orNull(isNum));
-  for (const k of ['stretch', 'comfort', 'partial', 'only']) optional(s, k, (x) => typeof x === 'boolean');
+  for (const k of ['stretch', 'comfort', 'partial', 'only', 'own']) optional(s, k, (x) => typeof x === 'boolean');
   if (s.fist !== undefined && s.fist !== null) {
     const f = fistOf(s.fist);
     if (f) s.fist = f;

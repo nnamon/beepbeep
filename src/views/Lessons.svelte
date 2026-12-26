@@ -56,15 +56,22 @@
           { name: 'BC1', items: levels.filter((l) => l.id.startsWith('licw-bc1')) },
           { name: 'BC2', items: levels.filter((l) => l.id.startsWith('licw-bc2')) },
         ]
-      : [{ name: '', items: levels }],
+      : [
+          { name: 'Lessons 1 to 10', items: levels.slice(0, 10) },
+          { name: 'Lessons 11 to 20', items: levels.slice(10, 20) },
+          { name: 'Lessons 21 to 30', items: levels.slice(20, 30) },
+          { name: 'Lessons 31 to 39', items: levels.slice(30, 39) },
+          { name: 'Prosigns: lessons 40 to 44', items: levels.slice(39) },
+        ],
   );
 
-  /** Share of a lesson's own new characters copied right in the last 30 days, or null before there are answers. */
-  function copied(l: Level): number | null {
+  /** How a lesson's own new characters were copied in the last 30 days, or null before there are answers. */
+  function copied(l: Level): { share: number; right: number; n: number } | null {
     const since = Date.now() - 30 * 864e5;
     const w = l.added.map((c) => windowStats(rx.get(`rx:${c}`), since)).filter((x) => x !== null);
     const n = w.reduce((a, x) => a + x.n, 0);
-    return n ? w.reduce((a, x) => a + x.accuracy * x.n, 0) / n : null;
+    const right = Math.round(w.reduce((a, x) => a + x.accuracy * x.n, 0));
+    return n ? { share: right / n, right, n } : null;
   }
 
   function choose(l: Level) {
@@ -101,14 +108,15 @@
         {@const c = copied(l)}
         <li>
           <button type="button" class:on={l.id === current} class:past={n < at || !!here} class:ahead={!here && n > at} aria-current={l.id === current ? 'true' : undefined} onclick={() => choose(l)}>
-            <span class="name">{l.name}{#if l.id === current}<span class="here">, your lesson</span>{/if}</span>
-            <span class="chars mono"
+            <span class="name">{l.name}</span>
+            <span class="chars mono" class:tight={[...l.added, ...(l.addedWords ?? [])].map(displayToken).join(' ').length > 5}
               >{#each l.added as t, i (t)}{#if i}{' '}{/if}<span class:prosign={isProsign(t)}>{displayToken(t)}</span>{/each}{#if l.addedWords}{` ${l.addedWords.join(' ')}`}{/if}</span
             >
             {#if c !== null}
-              <span class="pc num" class:good={c >= advanceThreshold()}><span class="visually-hidden">, copied </span>{Math.round(c * 100)}%</span>
-              <span class="meter" class:good={c >= advanceThreshold()} aria-hidden="true"><span style:width="{c * 100}%"></span></span>
+              <span class="pc num" class:good={c.share >= advanceThreshold()}><span class="visually-hidden">, copied </span>{Math.round(c.share * 100)}%</span>
             {/if}
+            {#if c !== null || n <= at || here}<span class="note"><span class="visually-hidden">, </span>{l.id === current ? 'Your lesson, ' : ''}{c ? `${c.right} of ${c.n} right` : l.id === current ? 'no answers yet' : 'No answers yet'}</span>{/if}
+            {#if c}<span class="meter" class:good={c.share >= advanceThreshold()} aria-hidden="true"><span style:width="{c.share * 100}%"></span></span>{/if}
           </button>
           <button type="button" class="hear" aria-label="Hear {list([...l.added.map(displayToken), ...(l.addedWords ?? [])])}" onclick={() => hear(l)}><Icon name="play" size={18} /></button>
         </li>
@@ -265,16 +273,12 @@
     font-size: var(--size-s);
   }
 
-  p.small {
-    font-size: var(--size-m);
-  }
-
   ol {
     list-style: none;
     margin: 0;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(164px, 1fr));
     gap: var(--s-1);
   }
 
@@ -305,6 +309,20 @@
     color: var(--muted);
   }
 
+  .note {
+    grid-column: 1 / -1;
+    font-size: var(--size-s);
+    line-height: 1.3;
+    color: var(--muted);
+  }
+
+  .chars.tight {
+    font-size: var(--size-m);
+    line-height: 1.87;
+    white-space: nowrap;
+  }
+
+  .on .note,
   .on .name {
     color: var(--ink);
   }

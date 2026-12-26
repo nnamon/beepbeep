@@ -3,7 +3,7 @@
   // Hidden in LICW strict mode.
   import RhythmView from '../ui/RhythmView.svelte';
   import { buildSchedule } from '../lib/morse/schedule';
-  import { LETTER_TOKENS, DIGIT_TOKENS, displayToken, isProsign, signName } from '../lib/morse/code';
+  import { LETTER_TOKENS, DIGIT_TOKENS, displayToken, isProsign, patternOf, signName } from '../lib/morse/code';
   import { strict } from '../lib/state/settings.svelte';
   import { href } from '../lib/state/router.svelte';
   import { onDestroy } from 'svelte';
@@ -11,7 +11,8 @@
   import { engine } from '../lib/audio/engine';
   import { encodePart } from '../lib/util/path';
   import Segmented from '../ui/Segmented.svelte';
-  import { currentLevel, playCw, wait } from '../lib/train/session';
+  import { currentLevel, playCw, receiveSpeeds, wait } from '../lib/train/session';
+  import { textTokens } from '../lib/util/text';
 
   const GROUPS = [
     { name: 'Letters', tokens: LETTER_TOKENS },
@@ -57,6 +58,22 @@
     run++;
     engine.stopAll();
   });
+  /** Any text of yours, a word to a row, drawn once it has been played. */
+  let typed = $state('');
+  let drawn = $state<string[]>([]);
+  const wpm = $derived(receiveSpeeds().charWpm);
+  /** What of it has a Morse pattern. */
+  const playable = $derived(textTokens(typed.toUpperCase()).filter((t) => t === ' ' || patternOf(t)).join('').trim());
+  function hearText(e: SubmitEvent) {
+    e.preventDefault();
+    if (!playable) return;
+    run++;
+    engine.stopAll();
+    drawn = playable.split(/\s+/);
+    void playCw(playable, { plain: true });
+  }
+  const words = $derived(drawn.map((w) => buildSchedule(w, { charWpm: wpm, leadIn: 0, tail: 0 })));
+
   const marksOf = (t: string) => buildSchedule(t, { charWpm: 20, leadIn: 0, tail: 0 }).marks;
   const zero = buildSchedule('0', { charWpm: 20, leadIn: 0, tail: 0 }).marks;
   const span = zero[zero.length - 1].end - zero[0].start;
@@ -67,6 +84,14 @@
   {#if strict()}
     <p class="muted">The character reference is hidden in LICW strict mode. Turn strict mode off in <a href={href('settings')}>Settings</a> to view it.</p>
   {:else}
+    <form class="any" onsubmit={hearText}>
+      <label><span class="label">Hear any text</span><input class="mono" bind:value={typed} maxlength="60" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="CQ DE 9V1NE" /></label>
+      <Button type="submit" disabled={!playable}>Play</Button>
+    </form>
+    {#if words.length}
+      <div class="mine"><RhythmView rows={words.map((s) => ({ label: '', marks: s.marks, chars: s.chars, tone: 'rx' as const }))} labelWidth={0} unit={1.2 / wpm} /></div>
+      <p class="muted small">It plays at your receiving speeds and is drawn without the extra space between characters.</p>
+    {/if}
     <p class="muted small">Each rhythm is drawn to scale at 20 wpm. Press a character to hear it. Press two to compare them.</p>
     <Segmented label="Show" bind:value={show} options={[{ value: 'all', label: 'All' }, { value: 'lesson', label: 'Your lesson' }, { value: 'pairs', label: 'Easily confused' }]} />
     {#if show === 'pairs'}<p class="muted small">These sound alike or are the same pattern in reverse.</p>{/if}
@@ -110,8 +135,36 @@
     font-size: var(--size-s);
   }
 
-  p.small {
-    font-size: var(--size-m);
+  .any {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--s-1);
+    max-width: 480px;
+  }
+
+  .any label {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .any input {
+    width: 100%;
+    min-height: var(--target);
+    padding: 0 var(--s-1);
+    border: var(--hairline) solid var(--muted);
+    border-radius: var(--radius);
+    background: var(--surface);
+    text-transform: uppercase;
+  }
+
+  .mine {
+    padding: var(--s-2);
+    border: var(--hairline) solid var(--line);
+    border-radius: var(--radius);
+    background: var(--well);
   }
 
   .grid {

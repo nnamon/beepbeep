@@ -178,7 +178,7 @@ test('Sprint: each result is announced', async ({ page }) => {
 
 test('Practice: the pointer to the guide reads as one line of text', async ({ page }) => {
   await open(page, 'practice', { guideSeen: false });
-  const p = page.locator('p.first .first-text');
+  const p = page.locator('section.start p');
   await expect(p).toBeVisible();
   const parts = await p.evaluate((el) => {
     const range = document.createRange();
@@ -193,7 +193,6 @@ test('Practice: the pointer to the guide reads as one line of text', async ({ pa
         return { text: n.textContent!.trim(), top: Math.round(r.top), bottom: Math.round(r.bottom), left: r.left, right: r.right };
       });
   });
-  // "Press Start…", "Guide", "explains the rest.": one line, a space apart.
   expect(parts.map((x) => x.text)).toEqual([expect.stringMatching(/^Press Start/), 'Guide', 'explains the rest.']);
   for (let i = 1; i < 3; i++) {
     expect(Math.abs(parts[i].top - parts[0].top), `"${parts[i].text}" on the first line`).toBeLessThanOrEqual(2);

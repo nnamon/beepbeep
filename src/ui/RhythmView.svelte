@@ -8,6 +8,8 @@
     note?: string;
     /** How many of the marks have sounded so far while it plays: drawn in the receiving colour. */
     lit?: number;
+    /** Marks from one time to another that belong to a character missed, drawn in the colour for a miss. */
+    missed?: { start: number; end: number }[];
     /** Whose it is: received or yours, right or missed. */
     tone?: 'rx' | 'tx' | 'ok' | 'miss';
   }
@@ -25,6 +27,7 @@
     labelWidth = 72,
     fixedSpan,
     unit = 0,
+    center = false,
   }: {
     rows: RhythmRow[];
     height?: number;
@@ -32,6 +35,8 @@
     fixedSpan?: number;
     /** Seconds in a dit. Given, a dit is drawn at most 14 px wide, so a short rhythm is not stretched out of shape. */
     unit?: number;
+    /** Each row in the middle of its space, for one drawn under something centred. */
+    center?: boolean;
   } = $props();
 
   const span = $derived(
@@ -41,7 +46,8 @@
   );
   const most = $derived(unit > 0 ? `${Math.max(14, Math.round((span / unit) * 14))}px` : undefined);
   const W = 1000;
-  const x = (r: RhythmRow, t: number) => ((t - (r.marks[0]?.start ?? 0)) / span) * W;
+  const inset = (r: RhythmRow) => (center && r.marks.length ? (span - (r.marks[r.marks.length - 1].end - r.marks[0].start)) / 2 : 0);
+  const x = (r: RhythmRow, t: number) => ((t - (r.marks[0]?.start ?? 0) + inset(r)) / span) * W;
   const desc = $derived(rows.map((r) => `${r.label || 'rhythm'}: ${r.marks.length} dits and dahs${r.note ? `, ${r.note}` : ''}`).join('; '));
   const hasNotes = $derived(rows.some((r) => r.note));
 </script>
@@ -52,7 +58,7 @@
       <div class="row" class:notes={hasNotes} class:bare={labelWidth === 0}>
         {#if labelWidth > 0}<span></span>{/if}
         <span class="over mono" style:max-width={most} aria-hidden="true"
-          >{#each r.chars as c, k (k)}{#if c.token !== ' '}<span class:prosign={isProsign(c.token)} style:left="{x(r, (c.start + c.end) / 2) / 10}%">{displayToken(c.token)}</span>{/if}{/each}</span
+          >{#each r.chars as c, k (k)}{#if c.token !== ' '}<span class:prosign={isProsign(c.token)} class:off={r.missed?.some((m) => m.start === c.start)} style:left="{x(r, (c.start + c.end) / 2) / 10}%">{displayToken(c.token)}</span>{/if}{/each}</span
         >
       </div>
     {/if}
@@ -65,7 +71,7 @@
             y={r.style === 'outline' ? 0.5 : 0}
             width={Math.max(2, x(r, m.end) - x(r, m.start))}
             height={r.style === 'outline' ? height - 1 : height}
-            class="{r.style === 'outline' ? 'outline' : 'filled'} {j < (r.lit ?? 0) ? 'rx' : (r.tone ?? '')}"
+            class="{r.style === 'outline' ? 'outline' : 'filled'} {j < (r.lit ?? 0) ? 'rx' : r.missed?.some((c) => m.start >= c.start && m.end <= c.end) ? 'miss' : (r.tone ?? '')}"
             vector-effect="non-scaling-stroke"
           />
         {/each}
@@ -122,6 +128,12 @@
   .over > span {
     position: absolute;
     transform: translateX(-50%);
+  }
+
+  .over > .off {
+    color: var(--fault);
+    font-weight: var(--weight-strong);
+    text-decoration: underline;
   }
 
   svg {

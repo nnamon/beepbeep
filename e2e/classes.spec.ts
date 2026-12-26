@@ -78,8 +78,8 @@ test('your own text, with Morse Browser markup, plays one card per line', async 
   await page.getByLabel('Name').fill('My story');
   await page.getByLabel('Text', { exact: true }).fill('{CQ|} cq\nTHE RIG IS ON\n{|that is all}');
   await page.getByRole('button', { name: 'Save text' }).click();
-  await expect(page.getByText('2 lines of Morse, each played on its own')).toBeVisible();
-  await page.getByText('Show each one after it plays').click();
+  await expect(page.getByText('BeepBeep will play 2 lines, one at a time')).toBeVisible();
+  await page.getByText('Show the text after each sound').click();
   await page.getByRole('radio', { name: '30 wpm' }).click();
   await page.getByRole('button', { name: /Start/ }).click();
   await expect(page.getByText('ADV 1 · 30 wpm')).toBeVisible();
@@ -88,12 +88,12 @@ test('your own text, with Morse Browser markup, plays one card per line', async 
   // Saved for next time.
   await page.reload();
   await expect(page.getByLabel('Text', { exact: true })).toHaveValue(/.+/);
-  await expect(page.getByText('2 lines of Morse, each played on its own')).toBeVisible();
+  await expect(page.getByText('BeepBeep will play 2 lines, one at a time')).toBeVisible();
 });
 
-test('VET runs two minutes of groups with the spacing stepping up', async ({ page }, info) => {
+test('VET runs 2 minutes of groups with the spacing stepping up', async ({ page }, info) => {
   await open(page, 'practice/class/bc1/vet', { level: { koch: 'koch-1', licw: 'licw-bc1-REA' } });
-  await expect(page.getByText('Copy groups of three. The gaps between characters start wide and shrink every 30 seconds.')).toBeVisible();
+  await expect(page.getByText('Copy groups of 3. The gaps between characters start wide and shrink every 30 seconds.')).toBeVisible();
   await page.getByRole('button', { name: /Start/ }).click();
   await expect(page.getByText(/^[12]:\d\d left$/)).toBeVisible();
   await expect(page.getByText('BC1 · REA · 12 wpm, 8 overall')).toBeVisible();

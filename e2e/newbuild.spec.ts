@@ -104,7 +104,7 @@ const changes = (page: Page) => page.evaluate(() => (window as unknown as { __sw
 async function install(page: Page, path: string) {
   await page.goto(`${origin}/#/${path}`);
   await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 60_000 });
-  await expect(version(page)).toContainText(OLD_ID);
+  await expect(version(page)).toHaveAttribute('title', new RegExp(OLD_ID));
 }
 
 /** Marks this page, to tell later whether it was reloaded. */
@@ -142,18 +142,18 @@ test('after an update the app reloads into the new version at the next main scre
   await page.evaluate(() => (location.hash = '#/practice/copy'));
   root = NEW;
   await page.reload();
-  await expect(version(page)).toContainText(OLD_ID);
+  await expect(version(page)).toHaveAttribute('title', new RegExp(OLD_ID));
   await expect.poll(() => changes(page), { timeout: 60_000 }).toBe(1);
   await mark(page);
   // Moving from one drill to another keeps the page.
   await page.evaluate(() => (location.hash = '#/practice/familiarity'));
   await page.waitForTimeout(500);
   expect(await same(page)).toBe(true);
-  await expect(version(page)).toContainText(OLD_ID);
+  await expect(version(page)).toHaveAttribute('title', new RegExp(OLD_ID));
 
   // The next main screen loads the new version.
   await reloads(page, () => page.getByRole('link', { name: 'Progress' }).first().click());
-  await expect(version(page)).toContainText(NEW_ID);
+  await expect(version(page)).toHaveAttribute('title', new RegExp(NEW_ID));
   await expect(page).toHaveURL(/#\/progress$/);
   expect(await same(page)).toBe(false);
 });
@@ -163,7 +163,7 @@ test('a QSO in progress holds the reload off until it ends', async ({ page }) =>
   await settings(page, { ...BASE, input: 'straight', you: { call: '9V1NE', name: 'AMON', qth: 'SINGAPORE', state: '', skcc: '' } });
   await install(page, 'qso');
   await page.reload();
-  await expect(version(page)).toContainText(OLD_ID);
+  await expect(version(page)).toHaveAttribute('title', new RegExp(OLD_ID));
   const status = page.locator('.status');
   await page.getByRole('radiogroup', { name: 'Who sends CQ' }).getByRole('radio', { name: 'The station' }).click();
   await page.getByRole('button', { name: 'Start QSO' }).click();
@@ -181,13 +181,13 @@ test('a QSO in progress holds the reload off until it ends', async ({ page }) =>
   expect(await same(page)).toBe(true);
   await page.getByRole('link', { name: 'QSO', exact: true }).first().click();
   await expect(status).toHaveText(/Paused/);
-  await expect(version(page)).toContainText(OLD_ID);
+  await expect(version(page)).toHaveAttribute('title', new RegExp(OLD_ID));
 
   // Once it has ended, the next main screen loads the new version.
   await page.getByRole('button', { name: 'Stop' }).click();
   await expect(status).toHaveText(/QSO ended/);
   await reloads(page, () => page.getByRole('link', { name: 'Progress' }).first().click());
-  await expect(version(page)).toContainText(NEW_ID);
+  await expect(version(page)).toHaveAttribute('title', new RegExp(NEW_ID));
   expect(await same(page)).toBe(false);
 });
 
@@ -198,13 +198,13 @@ test('starting the microphone after an update reloads into the new version when 
   await install(page, 'practice/live');
   // The page that loaded first never listens for updates: open it again.
   await page.reload();
-  await expect(version(page)).toContainText(OLD_ID);
+  await expect(version(page)).toHaveAttribute('title', new RegExp(OLD_ID));
   await update(page);
   await mark(page);
 
   // The old build's worklet is gone from the server and from the saved copy.
   await reloads(page, () => page.getByRole('button', { name: 'Start', exact: true }).click());
-  await expect(version(page)).toContainText(NEW_ID);
+  await expect(version(page)).toHaveAttribute('title', new RegExp(NEW_ID));
   await expect(page).toHaveURL(/#\/practice\/live$/);
   expect(await same(page)).toBe(false);
   // The new build's microphone works.
@@ -218,14 +218,14 @@ test("starting Radio after an update reloads into the new version when the old r
   await settings(page, { ...BASE, input: 'mic' });
   await install(page, 'radio');
   await page.reload();
-  await expect(version(page)).toContainText(OLD_ID);
+  await expect(version(page)).toHaveAttribute('title', new RegExp(OLD_ID));
   await update(page);
   await mark(page);
   missing.length = 0;
 
   // Radio loads its own worklet first, before it asks for the microphone; the old build's is gone.
   await reloads(page, () => page.getByRole('button', { name: 'Start', exact: true }).click());
-  await expect(version(page)).toContainText(NEW_ID);
+  await expect(version(page)).toHaveAttribute('title', new RegExp(NEW_ID));
   await expect(page).toHaveURL(/#\/radio$/);
   expect(await same(page)).toBe(false);
   // It was the radio worklet's file that was missing; the old detector for your own key was not asked for.

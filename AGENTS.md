@@ -94,7 +94,7 @@ Use these terms and only these. If you need a new term, add it here first.
 | Radio | BeepBeep's screen that writes down the Morse a ham radio receives. | Decoder (as its name) |
 | signal | On Radio: the Morse heard at one pitch, decoded on its own. Two stations less than 25 Hz apart are one signal. | station (on Radio), channel, trace |
 | follow | On Radio: show one signal's text in large type. BeepBeep follows the signal that is sending unless you choose one, and doesn't switch while you scroll back to read. | track, select, lock |
-| Lesson keys, All keys | The two sets of answer keys on a phone: only your lesson's characters, or the full keyboard. | QWERTY |
+| Large keys, All keys | The two sets of answer keys on a phone: large keys for the characters that can come up, or the full keyboard. | QWERTY |
 | Listen only | The Pocket round that plays characters and names them, with nothing to press. | Passive mode |
 | tape | The moving drawing of your own keying in Live decoder and Send drill. | scope, waterfall |
 | quiet | On Radio: a signal not heard for 30 seconds. | idle, inactive, lost |

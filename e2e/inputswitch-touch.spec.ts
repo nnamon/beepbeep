@@ -3,13 +3,16 @@
 import { test, expect } from '@playwright/test';
 import { patternOf, tokenize } from '../src/lib/morse/code';
 
+// A touch screen: a computer with a mouse offers the space bar instead.
+test.use({ hasTouch: true, isMobile: true });
+
 test('Live decoder: Use the touch key mid-drill, then tap', async ({ page }, info) => {
   test.skip(info.project.name !== 'mic', 'needs the fake microphone running first');
   await page.addInitScript(() => localStorage.setItem('beepbeep.settings.v1', JSON.stringify({ input: 'mic', sendWpm: 15, voice: 'off', guideSeen: true })));
   await page.goto('./#/practice/live');
   await page.getByRole('button', { name: /Start/ }).click();
   await expect(page.locator('.pad')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Use the touch key' }).click();
+  await page.getByRole('button', { name: 'use the touch key' }).click();
   await expect(page.locator('.pad')).toBeVisible();
   await page.getByRole('button', { name: /Clear/ }).click();
   const dit = 80;

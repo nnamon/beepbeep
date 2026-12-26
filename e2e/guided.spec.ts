@@ -163,7 +163,7 @@ test('choosing a lesson makes it the one the drills use', async ({ page }) => {
   await settings(page, koch(1));
   await page.goto('./#/practice');
   await page.getByRole('link', { name: 'All lessons' }).click();
-  await expect(page.getByRole('button', { name: /^Lesson 1, your lesson/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Lesson 1\b.*your lesson/i })).toBeVisible();
   await noViolations(page);
   await page.getByRole('button', { name: /^Lesson 12\b/ }).click();
   await expect(page).toHaveURL(/#\/practice$/);
@@ -179,22 +179,15 @@ test('a lesson chosen on the LICW track leaves a later stage for the carousel', 
   await expect(page.locator('.stepper')).toContainText('BC2 · QXV');
 });
 
-test('Start here: how you will send is kept, and Dismiss takes it away for good', async ({ page }) => {
+test('Start here: Dismiss takes it away for good', async ({ page }) => {
   await page.goto('./#/practice');
   const start = page.locator('section', { has: page.getByRole('heading', { name: 'Start here' }) });
-  // A phone says what it will use, with a link to Setup to change it; a wide screen offers the choice here.
-  if (page.viewportSize()!.width <= 700) await expect(start.getByRole('link', { name: 'Change' })).toHaveAttribute('href', '#/setup');
-  else {
-    await start.getByRole('radio', { name: 'Touch key' }).click();
-    await expect(start.getByText(/A touch pad appears at the bottom/)).toBeVisible();
-  }
   await noViolations(page);
   await start.getByRole('button', { name: 'Dismiss' }).click();
   await expect(start).toHaveCount(0);
   await page.reload();
   await expect(page.locator('.today')).toBeVisible();
   await expect(start).toHaveCount(0);
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('beepbeep.settings.v1')!).input)).toBe('touch');
 });
 
 for (const theme of ['dark', 'light', 'paper']) {
@@ -307,6 +300,8 @@ test('All lessons on the LICW track lists the later stages too, and choosing one
 
 test('Progress shows your lesson and your comfort and stretch speeds', async ({ page }) => {
   await settings(page, koch(5, { comfortWpm: 14, stretchWpm: 21 }));
+  await page.goto('./#/practice');
+  await seed(page);
   await page.goto('./#/progress');
   const figure = (name: string) => page.getByText(name, { exact: true }).locator('..');
   await expect(figure('Lesson')).toHaveText(/^Lesson\s*5\s*$/);

@@ -37,6 +37,8 @@
   /** Of the 20 sounds, how many are the new one, and how many of those to catch. */
   const TIMES = 7;
   const NEED = 6;
+  /** Seconds after a sound ends in which a tap still counts for it. */
+  const LATE = 1.2;
   const target = $derived(targets[idx]);
 
   function stream(t: string): string[] {
@@ -72,6 +74,9 @@
     startTime = pb.startTime;
     await pb.done;
     if (me !== run) return;
+    // The last sound has as long to be caught as the others.
+    await wait(LATE * 1000);
+    if (me !== run) return;
     score(pb.schedule!.chars.filter((c) => c.token !== ' '));
   }
 
@@ -81,7 +86,7 @@
 
   function score(chars: { token: string; start: number; end: number }[]) {
     rounds++;
-    const windows = chars.filter((c) => c.token === target).map((c) => ({ a: c.start, b: c.end + 1.2, hit: false }));
+    const windows = chars.filter((c) => c.token === target).map((c) => ({ a: c.start, b: c.end + LATE, hit: false }));
     let falseTaps = 0;
     for (const t of taps) {
       const w = windows.find((x) => !x.hit && t >= x.a && t <= x.b);
@@ -143,7 +148,8 @@
     if (forControl(e) && !(e.target as HTMLElement).classList.contains('tap')) return;
     if (e.code === 'Space') {
       e.preventDefault();
-      tap();
+      // Held down, Space repeats: that is still one tap.
+      if (!e.repeat) tap();
     } else if (e.key === 'Enter') {
       e.preventDefault();
       if (!targets.length) return;
@@ -160,13 +166,13 @@
     <p class="lead">{level.name} doesn't add any new characters, so there is nothing to spot here.</p>
   {:else if stage === 'ready'}
     <p class="lead">Listen to the same sound 3 times. Then tap whenever you hear it among the other sounds.</p>
-    <p class="muted lead">It is one of your lesson's new characters. You learn its name when you catch at least {NEED} of its {TIMES} sounds and tap no more than twice by mistake.</p>
+    <p class="muted lead">It is one of your lesson's new characters. BeepBeep names it when you catch at least {NEED} of its {TIMES} sounds and make no more than 2 extra taps.</p>
   {:else if stage === 'intro' || stage === 'playing'}
     <Display label="Receiving" tone="rx" live>
       <p class="big">{stage === 'intro' ? 'Listen for this sound.' : 'Tap whenever you hear it.'}</p>
       <p class="muted">{stage === 'intro' ? `Playing ${Math.min(example, 3)} of 3` : 'It is mixed in with other characters now.'}</p>
     </Display>
-    <button type="button" class="tap" aria-disabled={stage === 'intro'} onpointerdown={tap}>Tap<span class="muted">{stage === 'intro' ? 'Wait for the mix' : 'Space'}</span></button>
+    <button type="button" class="tap" aria-disabled={stage === 'intro'} onpointerdown={tap}>Tap<span class="muted">{stage === 'intro' ? 'Listen first' : 'Space'}</span></button>
   {:else if stage === 'scored'}
     <p class="big">You caught {hits} of {occurrences}{extra ? `, with ${extra} extra ${extra === 1 ? 'tap' : 'taps'}` : ''}.</p>
     <p class="muted">Catch at least {NEED} of the {occurrences} sounds, with no more than 2 extra taps, to learn its name. Press Again to hear the sound on its own first.</p>
@@ -176,7 +182,7 @@
       <p class="muted">You caught {hits} of {occurrences}.</p>
     </Display>
   {:else}
-    <p class="big">You spotted all {targets.length} new {targets.length === 1 ? 'character' : 'characters'}.</p>
+    <p class="big">You spotted {targets.length === 1 ? 'the new character' : `all ${targets.length} new characters`}.</p>
   {/if}
 
   {#snippet footer()}

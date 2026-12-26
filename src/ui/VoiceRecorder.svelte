@@ -82,10 +82,6 @@
     font-size: var(--size-s);
   }
 
-  p.small {
-    font-size: var(--size-m);
-  }
-
   ul {
     list-style: none;
     padding: 0;

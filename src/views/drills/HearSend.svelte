@@ -57,6 +57,8 @@
   const course = $derived(courseSpeedsInUse());
   const speedFor = (n: number) => (course ? receiveSpeeds().charWpm : settings.comfortWpm + (Math.floor(n / SET) % 2 === 1 ? 4 : 0));
   const total = SET * 2;
+  /** How long you had the key, in ms. */
+  let keyed = 0;
   /** Set on leaving: a start still waiting for the microphone gives up. */
   let gone = false;
 
@@ -77,6 +79,7 @@
     running = true;
     stopFlag = false;
     results = [];
+    keyed = 0;
     practice.start();
     void keepAwake(true);
     const known = new Set(currentLevel().known);
@@ -93,7 +96,9 @@
       let first = true;
       do {
       phase = 'send';
+      const since = performance.now();
       const got = await listen(wpm);
+      keyed += performance.now() - since;
       if (stopFlag) break;
       practice.touch();
       const r = compareCopy(current, got.text);
@@ -110,7 +115,7 @@
         got: got.text,
         ok,
         rows: [
-          { label: 'yours', marks: got.marks },
+          { label: 'yours', marks: got.marks, tone: 'tx' },
           { label: 'standard', marks: std.marks, style: 'outline' },
         ],
       };
@@ -129,7 +134,7 @@
     decide?.(what);
   }
 
-  /** Listens until a pause after your sending. If nothing is sent for 8 seconds it stops waiting; once you start there is time to finish. */
+  /** Listens until a pause after your sending. If nothing is sent for 8 seconds it stops waiting. Once you start, only a pause or Done ends it. */
   async function listen(wpm: number): Promise<{ text: string; marks: { start: number; end: number }[]; chars: DecodedChar[] }> {
     let last = 0;
     finished = false;
@@ -143,7 +148,7 @@
     await live.start();
     listening = live;
     await waitUntil(
-      () => stopFlag || finished || (last > 0 ? performance.now() - last > gapMs(wpm) || performance.now() - began > 40_000 : performance.now() - began > 8000),
+      () => stopFlag || finished || (last > 0 ? performance.now() - last > gapMs(wpm) : performance.now() - began > 8000),
     );
     live.flush();
     await live.settle();
@@ -172,7 +177,8 @@
       void saveSession({
         mode: 'hear-send',
         seconds: practice.seconds(),
-      partial: results.length < total * 0.8,
+        partial: results.length < total,
+        sendSeconds: Math.round(keyed / 1000),
         sending: true,
         items: results.length,
         accuracy: results.filter((r) => r.ok).length / results.length,
@@ -206,15 +212,15 @@
   {running}
   answers={running || done ? results.map((r) => (strict() && running ? 'in' : r.ok ? 'ok' : 'miss')) : undefined}
   {total}
+  waiting={running && phase !== 'shown'}
 >
   {#if !running && !done}
     <div class="intro">
       <Segmented label="Material" bind:value={material} options={[{ value: 'characters', label: 'Characters' }, { value: 'words', label: 'Words' }]} />
       <p class="muted">
-        Listen to each character or word, then send it straight back. Pause for a second when you finish, and BeepBeep
-        shows what it read. {course ? '' : `The first ${SET} play at ${settings.comfortWpm} wpm and the next ${SET} at ${settings.comfortWpm + 4} wpm.`}
+        Listen to each character or word, then send it straight back. Pause or press Done when you finish, and
+        BeepBeep shows what it read. If you send nothing for 8 seconds, it stops waiting. {course ? '' : `The first ${SET} play at ${settings.comfortWpm} wpm and the next ${SET} at ${settings.comfortWpm + 4} wpm.`}
       </p>
-      {#if settings.input === 'mic'}<p class="muted">Use headphones to keep the app's sound out of the microphone.</p>{/if}
       <InputHelp />
     </div>
   {:else if running}
@@ -241,7 +247,7 @@
     </div>
   {:else}
     <div class="summary">
-      <p class="big">BeepBeep read {results.filter((r) => r.ok).length} of your {results.length} as sent.</p>
+      <p class="big">BeepBeep read {results.filter((r) => r.ok).length} of {results.length} correctly.</p>
       <ul class="list">
         {#each results as r, k (k)}
           <li>

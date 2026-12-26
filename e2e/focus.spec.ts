@@ -164,7 +164,7 @@ test('Pocket: a custom set needs 2, presets fill it, and Back leads out', async 
   const start = page.getByRole('button', { name: 'Start a round' });
   await expect(start).toBeDisabled();
   await page.getByRole('button', { name: 'Numbers' }).click();
-  await expect(page.getByText('Your set has 10 characters and words.')).toBeVisible();
+  await expect(page.getByText('You chose 10 characters.')).toBeVisible();
   await expect(start).toBeEnabled();
   await page.getByRole('button', { name: 'Clear characters' }).click();
   await expect(start).toBeDisabled();
@@ -187,10 +187,10 @@ test('Pocket, Listen only: characters play with nothing to press, and the time i
 test('Learn QSOs: practice details stand in for an empty station', async ({ page }) => {
   await settings(page, { ...BASE, qsoInput: 'type' });
   await page.goto('./#/qso/learn/answer-cq');
-  await page.getByRole('button', { name: 'Use practice details' }).click();
-  await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
+  await page.getByRole('button', { name: 'Start with practice details' }).click();
+  await expect(page.getByText(/Step 1 of/)).toBeVisible();
   await page.goto('./#/qso/learn');
-  await expect(page.getByText('You are using practice details: callsign N0CALL, name SAM')).toBeVisible();
+  await expect(page.getByText('You are using practice details: N0CALL, SAM')).toBeVisible();
 });
 
 test('Progress: a tile shows what is known about its character', async ({ page }) => {
@@ -266,7 +266,7 @@ test('early lessons show only their own characters as wide keys on a phone, and 
   }
   await kb(page).getByRole('button', { name: 'All keys' }).click();
   await expect(kb(page).getByRole('button', { name: 'Q', exact: true })).toBeVisible();
-  await kb(page).getByRole('button', { name: 'Lesson keys' }).click();
+  await kb(page).getByRole('button', { name: 'Large keys' }).click();
   await expect(kb(page).getByRole('button', { name: 'Q', exact: true })).toHaveCount(0);
 });
 

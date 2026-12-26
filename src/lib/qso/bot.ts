@@ -15,8 +15,8 @@ export const FORMATS: { id: Format; name: string; exchange: string }[] = [
   { id: 'licw', name: 'LICW QSO Protocol', exchange: 'The Long Island CW Club contact: exchange callsigns, signal reports, names and locations, then sign off with 73 (best wishes).' },
   { id: 'skcc', name: 'SKCC', exchange: 'The Straight Key Century Club contact: exchange signal reports, regions (state, province or country), names and member numbers.' },
   { id: 'sst', name: 'K1USN SST', exchange: 'The Slow Speed Test, a weekly contest at 20 wpm or slower: exchange names and regions.' },
-  { id: 'pota', name: 'POTA', exchange: 'Answer a Parks on the Air station, sent from a park: exchange callsigns, 5NN (the signal report 599) and regions.' },
-  { id: 'sota', name: 'SOTA', exchange: 'Answer a Summits on the Air station, sent from a hilltop: exchange callsigns, signal reports and regions.' },
+  { id: 'pota', name: 'POTA', exchange: 'Answer a Parks on the Air station operating from a park: exchange callsigns, 5NN (the signal report 599) and regions.' },
+  { id: 'sota', name: 'SOTA', exchange: 'Answer a Summits on the Air station operating from a hilltop: exchange callsigns, signal reports and regions.' },
   { id: 'contest', name: 'Contest', exchange: 'Exchange callsigns, 5NN (the signal report 599) and serial numbers.' },
   { id: 'pileup', name: 'DX pileup', exchange: 'Several stations call you at once. Choose one callsign and reply to that station.' },
 ];

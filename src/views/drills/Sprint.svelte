@@ -3,7 +3,7 @@
   // falls 2 after a miss. Callsigns and words use only your lesson's characters.
   import { againKind } from '../../lib/state/today.svelte';
   import { onDestroy } from 'svelte';
-  import DrillFrame from '../../ui/DrillFrame.svelte';
+  import DrillFrame, { upright } from '../../ui/DrillFrame.svelte';
   import Display from '../../ui/Display.svelte';
   import Readout from '../../ui/Readout.svelte';
   import Button from '../../ui/Button.svelte';
@@ -131,7 +131,7 @@
     void saveSession({
       mode: 'sprint',
       seconds: clock.seconds(),
-      partial: log.length < ROUND * 0.8,
+      partial: log.length < ROUND,
       sending: false,
       items: log.length,
       accuracy: log.filter((l) => l.ok).length / Math.max(1, log.length),
@@ -160,12 +160,13 @@
 <DrillFrame title="Callsign and word sprint" eyebrow={material === 'callsigns' ? 'Callsigns' : 'Words'} count={stage !== 'ready' && stage !== 'done' ? `${stage === 'shown' ? n : Math.min(n + 1, ROUND)} / ${ROUND}` : ''}
   running={stage !== 'ready' && stage !== 'done'}
   review={stage === 'shown'}
+  leave={log.length && stage !== 'ready' && stage !== 'done' ? { label: 'Finish now', onclick: finishEarly } : undefined}
   answers={stage !== 'ready' ? log.map((l) => (strict() && stage !== 'done' ? 'in' : l.ok ? 'ok' : 'miss')) : undefined}
   total={ROUND}
 >
   {#if stage === 'ready'}
     <Segmented label="Material" bind:value={material} options={[{ value: 'callsigns', label: 'Callsigns' }, { value: 'words', label: 'Words' }]} />
-    <p class="muted">Type each {material === 'callsigns' ? 'callsign' : 'word'} you hear. The round has {ROUND}, starting at {receiveSpeeds().charWpm} wpm. A right answer raises the speed by 2 wpm. A miss lowers it by 2 wpm, down to 5 wpm.</p>
+    <p class="muted">Type each {material === 'callsigns' ? 'callsign' : 'word'} you hear. The round has {ROUND} {material}, and the first plays at {receiveSpeeds().charWpm} wpm. A right answer raises the speed by 2 wpm. A miss lowers it by 2 wpm, down to 5 wpm.</p>
     {#if tooFew}
       <p>{currentLevel().name} doesn't have enough characters for {material} yet. Switch to {material === 'callsigns' ? 'words' : 'callsigns'}, or try again in a later lesson.</p>
     {/if}
@@ -178,12 +179,13 @@
       ]}
     />
     <ul class="list">
+      <li class="heads" aria-hidden="true"><span>wpm</span><span>Sent</span><span>You typed</span></li>
       {#each log as l, k (k)}
-        <li class={l.ok ? 'right' : 'wrong'}><span class="num muted">{l.wpm}</span><span class="mono">{l.item}</span><span class="muted mono">{l.ok ? '' : l.got || 'nothing'}</span></li>
+        <li class={l.ok ? 'right' : 'wrong'}><span class="num muted">{l.wpm}</span><span class="mono">{l.item}</span><span class="muted mono">{l.got || 'nothing'}</span></li>
       {/each}
     </ul>
   {:else}
-    <div class="row" aria-live="polite">
+    <div class="row grow" aria-live="polite">
       {#if stage === 'shown' && last}
         <Display label={last.ok ? 'Right' : 'Missed'} tone={last.ok ? 'ok' : 'miss'} meta="{last.wpm} wpm">
           <Compare want={last.item} got={last.got} />
@@ -191,11 +193,11 @@
         </Display>
       {:else}
         <Display label={stage === 'playing' ? 'Listen' : 'Type what you heard'} tone="rx" live={stage === 'playing'} meta="{wpm} wpm">
-          <Typed {typed} />
+          {#if stage === 'playing' && !typed.length}<p class="cue">Listen</p>{:else}<Typed {typed} />{/if}
         </Display>
       {/if}
     </div>
-    {#if stage !== 'shown'}<Keyboard {onkey} showSpace={false} keys={currentLevel().known} actions={inline ? controls : undefined} />{/if}
+    {#if stage !== 'shown'}<Keyboard {onkey} showSpace={false} go={typed.length > 0} keys={currentLevel().known} actions={inline ? controls : undefined} />{/if}
   {/if}
 
   {#snippet footer()}
@@ -203,7 +205,7 @@
     {:else if stage !== 'ready' && stage !== 'done'}
       {#if stage === 'shown'}<Button kind="primary" onclick={next} hint="Enter">Next</Button>{/if}
       <Button onclick={replay} hint={stage === 'shown' ? 'R' : ''}>Replay</Button>
-      {#if log.length}<Button kind="quiet" onclick={finishEarly} hint="Esc">Finish now</Button>{/if}
+      {#if log.length && !upright.current}<Button kind="quiet" onclick={finishEarly} hint="Esc">Finish now</Button>{/if}
     {:else}
       <Button kind={stage === 'done' ? againKind() : 'primary'} onclick={start} hint="Enter">{stage === 'done' ? 'Again' : 'Start'}</Button>
     {/if}
@@ -236,16 +238,26 @@
     padding: 0;
     margin: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-    gap: 0 var(--s-3);
+    max-width: 480px;
   }
 
   .list li {
     display: grid;
-    grid-template-columns: 3ch 1fr auto;
+    grid-template-columns: 4ch 1fr 1fr;
     gap: var(--s-1);
     border-bottom: var(--hairline) solid var(--line);
     padding: var(--s-1) 0;
+  }
+
+  .heads {
+    color: var(--muted);
+    font-size: var(--size-s);
+  }
+
+  .cue {
+    color: var(--rx);
+    font-size: var(--size-big);
+    font-weight: var(--weight-strong);
   }
 
   .right span:nth-child(2) {

@@ -124,7 +124,7 @@ function later(stage: ClassId, i: TodayInput): Draft[] {
       ];
     case 'overlearn': {
       const pick = [
-        ['words-3x', 'Words, three times'],
+        ['words-3x', 'Words, 3 times'],
         ['racing', 'Speed Racing'],
         ['sentences-cv', 'Sentences, voice after'],
         ['binomials', 'Binomials'],
@@ -135,8 +135,8 @@ function later(stage: ClassId, i: TodayInput): Draft[] {
       const b = pick[(i.day + 3) % pick.length];
       return [
         { id: 'chars', title: 'Characters', why: 'Listen to single characters at the speed you choose.', minutes: 2, to: ex(stage, 'characters'), modes: [mode(stage, 'characters')] },
-        { id: 'a', title: a[1], why: 'One of 6 OverLearn exercises. It changes each day.', minutes: 5, to: ex(stage, a[0]), modes: [mode(stage, a[0])] },
-        { id: 'b', title: b[1], why: 'Another of the 6 OverLearn exercises. It changes each day.', minutes: 5, to: ex(stage, b[0]), modes: [mode(stage, b[0])] },
+        { id: 'a', title: a[1], why: 'This is 1 of 6 OverLearn exercises. It changes each day.', minutes: 5, to: ex(stage, a[0]), modes: [mode(stage, a[0])] },
+        { id: 'b', title: b[1], why: 'This is another of the 6 OverLearn exercises. It changes each day.', minutes: 5, to: ex(stage, b[0]), modes: [mode(stage, b[0])] },
         send,
       ];
     }
@@ -150,7 +150,7 @@ function later(stage: ClassId, i: TodayInput): Draft[] {
         { id: 'fam', title: 'Familiarity, words', why: 'Hear each word spoken, then sent.', minutes: 3, to: ex(stage, 'fam-words'), modes: [mode(stage, 'fam-words')] },
         { id: 'rec', title: 'Recognition, words', why: 'Say each word before the voice speaks it.', minutes: 3, to: ex(stage, 'rec-words'), modes: [mode(stage, 'rec-words')] },
         { id: 'racing', title: 'Speed Racing, words', why: 'Catch words starting above your target speed.', minutes: 3, to: ex(stage, 'racing-words'), modes: [mode(stage, 'racing-words')] },
-        { id: 'extra', title: x[1], why: 'One of 4 exercises for this stage. It changes each day.', minutes: 3, to: ex(stage, x[0]), modes: [mode(stage, x[0])] },
+        { id: 'extra', title: x[1], why: 'This is 1 of 4 exercises for this stage. It changes each day.', minutes: 3, to: ex(stage, x[0]), modes: [mode(stage, x[0])] },
         send,
       ];
     }
@@ -163,10 +163,10 @@ function koch(i: TodayInput): Draft[] {
       ? [{ id: 'spot', title: `Spot the new character${i.fresh.length > 1 ? 's' : ''}: ${listed(i.fresh)}`, why: SPOT, minutes: 2, to: ['practice', 'familiarity'], modes: ['familiarity'], lesson: true }]
       : []),
     { id: 'copy', title: 'Copy drill', why: 'Type what you hear. Scoring 90% or more in a full round opens the next lesson.', minutes: 5, each: 3, to: ['practice', 'copy', 'groups'], modes: ['copy'] },
-    { id: 'ttr', title: 'Time to recognise (TTR)', why: 'Type each character before the voice names it.', minutes: 3, to: ['practice', 'ttr'], modes: ['ttr'] },
+    { id: 'ttr', title: 'Time to recognise (TTR)', why: 'Type each character before the time runs out.', minutes: 3, to: ['practice', 'ttr'], modes: ['ttr'] },
     { id: 'send', title: 'Hear it, send it', why: 'Hear a character or word, then key it straight back.', minutes: 4, each: 3, to: ['practice', 'hear-send'], modes: ['hear-send', 'send', 'live'] },
     ...(i.weak.length
-      ? [{ id: 'weak', title: `Copy ${listed(i.weak)}`, why: i.weak.length > 1 ? 'These are your weakest characters from the last 30 days. The round plays only them.' : 'This is your weakest character from the last 30 days. It comes up more often in this round.', minutes: 3, to: i.weak.length > 1 ? ['practice', 'copy', 'only', ...(i.weakTokens ?? i.weak).map(encodePart)] : ['pocket', 'round', 'characters'], modes: i.weak.length > 1 ? ['copy:only'] : ['pocket-characters'], optional: true }]
+      ? [{ id: 'weak', title: `Copy ${listed(i.weak)}`, why: i.weak.length > 1 ? 'You missed these characters most often in the last 30 days. The round plays only them.' : 'You missed this character most often in the last 30 days. It comes up more often in this round.', minutes: 3, to: ['practice', 'copy', 'only', ...(i.weakTokens ?? i.weak).map(encodePart)], modes: ['copy:only'], optional: true }]
       : []),
     { id: 'more', title: 'Sound surfing', why: 'Copy a steady stream. If you miss a character, continue with the next one.', minutes: 3, to: ['practice', 'ifr'], modes: ['ifr'], optional: true },
   ];
@@ -212,14 +212,15 @@ export interface Recorded {
   level?: string;
   partial?: boolean;
   only?: boolean;
+  own?: boolean;
 }
 
-/** How many of a step's rounds today's sessions make up. A round stopped early, on another course, or for a new-character step in another lesson, is not one. */
+/** How many of a step's rounds today's sessions make up. A round stopped early, of your own text, on another course, or for a new-character step in another lesson, is not one. */
 export function roundsDone(s: Pick<Step, 'modes' | 'lesson'>, today: readonly Recorded[], here: { track: string; level: string }): number {
   let n = 0;
   for (const x of today) {
     const mode = x.mode === 'copy' && x.only ? 'copy:only' : x.mode;
-    if (!s.modes.includes(mode) || x.partial) continue;
+    if (!s.modes.includes(mode) || x.partial || x.own) continue;
     if (x.track !== undefined && x.track !== here.track) continue;
     if (s.lesson && x.level !== undefined && x.level !== here.level) continue;
     if (OPEN[mode] !== undefined) n += Math.floor((x.seconds ?? 0) / OPEN[mode]);

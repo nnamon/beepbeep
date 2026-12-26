@@ -4,7 +4,7 @@
   // recognising about two-thirds, down to 0.3 s.
   import { againKind } from '../../lib/state/today.svelte';
   import { onDestroy } from 'svelte';
-  import DrillFrame from '../../ui/DrillFrame.svelte';
+  import DrillFrame, { upright } from '../../ui/DrillFrame.svelte';
   import Display from '../../ui/Display.svelte';
   import RoundLog from '../../ui/RoundLog.svelte';
   import SpeedSteps from '../../ui/SpeedSteps.svelte';
@@ -19,6 +19,7 @@
   import { pickNext, type ItemStat } from '../../lib/train/srs';
   import { mulberry32, randomSeed } from '../../lib/util/random';
   import { keepAwake } from '../../lib/util/wakelock';
+  import { displayToken } from '../../lib/morse/code';
   import { forControl } from '../../lib/util/keys';
   import { practiceClock } from '../../lib/util/clock';
 
@@ -43,6 +44,8 @@
   let recent: number[] = [];
   let got = 0;
   let stopFlag = false;
+  /** Bumped as each one starts and is answered, so the clock of an earlier one can't start the bar of the next. */
+  let asked = 0;
   let pending: ((k: string) => void) | null = null;
   let map = new Map<string, ItemStat>();
   let last: string[] = [];
@@ -64,18 +67,20 @@
       outcome = '';
       const sp = receiveSpeeds();
       const pb = await playCw(ch, { charWpm: sp.charWpm, plain: false });
+      const mine = ++asked;
       const endPerf = performance.now() + (pb.startTime - engine.now + pb.duration - 0.2) * 1000;
       const key = await Promise.race([
         new Promise<string>((r) => (pending = r)),
         (async () => {
-          await pb.done;
-          const left = endPerf + delay * 1000 - performance.now();
-          counting = !stopFlag && !!pending && left > 0;
-          if (left > 0) await wait(left);
+          // The time to answer, and the bar that shows it, start as the last tone ends.
+          await wait(Math.max(0, endPerf - performance.now()));
+          if (mine === asked && !stopFlag) counting = true;
+          await wait(Math.max(0, endPerf + delay * 1000 - performance.now()));
           return '';
         })(),
       ]);
       pending = null;
+      asked++;
       counting = false;
       // Stopped or left: this one wasn't answered, so it isn't scored.
       if (stopFlag) break;
@@ -113,7 +118,7 @@
     void saveSession({
       mode: 'ttr',
       seconds: practice.seconds(),
-      partial: results.length < MAX * 0.8,
+      partial: results.length < MAX,
       sending: false,
       items: n,
       accuracy: n ? got / n : null,
@@ -155,8 +160,10 @@
   total={MAX}
   side={running ? (strict() ? undefined : beside) : results.length ? undefined : beside}
   sideFirst={!running}
+  waiting={running && !shown}
+  leave={running ? { label: 'Stop', onclick: stop } : undefined}
 >
-  <div class="row">
+  <div class="row grow">
     <div class="delay">
       <span class="label">{voiced ? 'Time before the voice' : 'Time to answer'}</span>
       <p class="figure"><span class="num">{delay.toFixed(2)}</span> s</p>
@@ -169,7 +176,7 @@
     <Display label={shown ? (outcome === 'before' ? 'Right' : outcome === 'late' ? 'Too late' : 'Missed') : running ? (counting ? 'Type what you heard' : 'Listen') : results.length ? 'Your round' : ''} tone={shown ? (outcome === 'before' ? 'ok' : 'miss') : running ? 'rx' : ''} live={running && !shown}>
       {#if shown}
         <TokenText tokens={[{ t: shown, state: outcome === 'before' ? 'ok' : 'miss' }]} size="display" graded />
-        <span class="muted">{outcome === 'before' ? 'In time' : outcome === 'late' ? 'You did not answer in time.' : `You typed ${pressed}`}</span>
+        <span class="muted">{outcome === 'before' ? 'You answered in time.' : outcome === 'late' ? 'You did not answer in time.' : `You typed ${displayToken(pressed)}.`}</span>
       {:else if running}
         <span class="big">{counting ? 'Type it' : 'Listen'}</span>
       {:else if results.length}
@@ -184,16 +191,16 @@
           </p>
         {/if}
       {:else}
-        <p class="muted">{voiced ? 'Each character plays, then a voice names it. Type the character before the voice does.' : 'Type each character before its time runs out. Spoken answers are off, so its name appears on screen.'} The time gets shorter or longer with your recent answers.</p>
+        <p class="muted">Type each character before its time runs out. {voiced ? 'Then a voice names it.' : strict() ? 'Your results appear at the end.' : 'Then its name appears on screen.'} The time gets shorter or longer with your recent answers.</p>
       {/if}
     </Display>
     </div>
   </div>
-  {#if running}<Keyboard {onkey} showDone={false} showSpace={false} keys={level.known} />{/if}
+  {#if running}<Keyboard {onkey} showDone={false} showSpace={false} showDel={false} keys={level.known} />{/if}
 
   {#snippet footer()}
     {#if running}
-      <Button onclick={stop} hint="Esc">Stop</Button>
+      {#if !upright.current}<Button onclick={stop} hint="Esc">Stop</Button>{/if}
     {:else}
       <Button kind={n ? againKind() : 'primary'} onclick={run} hint="Enter">{n ? 'Again' : 'Start'}</Button>
     {/if}
@@ -283,6 +290,19 @@
   @media (prefers-reduced-motion: reduce) {
     .scale .counting {
       animation: none;
+    }
+  }
+
+  /* An upright phone: the display takes the height left above the keys. */
+  @media (max-width: 760px) and (min-height: 501px) {
+    .answer {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+    }
+
+    .answer :global(.display) {
+      flex: 1;
     }
   }
 

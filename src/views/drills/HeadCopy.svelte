@@ -13,6 +13,7 @@
   import { engine } from '../../lib/audio/engine';
   import { signal } from '../../lib/state/signal.svelte';
   import { maybeTaper, playCw, receiveSpeeds, saveSession } from '../../lib/train/session';
+  import { speedShort } from '../../lib/train/classes';
   import { makeIdentity, type BotIdentity } from '../../lib/qso/bot';
   import { editDistance, textTokens } from '../../lib/util/text';
   import { mulberry32, pick, randomSeed } from '../../lib/util/random';
@@ -40,11 +41,9 @@
   let marks = $state<Record<Field, boolean>>({ name: false, qth: false, rig: false, ant: false, wx: false, ask: false });
   const practice = practiceClock(Date.now, 180_000);
 
-  /** The speeds of the message. Playing it again uses the same ones. */
-  function at() {
-    const sp = receiveSpeeds();
-    return { charWpm: sp.charWpm, effectiveWpm: Math.max(sp.effectiveWpm, sp.charWpm - 4) };
-  }
+  /** The speeds the message was sent at. Playing it again uses the same ones. */
+  let at = $state(receiveSpeeds());
+  const speeds = $derived(stage === 'ready' ? receiveSpeeds() : at);
 
   function compose(b: BotIdentity): string {
     ask = pick(rng, ASKS);
@@ -73,6 +72,7 @@
     if (stage === 'playing') return;
     id = makeIdentity(rng);
     text = compose(id);
+    at = receiveSpeeds();
     notes = '';
     answers = { name: '', qth: '', rig: '', ant: '', wx: '', ask: '' };
     stage = 'playing';
@@ -80,7 +80,7 @@
     practice.start();
     void keepAwake(true);
     const me = ++run;
-    const pb = await playCw(text, at());
+    const pb = await playCw(text, at);
     if (me !== run) return;
     timeline(pb);
     await pb.done;
@@ -122,7 +122,8 @@
       sending: false,
       items: 6,
       accuracy: got / 6,
-      wpm: receiveSpeeds().charWpm,
+      wpm: at.charWpm,
+      effectiveWpm: at.effectiveWpm,
     });
     maybeTaper(got / 6);
   }
@@ -146,11 +147,13 @@
   const score = $derived(Object.values(marks).filter(Boolean).length);
 </script>
 
+{#snippet speed()}<div class="speed"><h2>Speed</h2><SpeedSteps /></div>{/snippet}
+
 <DrillFrame
   title="Head copy"
-  eyebrow={receiveSpeeds().charWpm === Math.max(receiveSpeeds().effectiveWpm, receiveSpeeds().charWpm - 4)
-    ? `${receiveSpeeds().charWpm} wpm`
-    : `${receiveSpeeds().charWpm} wpm, ${Math.max(receiveSpeeds().effectiveWpm, receiveSpeeds().charWpm - 4)} overall`}
+  eyebrow={speedShort(speeds.charWpm, speeds.effectiveWpm)}
+  side={stage === 'ready' ? speed : undefined}
+  sideFirst
   running={stage === 'playing' || stage === 'questions'}
   progress={stage === 'playing' ? gone : null}
 >
@@ -160,11 +163,10 @@
         A station tells you about itself, as it would in a QSO (a contact between two stations). Its message stays hidden
         while it plays. Listen to the end, then answer 6 questions about what it sent.
       </p>
-      <SpeedSteps />
       <Toggle bind:checked={notesAllowed} label="Allow notes" detail="You can write up to 3 words while you listen." />
     </div>
   {:else if stage === 'playing'}
-    <Display label="Receiving" tone="rx" live meta="{receiveSpeeds().charWpm} wpm"><p class="big">Listening</p></Display>
+    <Display label="Receiving" tone="rx" live meta="{at.charWpm} wpm"><p class="big">Listening</p></Display>
     {#if notesAllowed}
       <label class="notes">
         <span class="label">Notes, up to 3 words</span>
@@ -214,9 +216,9 @@
   {#snippet footer()}
     {#if stage === 'playing'}<Button onclick={stop} hint="Esc">Stop</Button>{/if}
     {#if stage === 'ready' || stage === 'done'}
-      <Button kind={stage === 'done' ? againKind() : 'primary'} onclick={start}>{stage === 'done' ? 'Another one' : 'Play'}</Button>
+      <Button kind={stage === 'done' ? againKind() : 'primary'} onclick={start} hint="Enter">{stage === 'done' ? 'Another one' : 'Play'}</Button>
     {/if}
-    {#if stage === 'done'}<Button onclick={() => (engine.stopAll(), void playCw(text, at()))}>Play it again</Button>{/if}
+    {#if stage === 'done'}<Button onclick={() => (engine.stopAll(), void playCw(text, at))}>Play it again</Button>{/if}
   {/snippet}
 </DrillFrame>
 
@@ -234,6 +236,16 @@
 
 
 <style>
+  .speed {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-1);
+  }
+
+  .speed h2 {
+    font-size: var(--size-m);
+  }
+
   .intro {
     display: flex;
     flex-direction: column;

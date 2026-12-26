@@ -32,6 +32,10 @@ export interface SessionRecord {
   partial?: boolean;
   /** Copy drill on chosen characters only. */
   only?: boolean;
+  /** Copy drill on your own text: it opens no lesson and finishes no step of Today. */
+  own?: boolean;
+  /** In a session that also plays Morse: the part of `seconds` that was your sending. */
+  sendSeconds?: number;
 }
 
 export interface QsoRecord {

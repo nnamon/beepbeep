@@ -64,24 +64,19 @@ export function advice(i: AdviceInput): Advice[] {
   const weak = i.chars.filter((c) => c.n >= ENOUGH && c.accuracy < WEAK).sort((a, b) => a.accuracy - b.accuracy).slice(0, 3);
   if (weak.length) {
     const names = list(weak.map((c) => displayToken(c.t)));
-    const pcts = weak.map((c) => `${Math.round(c.accuracy * 100)}%`);
-    // The same figure for each is said once.
-    const at = new Set(pcts).size === 1 ? pcts[0] : list(pcts);
+    const pct = (c: { accuracy: number }) => `${Math.round(c.accuracy * 100)}%`;
+    // Each character beside its own figure.
+    const each = list(weak.map((c, k) => (k ? `${displayToken(c.t)} ${pct(c)}` : `${displayToken(c.t)} correctly ${pct(c)} of the time`)));
     out.push({
       id: 'weak',
       title: `Copy ${names}`,
-      // One character alone is no exercise: it comes up more often in a Pocket round instead.
-      ...(weak.length > 1
-        ? {
-            why: `You copied these at ${at} over the last 30 days. This round plays only them.`,
-            action: `Practise ${names}`,
-            to: ['practice', 'copy', 'only', ...weak.map((c) => encodePart(c.t))],
-          }
-        : { why: `You copied it at ${at} over the last 30 days. It comes up more often in a Pocket round.`, action: 'Start a Pocket round', to: ['pocket', 'round', 'characters'] }),
+      why: `In the last 30 days you copied ${each}. ${weak.length > 1 ? 'This round plays only them.' : 'It comes up more often in this round.'}`,
+      action: `Practise ${names}`,
+      to: ['practice', 'copy', 'only', ...weak.map((c) => encodePart(c.t))],
     });
   }
   const timing = i.fist && timingNote(i.fist, i.tolerance);
-  if (timing) out.push({ id: 'timing', title: 'Sending timing', why: `Your most recent sending measured: ${timing}`, action: 'Open the Send drill', to: ['practice', 'send'] });
+  if (timing) out.push({ id: 'timing', title: 'Sending timing', why: timing, action: 'Open the Send drill', to: ['practice', 'send'] });
   // A week with little practice says nothing about the balance.
   if (i.week.seconds >= 20 * 60 && i.week.sending / i.week.seconds < 0.2) {
     out.push({

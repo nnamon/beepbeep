@@ -3,7 +3,7 @@ import { drillOf, roundsDone, todaySteps, type TodayInput } from './today';
 import { CLASSES, classById, type ClassId } from './classes';
 
 const base: TodayInput = { track: 'licw', stage: 'bc1', fresh: ['T', 'I', 'N'], weak: [], added: ['T', 'I', 'N'], sessionMinutes: 15, day: 0 };
-const ROUTES = new Set(['practice/familiarity', 'practice/copy/groups', 'practice/ttr', 'practice/hear-send', 'practice/ifr', 'practice/copy/only/K/M', 'pocket/round/characters', 'qso', 'qso/learn/whole']);
+const ROUTES = new Set(['practice/familiarity', 'practice/copy/groups', 'practice/ttr', 'practice/hear-send', 'practice/ifr', 'practice/copy/only/K/M', 'practice/copy/only/K', 'pocket/round/characters', 'qso', 'qso/learn/whole']);
 
 it('a session counts for the drill it was opened from, for "last done"', () => {
   expect(drillOf({ mode: 'copy' })).toBe('copy');

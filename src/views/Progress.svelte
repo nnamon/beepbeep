@@ -5,20 +5,19 @@
   import TimingGauge from '../ui/TimingGauge.svelte';
   import { okRanges } from '../lib/train/scoring';
   import TokenText from '../ui/TokenText.svelte';
-  import Select from '../ui/Select.svelte';
   import Segmented from '../ui/Segmented.svelte';
   import RhythmView from '../ui/RhythmView.svelte';
   import { confusions, getItems, getKv, qsos, sessions, type QsoRecord, type SessionRecord } from '../lib/state/db';
   import { settings, strict } from '../lib/state/settings.svelte';
   import { href } from '../lib/state/router.svelte';
-  import { currentLevel, playCw, playMarks, wait, type SlipCounts } from '../lib/train/session';
+  import { currentLevel, playCw, playMarks, trackLevels, wait, type SlipCounts } from '../lib/train/session';
   import { windowStats, type ItemStat } from '../lib/train/srs';
   import { displayToken, isProsign } from '../lib/morse/code';
   import { FORMATS } from '../lib/qso/bot';
   import Button from '../ui/Button.svelte';
   import DayBars from '../ui/DayBars.svelte';
   import { advice } from '../lib/train/advice';
-  import { byDay, minutesByDay } from '../lib/train/daily';
+  import { byDay, minutesByDay, sendingSeconds } from '../lib/train/daily';
   import { mixedPairs } from '../lib/train/pairs';
   import { encodePart } from '../lib/util/path';
   import { fistOf, isNum, sendsOf, slipsOf, type RecentSend } from '../lib/state/records';
@@ -56,11 +55,13 @@
   });
 
   const secs = (s: SessionRecord) => (isNum(s.seconds) ? s.seconds : 0);
+  /** The seconds of it that were your own sending. */
+  const mine = (s: SessionRecord) => sendingSeconds({ seconds: secs(s), sending: s.sending === true, sendSeconds: isNum(s.sendSeconds) ? s.sendSeconds : undefined });
   const week = $derived(list.filter((s) => isNum(s.at) && s.at > Date.now() - 7 * 864e5));
   const minutes = $derived(Math.round(week.reduce((a, s) => a + secs(s), 0) / 60));
   const sendShare = $derived.by(() => {
     const total = week.reduce((a, s) => a + secs(s), 0);
-    const send = week.filter((s) => s.sending === true).reduce((a, s) => a + secs(s), 0);
+    const send = week.reduce((a, s) => a + mine(s), 0);
     return total ? Math.round((send / total) * 100) : null;
   });
 
@@ -74,14 +75,14 @@
   const lastFist = $derived([...list].reverse().map((s) => fistOf(s.fist)).find((f) => f) ?? null);
 
   const CHARTS = [
-    { title: 'Copy practice speed', unit: 'wpm', digits: 0, lower: false, points: () => receive, sending: false },
-    { title: 'Decoded sending speed', unit: 'wpm', digits: 0, lower: false, points: () => sent, sending: true },
-    { title: 'Time to recognise (TTR) delay', unit: 's', digits: 2, lower: true, points: () => ttr, sending: false },
-    { title: 'Sound surfing recovery', unit: 'characters', digits: 1, lower: true, points: () => recovery, sending: false },
+    { tab: 'Copying', title: 'Copy practice speed', unit: 'wpm', digits: 0, lower: false, points: () => receive, sending: false },
+    { tab: 'Sending', title: 'Decoded sending speed', unit: 'wpm', digits: 0, lower: false, points: () => sent, sending: true },
+    { tab: 'TTR', title: 'Time to recognise (TTR) delay', unit: 's', digits: 2, lower: true, points: () => ttr, sending: false },
+    { tab: 'Surfing', title: 'Sound surfing recovery', unit: 'characters', digits: 1, lower: true, points: () => recovery, sending: false },
   ];
   const ok = $derived(okRanges(settings.sendTolerance));
   const DAYS = 28;
-  const daily = $derived(minutesByDay(list.filter((s) => isNum(s.at)).map((s) => ({ at: s.at, seconds: secs(s), sending: s.sending === true })), DAYS));
+  const daily = $derived(minutesByDay(list.filter((s) => isNum(s.at)).map((s) => ({ at: s.at, seconds: secs(s), sending: s.sending === true, sendSeconds: mine(s) })), DAYS));
 
   const level = $derived(currentLevel());
   const tips = $derived.by(() => {
@@ -94,7 +95,7 @@
       mixed: mixedPairs(mixes, level.known),
       fist: lastFist,
       tolerance: settings.sendTolerance,
-      week: { seconds: week.reduce((a, s) => a + secs(s), 0), sending: week.filter((s) => s.sending === true).reduce((a, s) => a + secs(s), 0) },
+      week: { seconds: week.reduce((a, s) => a + secs(s), 0), sending: week.reduce((a, s) => a + mine(s), 0) },
     });
   });
   const since = $derived(Date.now() - days * 864e5);
@@ -113,15 +114,15 @@
     const c = chars.find((x) => x.t === picked);
     if (!c) return null;
     const m = mixes.filter((p) => (p.want === c.t || p.got === c.t) && level.known.includes(p.want) && level.known.includes(p.got)).sort((p, q) => q.count - p.count)[0];
-    return { ...c, mix: m ? (m.want === c.t ? m.got : m.want) : '' };
+    return { ...c, mix: m ? (m.want === c.t ? m.got : m.want) : '', from: trackLevels().find((l) => l.added.includes(c.t))?.name ?? '' };
   });
   const charRows = $derived(chars.filter((c) => c.r || c.x));
   const pct = (v: number | null | undefined) => (v === null || v === undefined ? 'no data' : `${Math.round(v * 100)}%`);
   const SLIPS: { kind: Exclude<keyof SlipCounts, 'pairs'>; label: string }[] = [
     { kind: 'merged-words', label: 'Words ran together' },
     { kind: 'merged-letters', label: 'Letters ran together' },
-    { kind: 'split-letter', label: 'Letter split in two' },
-    { kind: 'split-word', label: 'Word split in two' },
+    { kind: 'split-letter', label: 'Letter split in 2' },
+    { kind: 'split-word', label: 'Word split in 2' },
   ];
   const slipTotal = $derived(slips ? SLIPS.reduce((a, k) => a + slips![k.kind], 0) : 0);
   const slipPairs = $derived(slips ? Object.entries(slips.pairs).sort((a, b) => b[1] - a[1]).slice(0, 6) : []);
@@ -140,6 +141,13 @@
     await (await playCw(want, { plain: true })).done;
     await wait(300);
     await (await playCw(got, { plain: true })).done;
+  }
+
+  /** About one dit of a stored send: the middle of its shorter sounds. */
+  function ditOf(marks: { start: number; end: number }[]): number {
+    const d = marks.map((m) => m.end - m.start).sort((a, b) => a - b);
+    const short = d.filter((x) => x < d[0] * 2);
+    return short[short.length >> 1] ?? 0;
   }
 
   const fmtName = (f: string) => FORMATS.find((x) => x.id === f)?.name ?? f;
@@ -171,13 +179,14 @@
     </div>
   {/if}
 
+  {#if !loaded || list.length}
   <div class="strips">
     <Readout
       big
       items={[
         { label: 'Minutes, 7 days', value: minutes },
         { label: 'Sessions, 7 days', value: week.length },
-        { label: 'Time spent sending', value: sendShare === null ? 'none yet' : `${sendShare}%`, note: 'aim 20% or more', tone: sendShare !== null && sendShare >= 20 ? 'ok' : '' },
+        { label: 'Sending practice', value: sendShare === null ? 'no data yet' : `${sendShare}%`, note: 'aim 20% or more', tone: sendShare !== null && sendShare >= 20 ? 'ok' : '' },
         { label: 'QSOs', value: log.length },
       ]}
     />
@@ -190,10 +199,11 @@
       ]}
     />
   </div>
+  {/if}
 
   {#if list.length}
     <DayBars title="Minutes practised each day" days={daily} />
-    <div class="which"><Select label="Chart" options={CHARTS.map((c, i) => ({ value: i, label: c.title }))} bind:value={chart} /></div>
+    <div class="which"><Segmented label="Chart" options={CHARTS.map((c, i) => ({ value: i, label: c.tab }))} bind:value={chart} /></div>
     <div class="charts">
       {#each strict() ? [...CHARTS.slice(2), ...CHARTS.slice(0, 2)] : CHARTS as c (c.title)}
         <div class="chart" class:shown={CHARTS[chart] === c}><LineChart title={c.title} unit={c.unit} digits={c.digits} points={c.points()} lowerIsBetter={c.lower} sending={c.sending} /></div>
@@ -241,7 +251,7 @@
     {:else}
       <ul class="heat">
         {#each chars as c (c.t)}
-          <li class={c.a === null ? '' : `s${stepOf(c.a)}`}>
+          <li class={c.a === null ? 'none' : `s${stepOf(c.a)}`}>
             <button type="button" aria-expanded={picked === c.t} aria-controls="char-detail" onclick={() => (picked = picked === c.t ? '' : c.t)}>
               <span class="mono ch" class:prosign={isProsign(c.t)}>{displayToken(c.t)}</span>
               <span class="pc num">{c.a === null ? '' : `${Math.round(c.a * 100)}%`}<span class="visually-hidden">{c.a === null ? 'no data yet' : ` of ${c.n}`}</span></span>
@@ -254,9 +264,10 @@
           <div class="detail">
             <span class="mono big" class:prosign={isProsign(detail.t)}>{displayToken(detail.t)}</span>
             <p>
-              {#if detail.r}You copied {Math.round(detail.r.accuracy * detail.r.n)} of {detail.r.n} correctly{detail.r.value ? `, and took ${(detail.r.value / 1000).toFixed(1)} seconds to answer` : ''}.{:else}Not copied in the last {days} days.{/if}
-              {#if detail.x}BeepBeep read {Math.round(detail.x.accuracy * detail.x.n)} of the {detail.x.n} you sent correctly.{:else}Not sent in the last {days} days.{/if}
-              {#if detail.mix}Most often mixed up with <span class="mono">{displayToken(detail.mix)}</span>.{/if}
+              {#if detail.r}You copied {Math.round(detail.r.accuracy * detail.r.n)} of {detail.r.n} correctly ({pct(detail.r.accuracy)}){detail.r.value ? `, and took ${(detail.r.value / 1000).toFixed(1)} seconds to answer` : ''}.{:else}You haven't copied this character in the last {days} days.{/if}
+              {#if detail.x}BeepBeep read {Math.round(detail.x.accuracy * detail.x.n)} of the {detail.x.n} you sent correctly ({pct(detail.x.accuracy)}).{:else}You haven't sent this character in the last {days} days.{/if}
+              {#if detail.mix}You mix it up most often with <span class="mono">{displayToken(detail.mix)}</span>.{/if}
+              {#if detail.from}It came in with <a href={href('practice', 'lessons')}>{detail.from}</a>.{/if}
             </p>
             <div class="detail-acts">
               <Button onclick={() => playCw(detail!.t, { plain: true })}>Hear it</Button>
@@ -267,6 +278,7 @@
       </div>
       <ul class="legend" aria-label="What the colours mean">
         {#each STEPS as st, i (st.from)}<li><span class="swatch s{i + 1}" aria-hidden="true"></span>{st.label}</li>{/each}
+        <li><span class="swatch none" aria-hidden="true"></span>no data yet</li>
       </ul>
     {/if}
   </div>
@@ -278,7 +290,7 @@
       <ul class="pairs">
         {#each pairs as p (p.pair)}
           <li>
-            <TokenText tokens={[{ t: p.want }]} size="m" /><span class="muted">answered as</span><TokenText tokens={[{ t: p.got }]} size="m" />
+            <span class="muted">You typed</span><TokenText tokens={[{ t: p.got }]} size="m" /><span class="muted">instead of</span><TokenText tokens={[{ t: p.want }]} size="m" />
             <span class="num muted">{times(p.count)}</span>
             <button type="button" class="play" onclick={() => playPair(p.want, p.got)}>Play both</button>
             {#if level.known.includes(p.want) && level.known.includes(p.got)}
@@ -301,6 +313,7 @@
           {/each}
         </ul>
       {/if}
+      <div><Button href={href('practice', 'send')}>Open Send drill</Button></div>
     </div>
   {/if}
 
@@ -311,7 +324,7 @@
         <TimingGauge label="Gap between words" value={lastFist.wordGap ?? null} aim={7} low={ok.wordGap[0]} high={ok.wordGap[1]} unit="units" />
         <TimingGauge label="Gap between letters" value={lastFist.charGap ?? null} aim={3} low={ok.charGap[0]} high={ok.charGap[1]} unit="units" />
         <TimingGauge label="Dah length in dits" value={lastFist.dahRatio ?? null} aim={3} low={ok.dahRatio[0]} high={ok.dahRatio[1]} none="not measured" />
-        <TimingGauge label="Dit against the gap inside a letter" value={lastFist.weighting ?? null} aim={1} low={ok.weighting[0]} high={ok.weighting[1]} digits={2} none="not measured" />
+        <TimingGauge label="Dit to gap inside a letter" value={lastFist.weighting ?? null} aim={1} low={ok.weighting[0]} high={ok.weighting[1]} digits={2} none="not measured" />
       </div>
       <p>Speed: <span class="num">{lastFist.wpm.toFixed(0)}</span> wpm</p>
       <p class="muted small">One unit equals one dit at your sending speed.</p>
@@ -330,7 +343,7 @@
                 <span class="muted small">{time(r.at)}</span>
                 <button type="button" class="play" onclick={() => playMarks(r.marks)}>Replay</button>
               </div>
-              {#if !strict()}<RhythmView rows={[{ label: '', marks: r.marks }]} labelWidth={0} />{/if}
+              {#if !strict()}<RhythmView rows={[{ label: '', marks: r.marks, tone: 'tx' }]} labelWidth={0} unit={ditOf(r.marks)} />{/if}
             </li>
           {/each}
         </ul>
@@ -377,10 +390,6 @@
     font-size: var(--size-s);
   }
 
-  p.small {
-    font-size: var(--size-m);
-  }
-
   .strips {
     display: flex;
     flex-direction: column;
@@ -391,11 +400,6 @@
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
     gap: var(--s-3) var(--s-5);
-  }
-
-  .block > h2,
-  .head h2 {
-    font-size: var(--size-l);
   }
 
   .controls {
@@ -556,6 +560,11 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
+  }
+
+  :is(.heat li, .swatch).none {
+    border: var(--hairline) dashed var(--line-strong);
+    background: none;
   }
 
   :is(.heat li, .swatch).s1 {

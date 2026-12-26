@@ -168,8 +168,7 @@ test('Learn QSOs: practice details are for the lesson and leave Settings as they
   await instrument(page);
   await settings(page, { ...BASE, ...KOCH, qsoInput: 'type', you: { call: '', name: 'MEI', qth: '', state: '', skcc: '' } });
   await page.goto('./#/qso/learn/answer-cq');
-  await page.getByRole('button', { name: 'Use practice details' }).click();
-  await page.getByRole('button', { name: /^Start/ }).click();
+  await page.getByRole('button', { name: 'Start with practice details' }).click();
   await expect(page.getByText(/Step 1 of/)).toBeVisible();
   // A reload keeps the lesson, with the same details.
   await page.reload();
@@ -230,5 +229,5 @@ test('Your text: a file with nothing to play is refused, and a good one shows wh
   await expect(page.getByText('That file has no characters BeepBeep can play. Nothing was saved.')).toBeVisible();
   await file('TNX FER CALL');
   await expect(page.locator('.preview')).toHaveText('TNX');
-  await expect(page.getByText('3 words of Morse, each played on its own')).toBeVisible();
+  await expect(page.getByText('BeepBeep will play 3 words, one at a time')).toBeVisible();
 });

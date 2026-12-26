@@ -1,7 +1,7 @@
 <script module lang="ts">
-  /** Practice details for someone with no callsign yet: used by the lessons only, never written to Settings. */
-  const SAMPLE = { call: 'N0CALL', name: 'SAM', qth: 'SINGAPORE', state: '' };
-  const practice = $state({ on: false });
+  /** Practice details for someone with no callsign yet: used by the lessons and the simulator, never written to Settings. */
+  export const SAMPLE = { call: 'N0CALL', name: 'SAM', qth: 'SINGAPORE', state: '' };
+  export const practice = $state({ on: false });
 </script>
 
 <script lang="ts">
@@ -410,7 +410,7 @@
       : { value: 'straight' as const, label: 'Straight key' },
   ]);
 
-  const headline = (v: Verdict) => (v.result === 'pass' ? 'Right.' : v.result === 'almost' ? 'Almost.' : 'Not yet.');
+  const headline = (v: Verdict) => (v.result === 'pass' ? 'That matches.' : v.result === 'almost' ? 'That is almost right.' : 'Something is missing or wrong.');
 </script>
 
 <svelte:window onkeydown={onkey} onkeyup={(e) => press(e, false)} onpointerdown={(e) => press(e, true)} onpointerup={(e) => press(e, false)} />
@@ -418,18 +418,18 @@
 {#snippet station()}
       {#if practice.on}
         <p>
-          You are using practice details: callsign <span class="mono">{SAMPLE.call}</span>, name <span class="mono">{SAMPLE.name}</span>, location
-          <span class="mono">{SAMPLE.qth}</span>. They are only for these lessons. Your station settings stay the same.
+          You are using practice details: <span class="mono">{SAMPLE.call}</span>, <span class="mono">{SAMPLE.name}</span>, <span class="mono">{SAMPLE.qth}</span>.
+          Your station settings stay the same.
         </p>
         <div><Button onclick={() => (practice.on = false)}>Use my own details</Button></div>
       {:else}
       {#if !ready}
-        <p>The lessons build your replies from your callsign, name and location. Fill them in, or use practice details.</p>
-        <div><Button kind="primary" onclick={() => (practice.on = true)}>Use practice details</Button></div>
+        <p>BeepBeep uses your callsign, name and location in your replies. Enter them below or use practice details.</p>
+        {#if !lesson}<div><Button kind="primary" onclick={() => (practice.on = true)}>Use practice details</Button></div>{/if}
       {/if}
       <div class="fields">
-        <label><span class="label">Callsign</span><input bind:value={settings.you.call} autocapitalize="characters" autocomplete="off" spellcheck="false" /></label>
-        <label><span class="label">Name</span><input bind:value={settings.you.name} autocapitalize="characters" autocomplete="off" spellcheck="false" /></label>
+        <label><span class="label">Callsign</span><input bind:value={settings.you.call} autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="9V1NE" /></label>
+        <label><span class="label">Name</span><input bind:value={settings.you.name} autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="SAM" /></label>
         <label><span class="label">Location (QTH)</span><input bind:value={settings.you.qth} autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="SINGAPORE" /></label>
         <label><span class="label">Region: state, province or country (optional)</span><input bind:value={settings.you.state} autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="NSW, ON, JAPAN" /></label>
       </div>
@@ -558,7 +558,7 @@
           </label>
         {:else}
           <div class="keyed {verdict ? (verdict.result === 'pass' ? 'ok' : 'miss') : ''}" aria-live="polite">
-            <span class="label">{verdict ? 'You sent' : 'Decoded'}</span>
+            <span class="label">{verdict ? 'BeepBeep read' : 'Read so far'}</span>
             {#if verdict || !strict()}
               {#if keyed.length}<TokenText tokens={keyed} size="l" />{:else}<p class="muted">Send your reply. BeepBeep checks it {settings.overTimeout} seconds after you stop, or when you press Done.</p>{/if}
             {:else}
@@ -573,8 +573,8 @@
             <!-- A blocked or missing microphone: InputHelp says so and offers the touch key. -->
             {#if settings.input === 'mic' && !signal.error}
               <p class="muted small">
-                Listening for your key on the microphone. If nothing decodes, switch to the touch key above or calibrate in
-                <a href={href('setup')}>Setup</a> (you will return right to this step).
+                BeepBeep listens for your key through the microphone. If it reads nothing, choose another input above or
+                calibrate in <a href={href('setup')}>Setup</a>. You can come back to this step.
               </p>
             {:else}
               <InputHelp />
@@ -594,7 +594,8 @@
 
     {#snippet footer()}
       {#if !ready}
-        <Button href={href('qso', 'learn')}>Back</Button>
+        <Button kind="primary" onclick={() => ((practice.on = true), begin())}>Start with practice details</Button>
+        <Button href={href('qso', 'learn')}>All lessons</Button>
       {:else if !steps.length || finished}
         <Button kind={finished ? againKind() : 'primary'} onclick={begin} hint="Enter">{finished ? 'Again' : 'Start'}</Button>
         {#if finished}
@@ -771,10 +772,6 @@
 
   .small {
     font-size: var(--size-s);
-  }
-
-  p.small {
-    font-size: var(--size-m);
   }
 
   .row {

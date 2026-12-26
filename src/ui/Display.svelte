@@ -43,6 +43,7 @@
 <style>
   .display {
     --tone: var(--line);
+    --tone-soft: transparent;
 
     display: flex;
     flex-direction: column;
@@ -56,10 +57,12 @@
 
   .rx {
     --tone: var(--rx);
+    --tone-soft: var(--rx-soft);
   }
 
   .tx {
     --tone: var(--signal);
+    --tone-soft: var(--signal-soft);
   }
 
   .ok {
@@ -105,8 +108,10 @@
     border-radius: 50%;
   }
 
+  /* Steady while it plays: a lamp that kept time with the sound would give the rhythm away. */
   .lamp.live {
     background: var(--tone);
+    outline: 3px solid var(--tone-soft);
   }
 
   .face {

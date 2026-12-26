@@ -9,6 +9,7 @@
     hint = '',
     href = '',
     label = '',
+    expanded,
     onclick,
     children,
   }: {
@@ -20,6 +21,8 @@
     hint?: string;
     href?: string;
     label?: string;
+    /** It shows and hides something: whether that is out now. */
+    expanded?: boolean;
     onclick?: (e: MouseEvent) => void;
     children: Snippet;
   } = $props();
@@ -32,7 +35,7 @@
     {#if hint}<span class="hint" aria-hidden="true">{hint}</span>{/if}
   </a>
 {:else}
-  <button class="btn {kind}" class:wide {type} {disabled} {onclick} aria-label={label || undefined}>
+  <button class="btn {kind}" class:wide {type} {disabled} aria-expanded={expanded} {onclick} aria-label={label || undefined}>
     {@render children()}
     {#if hint}<span class="hint" aria-hidden="true">{hint}</span>{/if}
   </button>

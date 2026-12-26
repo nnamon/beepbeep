@@ -266,11 +266,11 @@ test('Practice: tapping the guide link on a phone opens the Guide', async ({ pag
   for (const width of [360, 375, 390]) {
     await page.setViewportSize({ width, height: 740 });
     await page.goto('./#/practice');
-    const box = (await page.locator('p.first a').boundingBox())!;
+    const box = (await page.locator('section.start a').boundingBox())!;
     const hit = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('a, button')?.textContent?.trim(), [box.x + box.width / 2, box.y + box.height / 2]);
     expect(hit, `${width} px`).toBe('Guide');
   }
-  await page.locator('p.first a').tap();
+  await page.locator('section.start a').tap();
   await expect(page).toHaveURL(/#\/guide$/);
 });
 
@@ -302,8 +302,8 @@ test('the visual cue light covers no control', async ({ page }) => {
   expect(bad).toEqual([]);
 });
 
-// The narrowest phones show the whole version and build, not "v0.1.0 · lo…".
-test('360 px: the version and build are shown in full', async ({ page }) => {
+// The narrowest phones show the whole version, not "v0.1…".
+test('360 px: the version is shown in full', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await page.addInitScript(() => localStorage.setItem('beepbeep.settings.v1', JSON.stringify({ voice: 'off', guideSeen: true })));
   await page.goto('./#/practice');
@@ -311,7 +311,6 @@ test('360 px: the version and build are shown in full', async ({ page }) => {
   await expect(ver).toBeVisible();
   const m = await ver.evaluate((el) => ({ text: (el as HTMLElement).innerText, scroll: el.scrollWidth, client: el.clientWidth, right: el.getBoundingClientRect().right, next: el.nextElementSibling!.getBoundingClientRect().left }));
   expect(m.text).toMatch(/v\d+\.\d+\.\d+/);
-  expect(m.text).toMatch(/local|[0-9a-f]{7}/);
   expect(m.scroll, 'nothing cut off').toBeLessThanOrEqual(m.client);
 });
 
@@ -371,7 +370,7 @@ const TARGETS: { route: string; settings?: Record<string, unknown>; targets: (p:
   { route: 'practice/live', settings: { input: 'mic' }, targets: (p) => [p.locator('.signal-strip a'), p.getByRole('button', { name: 'Use the touch key' })] },
   { route: 'practice/lessons', targets: (p) => [p.getByRole('link', { name: 'Back' }), p.getByRole('button', { name: /^Lesson 2\b/ })] },
   { route: 'practice/pair', settings: { level: { koch: 'koch-14', licw: 'licw-bc1-REA' } }, targets: (p) => [p.getByRole('link', { name: 'Back' }), p.getByRole('radio').first(), p.getByRole('button', { name: 'Start' })] },
-  { route: 'pocket', targets: (p) => [p.getByRole('button', { name: 'Next lesson' }), p.getByRole('link', { name: 'Edit custom set' })] },
+  { route: 'pocket', targets: (p) => [p.getByRole('button', { name: 'Next lesson' }), p.getByRole('link', { name: /^Custom/ })] },
   { route: 'pocket/round/characters', targets: (p) => [p.getByRole('link', { name: 'Back to Pocket' })] },
   { route: 'settings', targets: (p) => [p.getByRole('slider').first(), p.getByRole('radiogroup', { name: 'Theme' }).getByRole('radio', { name: 'Light' })] },
   { route: 'radio', targets: (p) => [p.getByRole('button', { name: 'Start' }), p.locator('.tabbar').getByRole('link', { name: 'Radio' })] },
@@ -418,7 +417,9 @@ for (const [width, height] of [[390, 664], [375, 667], [360, 740]]) for (const t
     await page.goto('./#/practice');
     const start = page.locator('.today').getByRole('link', { name: 'Start' });
     await expect(start).toBeVisible();
-    const [b, bar] = await Promise.all([start.boundingBox(), page.locator('.tabbar').boundingBox()]);
-    expect(b!.y + b!.height).toBeLessThanOrEqual(bar!.y);
+    // The list is drawn again once the practice records are read, so ask until it is still.
+    const bar = (await page.locator('.tabbar').boundingBox())!;
+    await page.waitForTimeout(200);
+    await expect.poll(async () => { const b = await start.boundingBox(); return b ? b.y + b.height : Infinity; }).toBeLessThanOrEqual(bar.y);
   });
 }

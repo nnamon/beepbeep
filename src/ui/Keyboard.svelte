@@ -19,6 +19,7 @@
     done = 'Done',
     go = false,
     showSpace = true,
+    showDel = true,
     disabled = false,
     keys,
     also = [],
@@ -30,8 +31,10 @@
     done?: string;
     go?: boolean;
     showSpace?: boolean;
+    /** Off where the first key is the answer: there is nothing to delete. */
+    showDel?: boolean;
     disabled?: boolean;
-    /** The lesson's characters, in the order they were learned. While they are few, a touch screen shows only these, as wide keys. */
+    /** The characters that can come up, in the order they were learned. A touch screen shows only these, as large keys. */
     keys?: string[];
     /** What else can come up. Any character in it that has no key of its own gets one in the 123 layer. */
     also?: readonly string[];
@@ -41,12 +44,16 @@
 
   const drawn = $derived(keysDrawn());
 
-  const few = $derived(!desk && !!keys && keys.length > 1 && keys.length <= 24);
+  const few = $derived(!desk && !!keys && keys.length > 1);
   const short = $derived(few && settings.lessonKeys);
-  /** Four to a row, then five, then six: at least 49 px wide on the narrowest phone. */
-  const across = $derived(keys ? Math.min(keys.length > 20 ? 6 : keys.length > 12 ? 5 : 4, keys.length) : 4);
 
   let layer: 'abc' | '123' = $state('abc');
+  /** More than 24 don't fit at once: letters on one layer, in order, and everything else on the other. */
+  const split = $derived(!!keys && keys.length > 24);
+  const LETTER = /^[A-Z]$/;
+  const large = $derived(!keys ? [] : split ? [...keys].filter((k) => LETTER.test(k) === (layer === 'abc')).sort() : keys);
+  /** Four to a row, then five, six and seven: at least 44 px wide on the narrowest phone. */
+  const across = $derived(split ? 7 : Math.min(large.length > 20 ? 6 : large.length > 12 ? 5 : 4, large.length));
 
   const ABC = [
     ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'],
@@ -106,7 +113,7 @@
 <div class="kb" class:disabled class:bare={!drawn} role="group" aria-label="Answer keyboard">
   {#if drawn && short && keys}
     <div class="lesson" class:pads={keys.length <= 4} style:grid-template-columns="repeat({across}, minmax(0, 1fr))">
-      {#each keys as k (k)}
+      {#each large as k (k)}
         <button type="button" class="key" aria-disabled={disabled || undefined} onclick={() => press(k)} aria-label={k.startsWith('<') ? `prosign ${displayToken(k)}` : k}>
           <span class="mono" class:prosign={k.startsWith('<')}>{displayToken(k)}</span>
         </button>
@@ -125,15 +132,16 @@
           {#if ALIAS[k]}<span class="alias">{ALIAS[k]}</span>{/if}
         </button>
       {/each}
-      {#if ri === 2}
+      {#if ri === 2 && showDel}
         <button type="button" class="key fn" aria-disabled={disabled || undefined} onclick={() => press('DEL')} aria-label="Delete">Del</button>
       {/if}
     </div>
   {/each}{/if}
   {#if (drawn && (showSpace || few)) || showDone}
     <div class="row">
-      {#if few}<button type="button" class="key fn" onclick={() => (settings.lessonKeys = !settings.lessonKeys)}>{short ? 'All keys' : 'Lesson keys'}</button>{/if}
-      {#if short}<button type="button" class="key fn" aria-disabled={disabled || undefined} onclick={() => press('DEL')} aria-label="Delete">Del</button>{/if}
+      {#if few}<button type="button" class="key fn" onclick={() => (settings.lessonKeys = !settings.lessonKeys)}>{short ? 'All keys' : 'Large keys'}</button>{/if}
+      {#if short && split}<button type="button" class="key fn" onclick={() => (layer = layer === 'abc' ? '123' : 'abc')}>{layer === 'abc' ? '123' : 'ABC'}</button>{/if}
+      {#if short && showDel}<button type="button" class="key fn" aria-disabled={disabled || undefined} onclick={() => press('DEL')} aria-label="Delete">Del</button>{/if}
       {#if drawn && showSpace}<button type="button" class="key space" aria-disabled={disabled || undefined} onclick={() => press(' ')}>space</button>{/if}
       {#if showDone}<button type="button" class="key done" class:go aria-disabled={disabled || undefined} onclick={() => press('DONE')}>{done}{#if !drawn}<span class="cap" aria-hidden="true">Enter</span>{/if}</button>{/if}
     </div>
@@ -222,11 +230,16 @@
     align-items: center;
     justify-content: center;
     gap: 3px;
+    transition: background-color var(--transition), border-color var(--transition);
   }
 
-  .key:active {
+  /* Down at once, and back a moment after it is let go. */
+  .key:active:not([aria-disabled='true']) {
+    border-bottom-width: 1px;
+    border-color: var(--ink);
     background: var(--surface-2);
-    border-color: var(--muted);
+    transform: translateY(1px);
+    transition: none;
   }
 
   .fn {
@@ -250,6 +263,7 @@
     border-color: var(--muted);
     font-weight: var(--weight-strong);
     font-size: var(--size-m);
+    transition: none;
   }
 
   /* The key to press, drawn as on every other button. */
@@ -293,5 +307,18 @@
 
   .prosign {
     text-decoration: overline;
+  }
+
+  /* A narrow phone: the keys use the page's side margins too. */
+  @media (max-width: 430px) {
+    .kb:not(.bare) {
+      width: auto;
+      max-width: none;
+      margin-inline: calc(var(--s-half) - var(--s-2));
+    }
+
+    .row {
+      gap: 3px;
+    }
   }
 </style>

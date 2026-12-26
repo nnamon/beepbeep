@@ -5,7 +5,7 @@
   // Stopping early scores only what had played.
   import { againKind } from '../../lib/state/today.svelte';
   import { onDestroy } from 'svelte';
-  import DrillFrame from '../../ui/DrillFrame.svelte';
+  import DrillFrame, { upright } from '../../ui/DrillFrame.svelte';
   import Display from '../../ui/Display.svelte';
   import Typed from '../../ui/Typed.svelte';
   import Readout from '../../ui/Readout.svelte';
@@ -110,20 +110,22 @@
       stage = 'ready';
       return;
     }
+    const whole = played === text;
     text = played;
     stage = 'done';
     result = compareCopy(text, typed.join(''));
     void saveSession({
       mode: 'ifr',
       seconds: practice.seconds(),
-      partial: gone < 0.8,
+      partial: !whole,
       sending: false,
       items: result.total,
       accuracy: result.accuracy,
       wpm: receiveSpeeds().charWpm,
       recovery: recoveryLength(result),
     });
-    tapered = maybeTaper(result.accuracy);
+    // Only a whole stream says you are ready for a faster one.
+    tapered = whole ? maybeTaper(result.accuracy) : null;
   }
 
   onDestroy(() => {
@@ -143,10 +145,11 @@
   const rec = $derived(result ? recoveryLength(result) : null);
 </script>
 
-<DrillFrame title="Sound surfing" eyebrow="{level.name} · {receiveSpeeds().charWpm} wpm" running={stage === 'playing'} progress={stage === 'playing' ? gone : null}>
+{#snippet speed()}<div class="speed"><h2>Speed</h2><SpeedSteps overall={false} /></div>{/snippet}
+
+<DrillFrame title="Sound surfing" eyebrow="{level.name} · {receiveSpeeds().charWpm} wpm" running={stage === 'playing'} leave={stage === 'playing' ? { label: 'Stop', onclick: finish } : undefined} side={stage === 'ready' ? speed : undefined} sideFirst progress={stage === 'playing' ? gone : null}>
   {#if stage === 'ready'}
     <div class="intro">
-      <SpeedSteps overall={false} />
       <Segmented
         label="Length"
         bind:value={length}
@@ -158,21 +161,25 @@
       </p>
     </div>
   {:else if stage === 'playing'}
-    <Display label="Receiving" tone="rx" live meta="{receiveSpeeds().charWpm} wpm">
-      <div aria-live="off"><Typed typed={typed.slice(-14)} /></div>
-    </Display>
+    <div class="grow">
+      <Display label="Listen" tone="rx" live meta="{receiveSpeeds().charWpm} wpm">
+        <div aria-live="off"><Typed typed={typed.slice(-14)} /></div>
+      </Display>
+    </div>
     <Keyboard {onkey} showDone={false} keys={level.known} />
   {:else if result}
     <Readout
       big
       items={[
         { label: 'Copied', value: `${Math.round(result.accuracy * 100)}%`, tone: result.accuracy >= 0.9 ? 'ok' : '' },
-        { label: 'Times you fell behind', value: result.missRuns.length },
+        { label: 'Runs of missed characters', value: result.missRuns.length },
         { label: 'Missed before recovering', value: rec === null ? 'none' : rec.toFixed(1), unit: rec === null ? '' : rec === 1 ? 'character' : 'characters' },
       ]}
     />
     <p class="muted">
-      {rec === null ? 'You copied every character.' : `After a mistake, you missed ${rec.toFixed(1)} characters on average before you copied one correctly.`}
+      {!result.missRuns.length ? 'You missed no characters.' : rec === null ? '' : `After a mistake, you missed ${rec.toFixed(1)} ${rec === 1 ? 'character' : 'characters'} on average before you copied one correctly.`}
+      {result.unrecovered ? `You missed the last ${result.unrecovered === 1 ? 'character' : `${result.unrecovered} characters`}.` : ''}
+      {result.extra ? `You also typed ${result.extra} extra ${result.extra === 1 ? 'character' : 'characters'}.` : ''}
     </p>
     {#if tapered}<p>Overall speed went up to {tapered} wpm. The gaps between characters are a little shorter.</p>{/if}
     <TokenText tokens={marked} size="l" graded label="Sent text, misses underlined" />
@@ -180,7 +187,7 @@
 
   {#snippet footer()}
     {#if stage === 'playing'}
-      <Button onclick={finish} hint="Esc">Stop</Button>
+      {#if !upright.current}<Button onclick={finish} hint="Esc">Stop</Button>{/if}
     {:else}
       <Button kind={stage === 'done' ? againKind() : 'primary'} onclick={start} hint="Enter">{stage === 'done' ? 'Again' : 'Start'}</Button>
     {/if}
@@ -209,5 +216,14 @@
     max-width: var(--reading);
   }
 
+  .speed {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-1);
+  }
+
+  .speed h2 {
+    font-size: var(--size-m);
+  }
 
 </style>

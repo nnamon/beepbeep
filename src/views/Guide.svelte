@@ -37,7 +37,7 @@
     { word: 'callsign', what: "A station's licensed name, such as 9V1NE or G4ABC." },
     { word: 'QSO', what: 'A contact between two stations.' },
     { word: 'CQ', what: 'A call to any station that wants to answer.' },
-    { word: 'DE', what: 'Means from. It goes before your callsign.' },
+    { word: 'DE', what: 'DE means "from". It goes before your callsign.' },
     { word: 'QTH', what: 'Your location.' },
     { word: 'RST', what: 'A signal report in 3 figures: how readable, how strong and how clean the tone is. 599 is the best.' },
     { word: 'prosign', what: 'Letters sent as one character, with no gap between them. BeepBeep draws a line over them.' },
@@ -61,7 +61,7 @@
     {
       name: 'Radio',
       to: ['radio'],
-      what: 'Radio decodes Morse off a real radio. It reads up to 8 signals at the same time. The active signal shows in large text and the rest are listed by pitch. Copy any signal or save a timestamped .txt transcript.',
+      what: 'Radio decodes Morse off a real radio. It reads up to 8 signals at the same time. The signal you follow shows in large text and the rest are listed by pitch. Copy any signal or save a timestamped .txt transcript.',
     },
     { name: 'Settings', to: ['settings'], what: 'Change your speeds, the pitch, spoken answers, band conditions and how you key, and back up your progress.' },
     { name: 'Signal bar', to: ['setup'], what: 'The signal bar is at the top right on larger screens. On phones it is under the header, on screens that use an input. It shows your input, the pitch it hears and a light while your key is down. On Radio it shows how loud the sound is. Select it to open Setup.' },
@@ -126,10 +126,10 @@
     <ul>
       <li>Pressing Start on Practice opens the first step of today's checklist. As you finish each step, a button above the drill takes you to the next one.</li>
       <li>Most drills use your lesson's characters. Some use full contacts or your own text. Move between lessons with the arrows on Practice or Pocket, or open All lessons to pick one directly.</li>
-      <li>A full round of Copy drill or Pocket Characters with 90% right (80% on LICW) offers the next lesson. You can also change lesson at any time with the arrows.</li>
-      <li>Koch lessons add one character at a time (starting with two). LICW lessons add up to three characters across BC1 and BC2. If you are in an LICW class, turn on In an LICW class in Settings to start the carousel where you joined.</li>
+      <li>A full lesson round of Copy drill or Pocket Characters offers the next lesson at 90% right, or 80% on LICW. You can also change lesson at any time with the arrows.</li>
+      <li>Koch lessons add 1 character at a time, starting with 2. LICW lessons add up to 3 characters at a time across BC1 and BC2. If you are in an LICW class, turn on In an LICW class in Settings to start the carousel where you joined.</li>
       <li>On the LICW track, Practice lists the syllabus exercises for BC1 through ADV 3, TTR+ and OverLearn, each with short instructions. Any exercise can also play your own pasted text or a .txt file.</li>
-      <li>LICW strict mode (in Settings) hides rhythm drawings and the character reference. In scored rounds, answers appear at the end. Live decoder shows the text after you pause. BC lessons use the straight key.</li>
+      <li>LICW strict mode (in Settings) hides rhythm drawings and the character reference. In scored copying rounds the written answers appear at the end. Live decoder shows the text after you pause. BC lessons use the straight key.</li>
     </ul>
   </div>
 
@@ -143,7 +143,7 @@
         {/each}
       </tbody>
     </table>
-    <p class="muted small">Switch inputs anytime in <a href={href('setup')}>Setup</a> or Settings. The active input always shows in the signal bar.</p>
+    <p class="muted small">Switch inputs anytime in <a href={href('setup')}>Setup</a> or Settings. The signal bar shows your input on screens that use it.</p>
   </div>
 
   <div class="block">
@@ -297,10 +297,6 @@
 
   .small {
     font-size: var(--size-s);
-  }
-
-  p.small {
-    font-size: var(--size-m);
   }
 
   @media (max-width: 600px) {

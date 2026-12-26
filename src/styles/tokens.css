@@ -31,18 +31,18 @@
   --ok-soft: rgb(103 197 154 / 16%);
   --scrim: rgb(0 0 0 / 55%);
 
-  /* Accuracy by character on Progress: five steps from missed (red) to known (green). Text on 1 to 4 is --ink. */
-  --heat-1: color-mix(in srgb, var(--fault) 38%, var(--surface));
-  --heat-2: color-mix(in srgb, var(--fault) 18%, var(--surface));
-  --heat-3: color-mix(in srgb, var(--ok) 18%, var(--surface));
-  --heat-4: color-mix(in srgb, var(--ok) 40%, var(--surface));
+  /* Accuracy by character on Progress: five steps from missed (red) through neutral to known (green). Text on 1 to 4 is --ink. */
+  --heat-1: color-mix(in srgb, var(--fault) 50%, var(--surface));
+  --heat-2: color-mix(in srgb, var(--fault) 22%, var(--surface));
+  --heat-3: var(--surface-2);
+  --heat-4: color-mix(in srgb, var(--ok) 34%, var(--surface));
   --heat-5: var(--ok);
   --heat-5-ink: var(--bg);
 
   /* Type */
   --font-ui: 'Atkinson Hyperlegible Next', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'Atkinson Hyperlegible Mono', ui-monospace, 'SF Mono', Menlo, monospace;
-  --size-s: 13px;
+  --size-s: 14px;
   --size-m: 15px;
   --size-l: 20px;
   /* Main headings, and text read from across a room on a phone (Radio); wider screens use --size-xl there. */

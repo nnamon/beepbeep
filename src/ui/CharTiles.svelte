@@ -7,7 +7,7 @@
   import RhythmView from './RhythmView.svelte';
   import TokenText from './TokenText.svelte';
   import { engine } from '../lib/audio/engine';
-  import { displayToken } from '../lib/morse/code';
+  import { displayToken, signName } from '../lib/morse/code';
   import { buildSchedule } from '../lib/morse/schedule';
   import { strict } from '../lib/state/settings.svelte';
   import { playCw } from '../lib/train/session';
@@ -53,10 +53,10 @@
 <ul class="chars">
   {#each tokens as t, i (t)}
     <li>
-      <button type="button" class:playing={playing === i} onclick={() => play(i)} aria-label="Play {displayToken(t)}">
+      <button type="button" class:playing={playing === i} onclick={() => play(i)} aria-label="Play {displayToken(t)}{signName(t) ? `, ${signName(t)}` : ''}">
         <span class="glyph"><TokenText tokens={[{ t }]} size="xl" /></span>
         <span class="bars"
-          >{#if !strict()}<RhythmView rows={[{ label: '', marks: marks[i], lit: playing === i ? lit : 0 }]} labelWidth={0} height={12} fixedSpan={span} />{/if}</span
+          >{#if signName(t)}<span class="sign muted">{signName(t)}</span>{/if}{#if !strict()}<RhythmView rows={[{ label: '', marks: marks[i], lit: playing === i ? lit : 0 }]} labelWidth={0} height={12} fixedSpan={span} />{/if}</span
         >
         <span class="icon"><Icon name="play" size={18} /></span>
       </button>
@@ -103,6 +103,12 @@
   .glyph {
     min-width: 56px;
     font-weight: var(--weight-strong);
+  }
+
+  .sign {
+    display: block;
+    font-size: var(--size-s);
+    line-height: 1.3;
   }
 
   .bars {

@@ -314,6 +314,22 @@ export function collectErrors(page: Page): string[] {
   return errors;
 }
 
+/** These characters have been met before, so Pocket asks about them at once. */
+export async function seen(page: Page, chars: string) {
+  await page.goto('./#/progress');
+  await page.evaluate(async (chars) => {
+    const db: IDBDatabase = await new Promise((res, rej) => {
+      const r = indexedDB.open('beepbeep', 1);
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+    const tx = db.transaction(['items'], 'readwrite');
+    for (const c of chars) tx.objectStore('items').put({ key: `rx:${c}`, heat: 3, seen: 20, correct: 18, avgMs: 900, recent: [1, 1, 1], lastSeen: Date.now() });
+    await new Promise((r) => (tx.oncomplete = r));
+    db.close();
+  }, chars);
+}
+
 export const BASE = { voice: 'off', guideSeen: true, licwAsked: true, charWpm: 20, effectiveWpm: 20, humanFist: false };
 
 /**

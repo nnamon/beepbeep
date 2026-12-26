@@ -110,13 +110,13 @@ test('Setup with a blocked microphone: calibration says so and stops', async ({ 
   await expect(page.getByRole('button', { name: 'Done' })).toHaveCount(0);
 });
 
-test('A blocked microphone offers the touch key on a sending screen', async ({ page }) => {
+test('A blocked microphone offers the space bar at a computer on a sending screen', async ({ page }) => {
   await instrument(page, { gumFail: 'NotAllowedError' });
   await settings(page, { ...BASE, input: 'mic' });
   await page.goto('./#/practice/live');
   await page.getByRole('button', { name: 'Start' }).click();
-  await page.getByRole('button', { name: 'use the touch key' }).click();
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('beepbeep.settings.v1')!).input)).toBe('touch');
+  await page.getByRole('button', { name: 'use the space bar' }).click();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('beepbeep.settings.v1')!).input)).toBe('straight');
 });
 
 test('Progress: a single session draws no negative axis values', async ({ page }) => {
@@ -223,7 +223,7 @@ test('hand-edited settings out of range still let the drills play', async ({ pag
 });
 
 // Before: the keyed step said how the microphone listens, but not that it was blocked.
-test('Learn QSOs with a blocked microphone says so and offers the touch key', async ({ page }) => {
+test('Learn QSOs with a blocked microphone says so and offers the space bar at a computer', async ({ page }) => {
   await instrument(page, { gumFail: 'NotAllowedError' });
   await settings(page, { ...BASE, input: 'mic', qsoInput: 'key', qsoHelp: 'text', charWpm: 40, effectiveWpm: 40, you: { call: '9V1NE', name: 'AMON', qth: 'SINGAPORE', state: '', skcc: '' } });
   await page.goto('./#/qso/learn/answer-cq');
@@ -233,9 +233,8 @@ test('Learn QSOs with a blocked microphone says so and offers the touch key', as
   await page.getByRole('button', { name: 'Show what they sent' }).click();
   await page.getByRole('button', { name: 'Next' }).click();
   await expect(page.getByText(/^The microphone is blocked\. Allow it in the browser's site settings, then try again\./)).toBeVisible();
-  await page.getByRole('button', { name: 'use the touch key' }).click();
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('beepbeep.settings.v1')!).input)).toBe('touch');
-  await expect(page.locator('.pad')).toBeVisible();
+  await page.getByRole('button', { name: 'use the space bar' }).click();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('beepbeep.settings.v1')!).input)).toBe('straight');
 });
 
 test('TTR in strict mode shows no answer after each character, and the misses at the end', async ({ page }) => {

@@ -10,6 +10,7 @@
   import Button from '../../ui/Button.svelte';
   import Segmented from '../../ui/Segmented.svelte';
   import Select from '../../ui/Select.svelte';
+  import SpeedSteps from '../../ui/SpeedSteps.svelte';
   import RhythmView from '../../ui/RhythmView.svelte';
   import { engine } from '../../lib/audio/engine';
   import { confusions } from '../../lib/state/db';
@@ -151,7 +152,7 @@
     void saveSession({
       mode: 'pair',
       seconds: practice.seconds(),
-      partial: log.length < ROUND * 0.8,
+      partial: log.length < ROUND,
       sending: false,
       items: log.length,
       accuracy: log.filter((l) => l.want === l.got).length / log.length,
@@ -205,10 +206,16 @@
 
 <svelte:window onkeydown={onKey} />
 
+{#snippet speed()}<div class="speed"><h2>Speed</h2><SpeedSteps overall={false} /></div>{/snippet}
+
 <DrillFrame title="Tell two apart" eyebrow={level.name} count={stage === 'playing' || stage === 'missed' ? `${n} / ${ROUND}` : ''}
   running={stage === 'playing' || stage === 'missed'}
   answers={stage !== 'ready' ? log.map((l) => (strict() && stage !== 'done' ? 'in' : l.want === l.got ? 'ok' : 'miss')) : undefined}
   total={ROUND}
+  waiting={stage === 'playing' && !right}
+  review={stage === 'missed'}
+  side={stage === 'ready' ? speed : undefined}
+  sideFirst
 >
   {#if stage === 'ready'}
     <p class="lead">
@@ -226,7 +233,7 @@
       {#each pair as t, k (t)}
         <button type="button" class="pad mono" onclick={() => playCw(t, { plain: true })} aria-label="Hear {displayToken(t)}"
           ><span class:prosign={isProsign(t)}>{displayToken(t)}</span>
-          {#if !strict()}<span class="bars"><RhythmView rows={[{ label: '', marks: rows[k].marks, tone: 'rx' }]} labelWidth={0} fixedSpan={span} /></span>{/if}</button
+          {#if !strict()}<span class="bars"><RhythmView rows={[{ label: '', marks: rows[k].marks, tone: 'rx' }]} labelWidth={0} fixedSpan={span} center /></span>{/if}</button
         >
       {/each}
     </div>
@@ -257,7 +264,7 @@
           aria-label={stage === 'missed' ? `Hear ${displayToken(t)} again` : undefined}
           onclick={() => (stage === 'missed' ? hear(t) : choose(t))}
           ><span class:prosign={isProsign(t)}>{displayToken(t)}</span>{#if stage === 'missed'}<span class="bars"
-              ><RhythmView rows={[{ label: '', marks: rows[k].marks, tone: t === item ? 'ok' : 'miss' }]} labelWidth={0} fixedSpan={span} /></span
+              ><RhythmView rows={[{ label: '', marks: rows[k].marks, tone: t === item ? 'ok' : 'miss' }]} labelWidth={0} fixedSpan={span} center /></span
             ><span class="again" aria-hidden="true"><Icon name="play" size={14} /> Hear it</span>{:else}<span class="key" aria-hidden="true">{k ? '→' : '←'}</span>{/if}</button
         >
       {/each}
@@ -278,6 +285,16 @@
 </DrillFrame>
 
 <style>
+  .speed {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-1);
+  }
+
+  .speed h2 {
+    font-size: var(--size-m);
+  }
+
   .again {
     display: inline-flex;
     align-items: center;

@@ -414,11 +414,14 @@
 <svelte:window onkeydown={onKey} />
 
 <section class="radio">
-  <div class="top" bind:this={topRow}>
+  <div class="top" class:before={!listening && !starting && !followed} bind:this={topRow}>
     <h1>Radio</h1>
     <Button kind={listening ? 'secondary' : 'primary'} onclick={() => (listening ? stop() : void start())} disabled={starting || (!listening && !secure)} hint={listening ? 'Esc' : 'Enter'}
       >{listening ? 'Stop' : 'Start'}</Button
     >
+    {#if !listening && !starting && !followed}
+      <p>Connect your radio's audio to the microphone, or put your {device} near the speaker. Then press Start to read the Morse as it arrives.</p>
+    {/if}
   </div>
 
   {#if !secure}
@@ -426,8 +429,8 @@
   {/if}
   <p class="status" class:warn={!!error} role="status">{status}</p>
 
-  {#if listening}
-    <BandScope {signals} followed={followed?.id ?? null} {quiet} onfollow={(id) => { near = []; follow(id); }} onchoose={(ids) => (near = ids)} />
+  {#if listening || !followed}
+    <BandScope idle={!listening} {signals} followed={followed?.id ?? null} {quiet} onfollow={(id) => { near = []; follow(id); }} onchoose={(ids) => (near = ids)} />
     {#if choices.length}
       <!-- Markers too close together to press one: the ones under the finger, as a list. -->
       <div class="near" role="group" aria-labelledby="near-heading">
@@ -452,12 +455,8 @@
         <p>Starting the microphone. Allow access if your browser asks.</p>
       {:else if listening}
         <p>
-          Listening, but no Morse has been heard yet. Text appears here as soon as a signal locks in; if nothing shows,
-          turn up your radio or move the {device} closer to the speaker.
-        </p>
-      {:else}
-        <p>
-          Connect your radio's audio to the microphone, or put your {device} near the speaker, then press Start to decode live.
+          BeepBeep is listening. It hasn't heard any Morse yet. If nothing appears, turn up your radio or move the {device}
+          closer to the speaker.
         </p>
       {/if}
       <!-- The detector's limits (detector.ts: at most 8 channels; peaks closer than findTuning.mergeHz share one). -->
@@ -642,6 +641,32 @@
     gap: var(--s-2);
   }
 
+  /* Before Start: the button beside what to do first. */
+  .top.before {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+
+  .top.before h1 {
+    flex: 1 1 100%;
+  }
+
+  .top.before p {
+    flex: 1 1 260px;
+    max-width: var(--reading);
+  }
+
+  .field :global(.seg) {
+    display: flex;
+    flex-wrap: nowrap;
+    width: 100%;
+  }
+
+  .field :global(.seg button) {
+    flex: 1 1 0;
+    padding: 0 var(--s-half);
+  }
+
   /* Empty, it takes no room but stays in place, so a screen reader hears what appears in it. */
   .status:empty {
     margin-top: calc(-1 * var(--s-2));
@@ -672,10 +697,6 @@
     font-size: var(--size-s);
   }
 
-  p.small {
-    font-size: var(--size-m);
-  }
-
   .device {
     display: flex;
     flex-wrap: wrap;
@@ -690,7 +711,7 @@
 
   .cols {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 300px;
+    grid-template-columns: minmax(0, 1fr) 320px;
     gap: var(--s-3) var(--s-4);
     align-items: start;
   }
@@ -986,16 +1007,6 @@
    * signals and the tab bar with the notch and the home bar: six lines on a 390 x 844 phone.
    */
   @media (max-width: 760px) and (min-height: 501px) {
-    /* "strong" beside its bars says enough; the word before it stays for screen readers, so the line stays on one row. */
-    .following .pre {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
-
     .radio {
       gap: var(--s-1);
     }
@@ -1004,10 +1015,19 @@
       margin-top: calc(-1 * var(--s-1));
     }
 
-    .box {
-      --box-height: max(160px, calc(100dvh - var(--safe-top) - var(--tabbar) - 466px));
+    /* One line: the words give the strength. */
+    .following .facts {
+      font-size: var(--size-s);
+    }
 
-      padding: var(--s-1) var(--s-2);
+    .following .bars {
+      display: none;
+    }
+
+    .box {
+      --box-height: max(160px, calc(100dvh - var(--safe-top) - var(--tabbar) - 470px));
+
+      padding: var(--s-half) var(--s-2);
       font-size: var(--size-big);
     }
 

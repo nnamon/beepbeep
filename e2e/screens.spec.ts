@@ -58,7 +58,7 @@ for (const theme of ['dark', 'light'] as const) {
     await page.waitForTimeout(800);
     const wide = (await page.evaluate(() => document.documentElement.scrollWidth)) - page.viewportSize()!.width;
     await page.screenshot({ path: `test-results/screens/${info.project.name}-${theme}-progress-data.png`, fullPage: true });
-    await page.getByRole('radio', { name: 'Sending' }).click();
+    await page.getByRole('radiogroup', { name: 'Accuracy of' }).getByRole('radio', { name: 'Sending' }).click();
     await page.screenshot({ path: `test-results/screens/${info.project.name}-${theme}-progress-data-tx.png`, fullPage: false });
     expect(errors).toEqual([]);
     expect(wide).toBeLessThanOrEqual(1);

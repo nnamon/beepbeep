@@ -38,6 +38,7 @@
 
 <div class="compare mono" class:long>
   <span class="visually-hidden">{how === 'typed' ? `It was ${spoken(want)}. You typed ${spoken(got)}.` : `Received ${spoken(got)}. The text was ${spoken(want)}.`}</span>
+  {#if both}<span class="sides" aria-hidden="true"><span>{how === 'typed' ? 'Sent' : 'Read'}</span><span>{how === 'typed' ? 'You' : 'Text'}</span></span>{/if}
   <span class="words" aria-hidden={onunknown ? undefined : 'true'}>
     {#each words as w, i (i)}
       <span class="word">
@@ -55,10 +56,33 @@
 </div>
 {#if !right}
   <p class="under">{firstMistake(want, got, how)}</p>
-  {#if both}<p class="under muted key">{how === 'typed' ? 'Large: what was sent. Small: what you typed.' : 'Large: what BeepBeep read. Small: the text.'}</p>{/if}
 {/if}
 
 <style>
+  .compare {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: var(--s-2);
+    max-width: 100%;
+  }
+
+  /* Which row is which, beside the first line of each. */
+  .sides {
+    display: grid;
+    flex: none;
+    grid-template-rows: calc(var(--size-display) * 1.15) calc(var(--size-l) * 1.6);
+    align-items: center;
+    color: var(--muted);
+    font-family: var(--font-ui);
+    font-size: var(--size-s);
+    text-align: right;
+  }
+
+  .long .sides {
+    grid-template-rows: calc(var(--size-xl) * 1.15) calc(var(--size-l) * 1.6);
+  }
+
   .words {
     display: flex;
     flex-wrap: wrap;
@@ -98,8 +122,19 @@
     background: none;
     color: inherit;
     font: inherit;
+    position: relative;
     font-weight: var(--weight-strong);
     line-height: 1.15;
+  }
+
+  /* A full-size tap target round a character to play again. */
+  button.big::after {
+    content: '';
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: var(--target-min);
+    height: var(--target-min);
+    transform: translate(-50%, -50%);
   }
 
   /* A mistake is underlined, so its colour is not all there is. */
@@ -143,9 +178,5 @@
   .under {
     font-size: var(--size-m);
     text-align: center;
-  }
-
-  .key {
-    font-size: var(--size-s);
   }
 </style>

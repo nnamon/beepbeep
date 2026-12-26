@@ -1,7 +1,7 @@
 // Drill behaviour found broken in the audit: the Copy drill's lesson, replays
 // and stray key presses, and the Today checklist after a drill.
 import { test, expect, type Page } from '@playwright/test';
-import { BASE, instrument, played, sessions, settings, tones } from './probe';
+import { BASE, instrument, played, sessions, settings, tones, seen } from './probe';
 
 async function nextAudio(page: Page, n: number): Promise<string> {
   await expect.poll(async () => (await played(page)).filter((p) => p.kind === 'cw').length, { timeout: 10_000 }).toBeGreaterThan(n);
@@ -108,21 +108,6 @@ test('Today ticks a step when you come back from it, without a reload', async ({
 
 
 /** Marks characters as seen, so a Pocket round starts with the quiz, not the new-character intro. */
-async function seen(page: Page, chars: string) {
-  await page.goto('./#/progress');
-  await page.evaluate(async (chars) => {
-    const db: IDBDatabase = await new Promise((res, rej) => {
-      const r = indexedDB.open('beepbeep', 1);
-      r.onsuccess = () => res(r.result);
-      r.onerror = () => rej(r.error);
-    });
-    const tx = db.transaction(['items'], 'readwrite');
-    for (const c of chars) tx.objectStore('items').put({ key: `rx:${c}`, heat: 3, seen: 20, correct: 18, avgMs: 900, recent: [1, 1, 1], lastSeen: Date.now() });
-    await new Promise((r) => (tx.oncomplete = r));
-    db.close();
-  }, chars);
-}
-
 const cwOn = async (page: Page, notHash: RegExp) => (await played(page)).filter((p) => p.kind === 'cw' && !notHash.test(p.hash));
 
 test('Pocket: nothing plays after you leave a round', async ({ page }) => {
@@ -148,7 +133,7 @@ test('Pocket: Enter after a miss goes to the next one', async ({ page }) => {
   const item = await nextAudio(page, 0);
   await page.waitForTimeout(400);
   await page.keyboard.press(item === 'Q' ? 'Z' : 'Q');
-  await expect(page.getByText(/^You typed/)).toBeVisible();
+  await expect(page.getByText('It was', { exact: true })).toBeVisible();
   await page.keyboard.press('Enter');
   await expect(page.getByText('2 / 20')).toBeVisible();
 });
