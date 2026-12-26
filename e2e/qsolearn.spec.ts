@@ -84,11 +84,11 @@ test.describe.configure({ retries: 2 });
 test('lessons wait for your station details', async ({ page }) => {
   await open(page, 'qso/learn', { you: { call: '', name: '', qth: '', state: '', skcc: '' } });
   await expect(page.getByRole('heading', { name: 'Learn QSOs' })).toBeVisible();
-  await expect(page.getByText(/Fill in your callsign, name and QTH/)).toBeVisible();
+  await expect(page.getByText(/Fill them in, or start with practice details/)).toBeVisible();
   await page.getByLabel('Call').fill('k1xyz');
   await page.getByLabel('Name').fill('tom');
   await page.getByLabel('QTH, where you are').fill('singapore');
-  await expect(page.getByText(/Fill in your callsign, name and QTH/)).toHaveCount(0);
+  await expect(page.getByText(/Fill them in, or start with practice details/)).toHaveCount(0);
   await page.getByRole('link', { name: /^1\s*Answer a CQ/ }).click();
   await expect(page).toHaveURL(/#\/qso\/learn\/answer-cq$/);
 });

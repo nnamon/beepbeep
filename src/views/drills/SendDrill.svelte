@@ -344,7 +344,7 @@
     {#if rhythm.length && !strict()}
       <div class="block">
         <span class="label">Rhythm</span>
-        <RhythmView rows={rhythm} />
+        <RhythmView rows={rhythm} unit={1.2 / (report?.wpm || settings.sendWpm)} />
       </div>
     {/if}
   {/if}

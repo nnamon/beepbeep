@@ -46,7 +46,7 @@ test('Copy drill: a missed letter is shown in its place, and the round offers wh
     const wrong = sent === 'K' ? 'M' : 'K';
     await kb(page).getByRole('button', { name: wrong, exact: true }).click();
     await expect(page.getByText(`You typed ${wrong} instead of ${sent}.`)).toBeVisible();
-    if (n < 2) await kb(page).getByRole('button', { name: /^Next/ }).click();
+    if (n < 2) await page.getByRole('button', { name: /^Next/ }).click();
   }
   await page.getByRole('button', { name: 'Finish now' }).click();
   await expect(page.getByRole('link', { name: /^Tell .+ and .+ apart$/ })).toBeVisible();
@@ -215,4 +215,102 @@ test('a new user on a phone sees Start without scrolling', async ({ page }) => {
   const start = (await page.locator('.today').getByRole('button', { name: /^Start/ }).or(page.locator('.today').getByRole('link', { name: /^Start/ })).first().boundingBox())!;
   const bar = (await page.locator('.tabbar').boundingBox())!;
   expect(start.y + start.height).toBeLessThanOrEqual(bar.y);
+});
+
+for (const drill of ['copy/groups', 'sprint']) {
+  test(`after a miss in ${drill}, Next, Replay and Finish now are all in view, and R and Enter work`, async ({ page }) => {
+    await instrument(page);
+    await settings(page, { ...BASE, level: { koch: 'koch-40', licw: 'licw-bc1-REA' } });
+    await page.goto(`./#/practice/${drill}`);
+    await page.getByRole('button', { name: 'Start' }).click();
+    await lastPlayed(page, 0);
+    await page.keyboard.type('Q');
+    await page.keyboard.press('Enter');
+    const next = page.getByRole('button', { name: /^Next/ });
+    await expect(next).toBeVisible();
+    // The press that answered did not also move on.
+    await page.waitForTimeout(300);
+    await expect(next).toBeVisible();
+    await expect(kb(page)).toHaveCount(0);
+    const h = page.viewportSize()!.height;
+    for (const name of [/^Next/, /^Replay/, /^Finish now/]) {
+      const b = (await page.getByRole('button', { name }).boundingBox())!;
+      expect(b.y + b.height, String(name)).toBeLessThanOrEqual(h);
+      const hit = await page.getByRole('button', { name }).evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+      });
+      expect(hit, `${name} is not covered`).toBe(true);
+    }
+    const n = (await played(page)).filter((p) => p.kind === 'cw').length;
+    await page.keyboard.press('r');
+    await lastPlayed(page, n);
+    await page.keyboard.press('Enter');
+    await expect(kb(page)).toBeVisible();
+  });
+}
+
+test('early lessons show only their own characters as wide keys on a phone, and all keys are one tap away', async ({ page }) => {
+  test.skip(!phone(page), 'touch screens only');
+  await page.setViewportSize({ width: 360, height: 640 });
+  for (const [lesson, keys] of [['koch-1', 2], ['koch-8', 9], ['koch-14', 15]] as const) {
+    await page.goto('./#/practice/copy/chars');
+    await page.evaluate((s) => localStorage.setItem('beepbeep.settings.v1', JSON.stringify(s)), { ...BASE, level: { koch: lesson, licw: 'licw-bc1-REA' } });
+    await page.reload();
+    await page.getByRole('button', { name: 'Start' }).click();
+    const all = kb(page).locator('.lesson button');
+    await expect(all).toHaveCount(keys);
+    for (const b of await all.all()) {
+      const r = (await b.boundingBox())!;
+      expect(Math.min(r.width, r.height), lesson).toBeGreaterThanOrEqual(44);
+    }
+  }
+  await kb(page).getByRole('button', { name: 'All keys' }).click();
+  await expect(kb(page).getByRole('button', { name: 'Q', exact: true })).toBeVisible();
+  await kb(page).getByRole('button', { name: 'Lesson keys' }).click();
+  await expect(kb(page).getByRole('button', { name: 'Q', exact: true })).toHaveCount(0);
+});
+
+test('a link to a round of chosen characters plays only those', async ({ page }) => {
+  await instrument(page);
+  await settings(page, { ...BASE, level: { koch: 'koch-40', licw: 'licw-bc1-REA' } });
+  await page.goto('./#/practice/copy/only/U/O');
+  await expect(page.getByText('This round plays only U and O')).toBeVisible();
+  await page.getByRole('button', { name: 'Start' }).click();
+  expect(await lastPlayed(page, 0)).toMatch(/^[UO]+$/);
+});
+
+test('rhythm bars keep their proportions: an E is a third of a T', async ({ page }) => {
+  const width = async (lesson: string) => {
+    await page.goto('./#/practice');
+    await page.evaluate((s) => localStorage.setItem('beepbeep.settings.v1', JSON.stringify(s)), { ...BASE, level: { koch: lesson, licw: 'licw-bc1-REA' } });
+    await page.reload();
+    return page.locator('.chars rect').first().evaluate((r) => r.getBoundingClientRect().width);
+  };
+  const t = await width('koch-7');
+  const e = await width('koch-15');
+  expect(e / t).toBeGreaterThan(0.3);
+  expect(e / t).toBeLessThan(0.37);
+});
+
+test('Time to recognise: once the character has played, the time before the voice runs down', async ({ page }) => {
+  await instrument(page);
+  await settings(page, { ...BASE, ttrDelay: 3, level: { koch: 'koch-10', licw: 'licw-bc1-REA' } });
+  await page.goto('./#/practice/ttr');
+  await page.getByRole('button', { name: 'Start' }).click();
+  const bar = page.locator('.scale span');
+  await expect(bar).toHaveClass(/counting/, { timeout: 10_000 });
+  const w = () => bar.evaluate((b) => b.getBoundingClientRect().width);
+  const before = await w();
+  await page.waitForTimeout(700);
+  expect(await w()).toBeLessThan(before - 5);
+});
+
+test('speeds change where the drill starts', async ({ page }) => {
+  await settings(page, { ...BASE, charWpm: 20, effectiveWpm: 12, noise: 1, level: { koch: 'koch-10', licw: 'licw-bc1-REA' } });
+  await page.goto('./#/practice/copy');
+  await page.getByRole('button', { name: 'Faster overall' }).click();
+  await page.getByRole('button', { name: 'Slower characters' }).click();
+  expect(await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('beepbeep.settings.v1')!); return [s.charWpm, s.effectiveWpm]; })).toEqual([19, 13]);
+  await expect(page.getByText('Band conditions are on: noise.')).toBeVisible();
 });
