@@ -12,20 +12,19 @@
       {signal.error} <a href={href('setup')}>Open setup</a>, or
       <button type="button" class="switch" onclick={() => (settings.input = 'touch')}>use the touch key</button> instead.
     {:else if signal.info?.bluetooth}
-      Bluetooth input drops the audio to call quality. Wired earphones or the built-in mic decode better.
+      Bluetooth mics drop to phone-call quality. Wired earphones or the built-in mic decode much better.
     {:else}
-      BeepBeep hears your key through the microphone. Use headphones so it doesn't hear the app's own sound. If you have
-      no key, <button type="button" class="switch" onclick={() => (settings.input = 'touch')}>use the touch key</button>.
+      Listening for your key on the microphone. Wear headphones so it doesn't pick up the app's own audio, or
+      <button type="button" class="switch" onclick={() => (settings.input = 'touch')}>use the touch key</button>.
     {/if}
   {:else if settings.input === 'touch'}
-    Touch key: hold the pad at the bottom of the screen. Space works too.
+    Hold the touch pad at the bottom of the screen, or hold Space.
   {:else if settings.input === 'straight'}
-    Straight key: hold Space. A real key plugged into a VBand USB adapter works too.
+    Hold Space to key. A real straight key on a VBand USB adapter works too.
   {:else if straightOnly()}
-    In LICW strict mode, BC lessons use the straight key: hold Space, or use a straight key plugged into a VBand USB adapter. Turn
-    strict mode off in Settings to use paddles.
+    BC lessons in LICW strict mode use the straight key: hold Space, or plug a straight key into a VBand USB adapter. Turn strict mode off in Settings to use paddles.
   {:else}
-    Paddles {settings.input === 'iambicA' ? 'A' : 'B'}: [ or Z for dit, ] or X for dah. Paddles plugged into a VBand USB adapter work too.
+    Paddles {settings.input === 'iambicA' ? 'A' : 'B'}: press [ or Z for dit and ] or X for dah, or plug paddles into a VBand USB adapter.
   {/if}
 </p>
 

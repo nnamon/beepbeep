@@ -190,13 +190,13 @@
   });
 </script>
 
-<DrillFrame title="Live decoder" eyebrow={strict() ? 'Your sending, shown when you pause' : 'Your sending, decoded live'}>
+<DrillFrame title="Live decoder" eyebrow={strict() ? 'Decoded after you pause' : 'Live keying decoder'}>
   <div class="screen" aria-live="polite">
     {#if shown.length}
       <TokenText tokens={shown} size="xl" label="Decoded sending" />
     {:else}
       <p class="muted placeholder">
-        {running ? (strict() ? `Decoded text shows after ${settings.overTimeout} seconds of silence.` : 'Decoded text shows here.') : 'Press Start and send.'}
+        {running ? (strict() ? `Decoded text appears after ${settings.overTimeout} seconds of silence, or when you press Done sending.` : 'Start keying to see decoded text here.') : 'Press Start and key anything.'}
       </p>
     {/if}
   </div>

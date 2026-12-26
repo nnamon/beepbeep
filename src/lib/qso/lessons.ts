@@ -162,8 +162,8 @@ function sendWholeOver(c: Ctx): Step {
     kind: 'send',
     title: 'Send your first over',
     explain: [
-      'An over is one turn of sending. Send all of yours in one go: who it is to and from, thanks, a report, your name and where you are, then hand it back.',
-      'Send it slowly. A clean over at a slow speed is easier to copy than a fast one with mistakes.',
+      'Put the whole turn together: both calls, thanks, your report, name and QTH, then hand it back.',
+      'Keep your speed comfortable, because clean slow keying is much easier to copy than rushed mistakes.',
     ],
     model: `${c.them.call} DE ${up(me.call)} R TNX ${first(c.them.name)} <BT> UR RST 579 579 <BT> NAME ${first(me.name)} ${first(me.name)} <BT> QTH ${where(me)} <BT> HW? ${c.them.call} DE ${up(me.call)} K`,
     outline: 'their call · DE · your call · R TNX and their name · UR RST and a report twice · NAME and yours twice · QTH and where you are · HW? · their call DE your call · K',
@@ -220,7 +220,7 @@ export const LESSONS: Lesson[] = [
       {
         kind: 'note',
         title: 'You have a contact',
-        explain: [`That's ${c.them.call} coming back to you: your call, DE, theirs, then a greeting and thanks for the call. The next lesson, Copy their first over, copies the rest of what they send in this turn.`],
+        explain: [`That is ${c.them.call} coming back to you with both calls, a greeting and thanks. The next lesson walks through copying the rest of their over.`],
         play: `${up(c.me.call)} DE ${c.them.call} GM TNX FER CALL`,
       },
     ],
@@ -264,7 +264,7 @@ export const LESSONS: Lesson[] = [
   {
     id: 'send-over',
     name: 'Send your first over',
-    summary: 'Send your report, name and town a piece at a time, then your whole turn, called an over.',
+    summary: 'Build your first turn (over) piece by piece: report, name and town, then send it all together.',
     steps: (c) => [
       {
         kind: 'send',
@@ -291,7 +291,7 @@ export const LESSONS: Lesson[] = [
         title: 'Your report on them',
         explain: [
           'UR RST, then your report on them, twice. It has three digits.',
-          'The first is readability, from 1 to 5: 5 if you copied them easily, 4 or 3 if some of it was hard to read. The second is strength, from 1 to 9: 9 if they were loud, lower if they were faint. The third is tone, from 1 to 9: 9 for a clean tone, which almost everyone has.',
+          'Readability runs 1 to 5 (5 is clear copy), strength runs 1 to 9 (9 is loud), and tone runs 1 to 9 (9 is a clean tone, which nearly every modern rig has).',
         ],
         model: 'UR RST 579 579',
         outline: 'UR RST · a report twice',
@@ -430,7 +430,7 @@ export const LESSONS: Lesson[] = [
         title: 'Your report and region',
         explain: [
           'You may start with BK. Then send TU (thank you), 5NN and your region twice, and end with BK to hand it back.',
-          'Your region is your state, province or country. In a city-state such as Singapore, send the country.',
+          'In a city-state such as Singapore, send the country.',
         ],
         model: `BK TU 5NN ${region(c.me)} ${region(c.me)} BK`,
         outline: 'BK if you like · TU · 5NN · your region twice · BK',

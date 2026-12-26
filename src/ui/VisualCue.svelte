@@ -30,7 +30,7 @@
 </script>
 
 <!-- Sits in the header (App.svelte places it in the free space), so it never covers a control. -->
-<span class="cue" class:on aria-hidden="true" title="Visual cue. It lights up while the app plays its tone."></span>
+<span class="cue" class:on aria-hidden="true" title="Visual cue: lights up while the app plays a tone."></span>
 
 <style>
   .cue {

@@ -110,14 +110,19 @@
   const score = $derived(Object.values(marks).filter(Boolean).length);
 </script>
 
-<DrillFrame title="Head copy" eyebrow="{receiveSpeeds().charWpm} wpm">
+<DrillFrame
+  title="Head copy"
+  eyebrow={receiveSpeeds().charWpm === Math.max(receiveSpeeds().effectiveWpm, receiveSpeeds().charWpm - 4)
+    ? `${receiveSpeeds().charWpm} wpm`
+    : `${receiveSpeeds().charWpm} wpm, ${Math.max(receiveSpeeds().effectiveWpm, receiveSpeeds().charWpm - 4)} overall`}
+>
   {#if stage === 'ready'}
     <div class="intro">
       <p class="muted">
-        A station sends a short message, like its turn in a QSO. Nothing shows on screen and you can't type while it
-        plays, unless you allow notes. Afterwards you answer questions about it, such as the operator's name and rig.
+        A station sends a short over from a QSO (a contact between two stations) with nothing shown on screen. Listen
+        through to the end, then answer six questions about what was sent.
       </p>
-      <Toggle bind:checked={notesAllowed} label="Allow notes" detail="Up to three words while it plays" />
+      <Toggle bind:checked={notesAllowed} label="Allow notes" detail="Jot down up to three words while listening." />
     </div>
   {:else if stage === 'playing'}
     <p class="big muted">Listening</p>

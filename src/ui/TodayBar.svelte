@@ -19,7 +19,7 @@
       {#each required as s, i (s.id)}<span class:full={isDone(s)} class:here={i === at}></span>{/each}
     </span>
     <span class="where" role="status"
-      >{where}{#if done}{next ? '. This step is done.' : '. Every step is done.'}{/if}</span
+      >{#if done}{next ? (at >= 0 ? `Step ${at + 1} of ${required.length} is done.` : 'Extra practice is done.') : 'All steps are done for today.'}{:else}{where}{/if}</span
     >
     {#if done}
       {#if next}<Button kind="primary" href={href(...next.to)}>Next: {next.title}</Button>

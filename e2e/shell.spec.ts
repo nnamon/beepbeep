@@ -105,7 +105,7 @@ test('Setup with a blocked microphone: calibration says so and stops', async ({ 
   await settings(page, { ...BASE, input: 'mic' });
   await page.goto('./#/setup');
   await page.getByRole('button', { name: 'Calibrate' }).click();
-  await expect(page.getByText(/The microphone isn't on, so there is nothing to calibrate/)).toBeVisible();
+  await expect(page.getByText(/Turn the microphone on before calibrating/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Calibrate' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Done' })).toHaveCount(0);
 });
@@ -259,7 +259,7 @@ test('the Send drill says when your lesson cannot make the chosen material yet',
   await page.goto('./#/practice/send');
   await page.getByRole('radio', { name: 'Callsigns' }).click();
   await page.getByRole('button', { name: /Start/ }).click();
-  await expect(page.getByText("Your lesson can't make callsigns yet, so you get groups of its characters instead.")).toBeVisible();
+  await expect(page.getByText("Your lesson doesn't have enough characters for callsigns yet, so you get character groups instead.")).toBeVisible();
 });
 
 test('the version number opens the version history, and Back returns', async ({ page }) => {

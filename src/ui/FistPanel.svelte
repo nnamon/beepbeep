@@ -12,7 +12,7 @@
           { label: 'Gap between words', aim: 'aim 7 units', value: report.wordGap === null ? 'none sent' : report.wordGap.toFixed(1), unit: report.wordGap === null ? '' : 'units' },
           { label: 'Gap between letters', aim: 'aim 3 units', value: report.charGap === null ? 'none sent' : report.charGap.toFixed(1), unit: report.charGap === null ? '' : 'units' },
           { label: 'Dah length in dits', aim: 'aim 3', value: report.dahRatio === null ? 'not measured' : report.dahRatio.toFixed(1), unit: '' },
-          { label: 'Dit to gap inside letters', aim: 'aim 1.0', value: report.weighting === null ? 'not measured' : report.weighting.toFixed(2), unit: '' },
+          { label: 'Dit to inner gap', aim: 'aim 1.0', value: report.weighting === null ? 'not measured' : report.weighting.toFixed(2), unit: '' },
           { label: 'Characters read cleanly', aim: '', value: `${Math.round(report.clean * 100)}%`, unit: '' },
         ]
       : [],
@@ -21,8 +21,8 @@
 
 <div class="panel">
   <div>
-    <h3>One note</h3>
-    <p class="note">{note || 'No sending measured yet.'}</p>
+    <h3>Timing note</h3>
+    <p class="note">{note || 'Send a few characters to see timing feedback.'}</p>
   </div>
   {#if report}
     <div>

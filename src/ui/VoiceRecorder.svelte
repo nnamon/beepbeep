@@ -34,10 +34,10 @@
       const name = (e as { name?: string })?.name;
       error =
         name === 'NotAllowedError'
-          ? "The microphone is blocked, so nothing was recorded. Allow it in the browser's site settings, then try again."
+          ? "The microphone is blocked. Allow it in your browser's site settings, then try again."
           : name === 'NotFoundError'
-            ? 'No microphone was found, so nothing was recorded.'
-            : "The clip wasn't recorded. Try again.";
+            ? 'No microphone was found. Nothing was recorded.'
+            : 'The clip could not be recorded. Try again.';
     } finally {
       busy = '';
     }
@@ -61,7 +61,7 @@
 </script>
 
 <div class="rec">
-  <p class="muted small">Each clip records for 1.4 seconds from when you press Record. Say the name only: "{spoken('K')}", "{spoken('<AR>')}".</p>
+  <p class="muted small">Press Record and say just the name, like "{spoken('K')}" or "{spoken('<AR>')}". Each clip records for 1.4 seconds.</p>
   {#if error}<p class="small">{error}</p>{/if}
   <ul>
     {#each TOKENS as t (t)}

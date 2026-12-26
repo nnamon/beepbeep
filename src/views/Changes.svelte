@@ -58,7 +58,7 @@
     <h1>Version history</h1>
     <a class="back" href={href(...back)}>Back</a>
   </div>
-  <p class="muted">What changed in each version, newest first. You are using version {__APP_VERSION__} ({__APP_BUILD__}).</p>
+  <p class="muted">Release notes, newest first. You are running version {__APP_VERSION__} ({__APP_BUILD__}).</p>
   {#each blocks as b, i (i)}
     {#if b.kind === 'h2'}
       <h2>{@render text(b.parts)}</h2>

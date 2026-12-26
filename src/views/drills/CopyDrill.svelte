@@ -238,17 +238,17 @@
         ]}
       />
       <p class="muted">
-        There are {ROUND} to copy, made from the {known.length} characters you know. Type what you hear. Replay as often as you like; it
-        doesn't affect your score. {strict() ? 'You see the answers at the end.' : 'You see the answer after each one.'}
+        Copy {ROUND} prompts drawn from the {known.length} characters you know. Replays don't affect your score, and
+        {strict() ? 'your answers appear at the end.' : 'the answer appears after each one.'}
       </p>
       {#if fewWords && (material === 'words' || material === 'context')}
-        <p class="muted">Your lesson can't make 5 words yet, so this round plays groups of characters instead.</p>
+        <p class="muted">Your lesson doesn't have enough characters to make 5 words yet, so this round plays character groups instead.</p>
       {/if}
     </div>
   {:else if stage === 'done' && result}
     <div class="done">
       <p class="big">{Math.round(result.accuracy * 100)}% of characters</p>
-      {#if !whole}<p class="muted">You finished after {log.length} of {ROUND}. Your answers are saved. Finish a whole round to move on to the next lesson.</p>{/if}
+      {#if !whole}<p class="muted">You stopped at {log.length} of {ROUND}. Your answers are saved, though you need a full round to move on to the next lesson.</p>{/if}
       {#if result.confusions.length}
         <p class="muted">
           Mixed up:
@@ -265,11 +265,11 @@
         {/each}
       </ul>
       {#if nextLevel && !session}
-        <p>You scored {Math.round(threshold * 100)}% or more. Press Next lesson to move on to {nextLevel.name}.</p>
+        <p>You scored {Math.round(threshold * 100)}% or higher, so {nextLevel.name} is open below.</p>
       {/if}
-      {#if tapered}<p>Overall speed raised to {tapered} wpm: a little less space between characters.</p>{/if}
+      {#if tapered}<p>Overall speed moved up to {tapered} wpm, with slightly tighter spacing between characters.</p>{/if}
       {#if session === 'stretch' && whole && result.accuracy >= 0.9 && !promoted}
-        <p>You copied {Math.round(result.accuracy * 100)}% at {settings.stretchWpm} wpm, your stretch speed.</p>
+        <p>You copied {Math.round(result.accuracy * 100)}% at your {settings.stretchWpm} wpm stretch speed.</p>
         <div><Button onclick={promote}>Make {settings.stretchWpm} wpm the comfort speed</Button></div>
       {:else if promoted}
         <p>Comfort is now {settings.comfortWpm} wpm; stretch is {settings.stretchWpm} wpm.</p>

@@ -293,16 +293,16 @@
         ]}
       />
       {#if material === 'station' && !settings.you.call.trim()}
-        <p class="muted">Set your callsign in <a href={href('settings')}>Settings</a> (Your station) to practise sending it. Until then you get practice phrases.</p>
+        <p class="muted">Add your callsign under Your station in <a href={href('settings')}>Settings</a> to practise your own details. Until then, this plays general phrases.</p>
       {/if}
-      <p class="muted">Send the text shown on your key. When you finish, press Done or stop sending for {settings.overTimeout} seconds.</p>
+      <p class="muted">Key the text shown on screen. Press Done, or pause for {settings.overTimeout} seconds, to see how it decoded.</p>
       <InputHelp />
     </div>
   {:else if stage === 'sending'}
     <div class="block">
       <span class="label">Send</span>
       <TokenText tokens={textTokens(prompt).map((t) => ({ t }))} size="xl" />
-      {#if fellBack}<p class="muted issue">Your lesson can't make {material === 'station' ? 'phrases' : material} yet, so you get groups of its characters instead.</p>{/if}
+      {#if fellBack}<p class="muted issue">Your lesson doesn't have enough characters for {material === 'station' ? 'phrases' : material} yet, so you get character groups instead.</p>{/if}
     </div>
     {#if !strict()}
       <div class="block live" aria-live="polite">

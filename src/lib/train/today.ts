@@ -56,33 +56,33 @@ function bc(stage: 'bc1' | 'bc2', i: TodayInput): Step[] {
     ['vst-reverse', 'Reverse VST (characters speed up)'],
   ][i.day % 6];
   return [
-    { id: 'familiarity', title: `Familiarity on ${group}`, why: 'Hear the name of each new character, then its sound.', minutes: 2, to: ex(stage, 'familiarity'), modes: [mode(stage, 'familiarity')] },
+    { id: 'familiarity', title: `Familiarity on ${group}`, why: 'Hear each new character named, then played.', minutes: 2, to: ex(stage, 'familiarity'), modes: [mode(stage, 'familiarity')] },
     ...(i.fresh.length
-      ? [{ id: 'spot', title: 'Spot the new character', why: 'Tap when you hear a new character among the ones you know.', minutes: 2, to: ['practice', 'familiarity'], modes: ['familiarity'] }]
+      ? [{ id: 'spot', title: 'Spot the new character', why: 'Tap whenever a new character plays among the ones you know.', minutes: 2, to: ['practice', 'familiarity'], modes: ['familiarity'] }]
       : []),
-    { id: 'recognition', title: 'Recognition', why: 'Say each character out loud before the voice names it. It uses every character you know.', minutes: 3, to: ex(stage, 'recognition'), modes: [mode(stage, 'recognition')] },
-    { id: 'ttr', title: 'TTR (time to recognise)', why: 'Like Recognition, with less time before the voice names it.', minutes: 2, to: ex(stage, 'ttr'), modes: [mode(stage, 'ttr')] },
-    { id: 'copy', title: copy[1], why: 'Copy on paper. A different copy exercise comes up each day.', minutes: 3, to: ex(stage, copy[0]), modes: [mode(stage, copy[0])] },
-    { id: 'send', title: 'Hear it, send it', why: 'Copy a character or word, then send it on your key.', minutes: 4, to: ['practice', 'hear-send'], modes: ['hear-send', 'send', 'live'] },
-    { id: 'check', title: 'Copy drill', why: 'Type what you hear and get a score. At 80% or more, move on to the next lesson.', minutes: 3, to: ['practice', 'copy', 'groups'], modes: ['copy'] },
+    { id: 'recognition', title: 'Recognition', why: 'Say each character out loud before the voice names it.', minutes: 3, to: ex(stage, 'recognition'), modes: [mode(stage, 'recognition')] },
+    { id: 'ttr', title: 'TTR (time to recognise)', why: 'Say each character before the voice, with a shorter delay.', minutes: 2, to: ex(stage, 'ttr'), modes: [mode(stage, 'ttr')] },
+    { id: 'copy', title: copy[1], why: 'Copy on paper; the exercise rotates each day.', minutes: 3, to: ex(stage, copy[0]), modes: [mode(stage, copy[0])] },
+    { id: 'send', title: 'Hear it, send it', why: 'Hear a character or word, then key it straight back.', minutes: 4, to: ['practice', 'hear-send'], modes: ['hear-send', 'send', 'live'] },
+    { id: 'check', title: 'Copy drill', why: 'Type what you hear for a score. Score 80% or more to move on to the next lesson.', minutes: 3, to: ['practice', 'copy', 'groups'], modes: ['copy'] },
   ];
 }
 
 function later(stage: ClassId, i: TodayInput): Step[] {
-  const send = { id: 'send', title: 'A QSO', why: 'Make a contact with the simulated station. It answers what it copies from your sending.', minutes: 5, to: ['qso'], modes: ['qso', 'hear-send', 'send'] };
+  const send = { id: 'send', title: 'A QSO', why: 'Make a QSO (a contact between two stations) with the simulated operator.', minutes: 5, to: ['qso'], modes: ['qso', 'hear-send', 'send'] };
   switch (stage) {
     case 'bc3':
       return [
-        { id: 'fam', title: 'Familiarity, QSO words', why: 'Hear common QSO words said, then sent, until each sounds like one word.', minutes: 3, to: ex(stage, 'fam-words'), modes: [mode(stage, 'fam-words')] },
+        { id: 'fam', title: 'Familiarity, QSO words', why: 'Hear common QSO words spoken and sent until each sounds like one word.', minutes: 3, to: ex(stage, 'fam-words'), modes: [mode(stage, 'fam-words')] },
         { id: 'calls', title: 'Callsigns', why: 'Say each callsign before the voice spells it.', minutes: 3, to: ex(stage, 'callsigns'), modes: [mode(stage, 'callsigns')] },
         { id: 'contests', title: 'Contest exchanges', why: 'Say each contest exchange before the voice spells it.', minutes: 3, to: ex(stage, 'contests'), modes: [mode(stage, 'contests')] },
-        { id: 'send', title: 'A whole QSO, guided', why: 'Make a whole contact in Learn QSOs, checked one step at a time.', minutes: 5, to: ['qso', 'learn', 'whole'], modes: ['qso-learn:whole', 'qso'] },
-        { id: 'copy', title: 'Copy, read back', why: 'Copy phrases on paper. The voice reads them back at the end so you can check.', minutes: 3, to: ex(stage, 'copy'), modes: [mode(stage, 'copy')], optional: true },
+        { id: 'send', title: 'A whole QSO, guided', why: 'Walk through a full QSO in Learn QSOs with each step checked.', minutes: 5, to: ['qso', 'learn', 'whole'], modes: ['qso-learn:whole', 'qso'] },
+        { id: 'copy', title: 'Copy, read back', why: 'Copy phrases on paper, then check against the voice read-back at the end.', minutes: 3, to: ex(stage, 'copy'), modes: [mode(stage, 'copy')], optional: true },
       ];
     case 'ttrplus':
       return [
-        { id: 'spell', title: 'Pairs, spelled', why: 'A pair of characters plays three times. Say it before the voice spells it.', minutes: 5, to: ex(stage, 'spell'), modes: [mode(stage, 'spell')] },
-        { id: 'words', title: 'Word pairs', why: 'Two words play three times. Say them before the voice does.', minutes: 5, to: ex(stage, 'words'), modes: [mode(stage, 'words')] },
+        { id: 'spell', title: 'Pairs, spelled', why: 'Say each pair of characters before the voice spells it.', minutes: 5, to: ex(stage, 'spell'), modes: [mode(stage, 'spell')] },
+        { id: 'words', title: 'Word pairs', why: 'Say both words before the voice speaks them.', minutes: 5, to: ex(stage, 'words'), modes: [mode(stage, 'words')] },
         send,
       ];
     case 'overlearn': {
@@ -98,8 +98,8 @@ function later(stage: ClassId, i: TodayInput): Step[] {
       const b = pick[(i.day + 3) % pick.length];
       return [
         { id: 'chars', title: 'Characters', why: 'Warm up on single characters at speed.', minutes: 2, to: ex(stage, 'characters'), modes: [mode(stage, 'characters')] },
-        { id: 'a', title: a[1], why: 'This is one of the two OverLearn exercises for today. They change each day.', minutes: 5, to: ex(stage, a[0]), modes: [mode(stage, a[0])] },
-        { id: 'b', title: b[1], why: 'This is the other OverLearn exercise for today.', minutes: 5, to: ex(stage, b[0]), modes: [mode(stage, b[0])] },
+        { id: 'a', title: a[1], why: "Practise the first of today's two rotating OverLearn exercises.", minutes: 5, to: ex(stage, a[0]), modes: [mode(stage, a[0])] },
+        { id: 'b', title: b[1], why: "Practise the second of today's two rotating OverLearn exercises.", minutes: 5, to: ex(stage, b[0]), modes: [mode(stage, b[0])] },
         send,
       ];
     }
@@ -110,10 +110,10 @@ function later(stage: ClassId, i: TodayInput): Step[] {
         : [['callsigns', 'Callsigns'], ['fam-sentences', 'Familiarity, sentences'], ['affixes', 'Affixes'], ['fam-phrases', 'Familiarity, phrases']];
       const x = extra[i.day % extra.length];
       return [
-        { id: 'fam', title: 'Familiarity, words', why: 'Hear each word said, then sent.', minutes: 3, to: ex(stage, 'fam-words'), modes: [mode(stage, 'fam-words')] },
-        { id: 'rec', title: 'Recognition, words', why: 'Say each word before the voice.', minutes: 3, to: ex(stage, 'rec-words'), modes: [mode(stage, 'rec-words')] },
-        { id: 'racing', title: 'Speed Racing, words', why: 'Catch words at a speed above your own.', minutes: 3, to: ex(stage, 'racing-words'), modes: [mode(stage, 'racing-words')] },
-        { id: 'extra', title: x[1], why: 'This exercise changes each day.', minutes: 3, to: ex(stage, x[0]), modes: [mode(stage, x[0])] },
+        { id: 'fam', title: 'Familiarity, words', why: 'Hear each word spoken, then sent.', minutes: 3, to: ex(stage, 'fam-words'), modes: [mode(stage, 'fam-words')] },
+        { id: 'rec', title: 'Recognition, words', why: 'Say each word before the voice speaks it.', minutes: 3, to: ex(stage, 'rec-words'), modes: [mode(stage, 'rec-words')] },
+        { id: 'racing', title: 'Speed Racing, words', why: 'Catch words starting above your target speed.', minutes: 3, to: ex(stage, 'racing-words'), modes: [mode(stage, 'racing-words')] },
+        { id: 'extra', title: x[1], why: "Practise today's rotating exercise for this stage.", minutes: 3, to: ex(stage, x[0]), modes: [mode(stage, x[0])] },
         send,
       ];
     }
@@ -123,15 +123,15 @@ function later(stage: ClassId, i: TodayInput): Step[] {
 function koch(i: TodayInput): Step[] {
   return [
     ...(i.fresh.length
-      ? [{ id: 'spot', title: `Spot the new character: ${i.fresh.join(' ')}`, why: 'Tap when you hear the new character among the ones you know.', minutes: 2, to: ['practice', 'familiarity'], modes: ['familiarity'] }]
+      ? [{ id: 'spot', title: `Spot the new character: ${i.fresh.join(' ')}`, why: 'Tap whenever a new character plays among the ones you know.', minutes: 2, to: ['practice', 'familiarity'], modes: ['familiarity'] }]
       : []),
-    { id: 'copy', title: 'Copy drill', why: 'Type what you hear and get a score. At 90% or more, move on to the next lesson.', minutes: 5, to: ['practice', 'copy', 'groups'], modes: ['copy'] },
+    { id: 'copy', title: 'Copy drill', why: 'Type what you hear for a score. Score 90% or more to move on to the next lesson.', minutes: 5, to: ['practice', 'copy', 'groups'], modes: ['copy'] },
     { id: 'ttr', title: 'Time to recognise (TTR)', why: 'Type each character before the voice names it.', minutes: 3, to: ['practice', 'ttr'], modes: ['ttr'] },
-    { id: 'send', title: 'Hear it, send it', why: 'Copy a character or word, then send it on your key.', minutes: 4, to: ['practice', 'hear-send'], modes: ['hear-send', 'send', 'live'] },
+    { id: 'send', title: 'Hear it, send it', why: 'Hear a character or word, then key it straight back.', minutes: 4, to: ['practice', 'hear-send'], modes: ['hear-send', 'send', 'live'] },
     ...(i.weak.length
-      ? [{ id: 'weak', title: `Pocket round for ${i.weak.join(' ')}`, why: 'In this quiz round, your weakest characters this month come up more often.', minutes: 2, to: ['pocket', 'round', 'characters'], modes: ['pocket-characters'], optional: true }]
+      ? [{ id: 'weak', title: `Pocket round for ${i.weak.join(' ')}`, why: 'Your weakest characters from the last 30 days come up most often in this round.', minutes: 2, to: ['pocket', 'round', 'characters'], modes: ['pocket-characters'], optional: true }]
       : []),
-    { id: 'more', title: 'Sound surfing', why: 'Copy a continuous stream. Keep going when you miss one.', minutes: 3, to: ['practice', 'ifr'], modes: ['ifr'], optional: true },
+    { id: 'more', title: 'Sound surfing', why: 'Copy a steady stream, and keep going if you miss a character.', minutes: 3, to: ['practice', 'ifr'], modes: ['ifr'], optional: true },
   ];
 }
 
@@ -143,7 +143,7 @@ function pairStep(i: TodayInput): Step[] {
     {
       id: 'pair',
       title: `Tell two apart: ${displayToken(want)} and ${displayToken(got)}`,
-      why: 'You mix these two up more than any others. This drill plays only them.',
+      why: 'You mix these two up most often, so this drill plays only them.',
       minutes: 2,
       to: ['practice', 'pair', encodePart(want), encodePart(got)],
       modes: ['pair'],

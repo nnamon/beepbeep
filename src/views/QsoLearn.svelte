@@ -411,9 +411,9 @@
       <a class="sim" href={href('qso')}>Go to the QSO simulator</a>
     </div>
     <p class="lead">
-      A QSO is a contact between two stations. They take turns to send, and one station's turn is called an over. These
-      lessons take a standard QSO apart: each step explains one part, then you copy what the other station sends, or send
-      your own part and BeepBeep checks it. You can repeat a step until it is right, and each run meets a new station.
+      A QSO is a contact between two stations, and each turn is called an over. These lessons break a standard contact
+      into small steps: copy what the other station sends or key your own reply, and get feedback on every part. Each run
+      pairs you with a new station.
     </p>
 
     <div class="you">
@@ -425,9 +425,8 @@
         <label><span class="label">Region: state, province or country (optional)</span><input bind:value={settings.you.state} autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="NSW, ON, JAPAN" /></label>
       </div>
       <p class="muted small">
-        The lessons put these in what you send. If you aren't licensed yet, use any practice callsign, such as N0CALL. Your
-        region is sent after your QTH when it adds something, and in the POTA lesson. Leave it blank if it would repeat your
-        QTH, as in Singapore.
+        The lessons put these details into the replies you send. If you don't have a licence yet, make one up (like
+        N0CALL). Leave Region blank for a city-state like Singapore.
       </p>
     </div>
 
@@ -441,7 +440,7 @@
         <Segmented label="Your part" bind:value={settings.qsoInput} options={[{ value: 'key', label: 'Key it' }, { value: 'type', label: 'Type it' }]} />
       </div>
     </div>
-    <p class="muted small">Typing lets you learn the order first. Then key it. Start with the text shown, then try an outline, then nothing.</p>
+    <p class="muted small">Try typing first to learn the structure, then switch to keying. Drop from full text to an outline, and finally nothing, as it sticks.</p>
 
     <ol class="lessons">
       {#each LESSONS as l, i (l.id)}
@@ -454,7 +453,7 @@
         </li>
       {/each}
     </ol>
-    {#if !ready}<p class="warn">Fill in your call, name and QTH first: the lessons put them in what you send.</p>{/if}
+    {#if !ready}<p class="warn">Fill in your call, name and QTH first so the lessons can build your replies.</p>{/if}
   </section>
 {:else}
   <DrillFrame
@@ -466,11 +465,11 @@
       <p class="warn">Fill in your station first. <a href={href('qso', 'learn')}>Back to the lessons</a></p>
     {:else if !steps.length}
       <p class="lead">{lesson.summary}</p>
-      <p class="muted">You will meet a new station. You can repeat any step.</p>
+      <p class="muted">Each run pairs you with a new station, and you can retry any step.</p>
     {:else if finished}
       <p class="big">You finished this lesson.</p>
-      <p>Of the {checked} {checked === 1 ? 'step' : 'steps'} where you copied or sent something, {firstTry} {firstTry === 1 ? 'was' : 'were'} right the first time.</p>
-      <p class="muted">Run it again to meet a different station.</p>
+      <p>You got {firstTry} of {checked} {checked === 1 ? 'step' : 'steps'} right on the first try.</p>
+      <p class="muted">Start again to work a different station.</p>
     {:else if step}
       <div class="explain">
         {#each step.explain as p (p)}<p>{p}</p>{/each}
@@ -497,7 +496,7 @@
               />
               {#if fieldResults?.[f.key]}
                 {@const r = fieldResults[f.key]}
-                <span class="verdict {r.result}">{r.result === 'right' ? 'Right' : r.result === 'close' ? `Close: it was ${r.answer}` : revealed ? `It was ${r.answer}` : "That isn't it. Listen again."}</span>
+                <span class="verdict {r.result}">{r.result === 'right' ? 'Right' : r.result === 'close' ? `Close: it was ${r.answer}` : revealed ? `It was ${r.answer}` : 'Not quite. Have another listen.'}</span>
               {/if}
             </label>
           {/each}
@@ -533,9 +532,9 @@
           <div class="keyed" aria-live="polite">
             <span class="label">{verdict ? 'You sent' : 'Decoded'}</span>
             {#if verdict || !strict()}
-              {#if keyed.length}<TokenText tokens={keyed} size="l" />{:else}<p class="muted">Send when you are ready. It is checked {settings.overTimeout} seconds after you stop, or press Done.</p>{/if}
+              {#if keyed.length}<TokenText tokens={keyed} size="l" />{:else}<p class="muted">Key your reply whenever you are ready. It checks automatically {settings.overTimeout} seconds after you stop, or when you press Done.</p>{/if}
             {:else}
-              <p class="muted">Send when you are ready. It shows after you stop.</p>
+              <p class="muted">Key your reply whenever you are ready. Decoded text appears after you finish.</p>
             {/if}
           </div>
           {#if !verdict}
@@ -546,8 +545,8 @@
             <!-- A blocked or missing microphone: InputHelp says so and offers the touch key. -->
             {#if settings.input === 'mic' && !signal.error}
               <p class="muted small">
-                The microphone listens for your key's tone. If nothing shows when you send, key with the touch key instead, or
-                calibrate in <a href={href('setup')}>Setup</a>; you come back to this step.
+                Listening for your key on the microphone. If nothing decodes, switch to the touch key above or calibrate in
+                <a href={href('setup')}>Setup</a> (you will return right to this step).
               </p>
             {:else}
               <InputHelp />
@@ -560,7 +559,6 @@
             <p class="big">{headline(verdict)}</p>
             {#if verdict.notes.length}<ul>{#each verdict.notes as n, i (i)}<li>{n}</li>{/each}</ul>{/if}
             {#if extras.length}<p class="muted">Not needed here: {extras.join(' ')}.</p>{/if}
-            {#if verdict.result !== 'pass' && settings.qsoHelp !== 'text' && !showModel}<p class="muted">Show me puts the text on screen.</p>{/if}
           </div>
         {/if}
       {/if}

@@ -71,14 +71,14 @@ function familiarity(id: string, name: string, w: number, source: Source, opts: 
   return {
     id,
     name,
-    summary: `The voice ${opts.spelled ?? true ? 'spells' : 'says'} it, then it plays${plays === 1 ? ' once' : plays === 2 ? ' twice' : ` ${plays === 3 ? 'three' : plays} times`}. It plays at ${w} wpm.`,
+    summary: `The voice ${opts.spelled ?? true ? 'spells' : 'says'} each one, then it plays${plays === 1 ? ' once' : plays === 2 ? ' twice' : ` ${plays === 3 ? 'three' : plays} times`} at ${w} wpm.`,
     recipe: { wpm: w, fwpm: w, repeats: plays - 1, repeatGap: 2, voice: (opts.spelled ?? true ? spell : word)('before', opts.delay ?? 1.5, opts.after ?? 0.25) },
     source,
     perLine: opts.perLine,
     count: opts.count ?? 15,
     how: `Listen to the voice, then the code. ${plays > 1 ? 'Each time it plays, say' : 'Say'} it out loud along with the code.`,
-    aim: 'You know the name the moment you hear the sound, without working it out.',
-    mind: "Don't count dits and dahs. Counting builds a translation step you have to unlearn later.",
+    aim: 'You recognise the sound straight away without working it out.',
+    mind: 'Avoid counting dits and dahs, since that builds a translation habit you have to unlearn later.',
   };
 }
 
@@ -87,14 +87,14 @@ function recognition(id: string, name: string, w: number, source: Source, opts: 
   return {
     id,
     name,
-    summary: `Hear the sound and say what it is; the voice gives the answer ${secs(delay)} later. It plays at ${w} wpm.`,
+    summary: `Hear each one at ${w} wpm and say it before the voice answers ${secs(delay)} later.`,
     recipe: { wpm: w, fwpm: w, voice: (opts.spelled ?? true ? spell : word)('after', delay, opts.after ?? 2) },
     source,
     perLine: opts.perLine,
     count: opts.count ?? 30,
-    how: `Say it out loud as soon as you know it, before the voice. You have ${secs(delay)}.`,
-    aim: 'You say it before the voice every time.',
-    mind: 'If you are guessing, run Familiarity again first.',
+    how: `Say the answer out loud as soon as you hear it, within ${secs(delay)} before the voice.`,
+    aim: 'You name each one before the voice.',
+    mind: 'If you find yourself guessing, run Familiarity again first.',
   };
 }
 
@@ -102,13 +102,13 @@ function ttr(w: number, delay: number, source: Source = 'chars'): Exercise {
   return {
     id: 'ttr',
     name: 'TTR',
-    summary: `Time to recognise: you have ${secs(delay)} to say it before the voice does. It plays at ${w} wpm.`,
+    summary: `Time to recognise at ${w} wpm: say each character within ${secs(delay)} before the voice names it.`,
     recipe: { wpm: w, fwpm: w, voice: spell('after', delay, 0) },
     source,
     count: 40,
-    how: `Each character plays once; the voice names it ${secs(delay)} later. Say it before the voice.`,
-    aim: 'Beat the voice two times in three, then nearly every time.',
-    mind: "Say it out loud; don't type it. To have your time measured, use the Time to recognise (TTR) drill, where you type.",
+    how: `Each character plays once at ${w} wpm, and the voice names it ${secs(delay)} later. Say it before the voice.`,
+    aim: 'Beat the voice two times in three, then almost every time.',
+    mind: 'Say it out loud rather than typing. Use the Time to recognise (TTR) drill if you want your reaction time measured.',
   };
 }
 
@@ -125,9 +125,9 @@ function vet(reverse: boolean, cw: number, eff: number[]): Exercise {
     min: 3,
     max: 3,
     count: 200,
-    how: `Copy each group of three on paper for two minutes. The characters stay at ${cw} wpm; the extra space between them ${reverse ? 'grows' : 'shrinks'} every 30 seconds (${steps.map((s) => s.fwpm).join(', then ')} wpm overall). At the end the voice reads every group back so you can check.`,
-    aim: reverse ? 'Copy the first 30 seconds, when there is no extra space.' : 'Still keeping up in the last 30 seconds, when the extra space is gone.',
-    mind: 'If you miss a character, leave a gap and listen for the next. Stopping to think costs you the next few.',
+    how: `Copy each 3-character group on paper for 2 minutes. Characters stay at ${cw} wpm while spacing ${reverse ? 'opens up' : 'tightens'} every 30 seconds (${steps.map((s) => s.fwpm).join(', then ')} wpm overall). The voice reads every group back at the end.`,
+    aim: reverse ? 'Keep up during the first 30 seconds with no extra spacing.' : 'Keep up through the last 30 seconds once the extra spacing is gone.',
+    mind: 'If you miss a character, leave a blank and catch the next one. Pausing to think costs you the next few.',
   };
 }
 
@@ -145,9 +145,9 @@ function vst(reverse: boolean, eff: number): Exercise {
     min: 2,
     max: 2,
     count: 200,
-    how: `Copy each pair on paper for two minutes. The gaps stay wide (${eff} wpm overall), but the characters themselves are sent at ${steps.map((s) => s.wpm).join(', then ')} wpm, changing every 30 seconds. At the end the voice reads every pair back.`,
-    aim: 'Copy the 24 wpm characters as easily as the 12.',
-    mind: 'At 24 wpm a character is too fast to count, so you have to hear its shape.',
+    how: `Copy each pair on paper for 2 minutes. Overall spacing stays at ${eff} wpm while character speed shifts every 30 seconds (${steps.map((s) => s.wpm).join(', then ')} wpm). The voice reads every pair back at the end.`,
+    aim: 'Copy 24 wpm characters as comfortably as 12 wpm.',
+    mind: 'At 24 wpm, characters are too fast to count, forcing you to hear the whole sound.',
   };
 }
 
@@ -156,15 +156,15 @@ function groupsOf(min: number, max: number, cw: number, eff: number): Exercise {
   return {
     id: fixed ? `groups-${min}` : `groups-${min}-${max}`,
     name: fixed ? `Groups of ${min}` : `Random groups ${min} to ${max}`,
-    summary: `Copy groups of ${fixed ? min : `${min} to ${max}`} characters. The voice reads them back at the end. It plays at ${speedText(cw, eff)}.`,
+    summary: `Copy groups of ${fixed ? min : `${min} to ${max}`} characters at ${speedText(cw, eff)}, with voice read-back at the end.`,
     recipe: { wpm: cw, fwpm: eff, wait: 0.5, voice: spell('end', 0) },
     source: 'groups',
     min,
     max,
     count: fixed ? 12 : 20,
-    how: 'Write each group on paper as it comes. At the end the voice reads them all back: mark the ones you got wrong.',
-    aim: 'Every group written down, with every character right.',
-    mind: 'Write each character as you recognise it, without waiting for the end of the group.',
+    how: 'Write each group on paper as it plays, then check against the voice read-back at the end.',
+    aim: 'Copy every group cleanly on paper.',
+    mind: 'Write each character as soon as you recognise it instead of holding the whole group in your head.',
   };
 }
 
@@ -173,12 +173,12 @@ function overlearn(kind: 'letters' | 'words', rate: 1 | 2): Exercise {
   return {
     id: `overlearn-${kind}-${rate}`,
     name: `OverLearn ${kind}, rate ${rate}`,
-    summary: `Each ${kind === 'letters' ? 'character' : 'word'} plays three times at ${w} wpm. Just listen.`,
+    summary: `Listen as each ${kind === 'letters' ? 'character' : 'word'} plays three times at ${w} wpm.`,
     recipe: { wpm: w, fwpm: w, repeats: 2, wait: 0.5 },
     source: kind === 'letters' ? 'chars' : 'words',
     count: 30,
-    how: `Each ${kind === 'letters' ? 'character' : 'word'} plays three times at ${w} wpm. Don't write anything. Name it to yourself by the second time it plays.`,
-    aim: 'You know it the first time it plays.',
+    how: `Each ${kind === 'letters' ? 'character' : 'word'} plays three times at ${w} wpm. Put the pen down and name it in your head by the second play.`,
+    aim: 'Recognise it on the first play.',
   };
 }
 
@@ -189,12 +189,12 @@ function racer(kind: 'letters' | 'words', rate: 1 | 2): Exercise {
   return {
     id: `racer-${kind}-${rate}`,
     name: `Speed Racing ${kind}, rate ${rate}`,
-    summary: `Each ${kind === 'letters' ? 'character' : 'word'} plays at ${speeds.join(', then ')} wpm.`,
+    summary: `Each ${kind === 'letters' ? 'character' : 'word'} plays three times, slowing from ${speeds[0]} down to ${speeds.at(-1)} wpm.`,
     recipe: { wpm: base, fwpm: base, racer: { multipliers: m }, wait: 1 },
     source: kind === 'letters' ? 'chars' : 'words',
     count: 25,
-    how: `Each one plays three times, getting slower: ${speeds.join(', then ')} wpm. Try to know it at ${speeds[0]}; the slower plays let you check.`,
-    aim: `You name it at ${speeds[0]} wpm, the first and fastest play.`,
+    how: `Each one plays at ${speeds.join(', then ')} wpm. Try to catch it on the first pass at ${speeds[0]} wpm; the slower repeats let you check.`,
+    aim: `Name it on the first pass at ${speeds[0]} wpm.`,
   };
 }
 
@@ -202,13 +202,13 @@ function sending(w: number): Exercise {
   return {
     id: 'sending',
     name: 'Hear it, send it',
-    summary: 'Copy a character or word, then send it back. BeepBeep shows what it received.',
+    summary: 'Hear a character or word, then key it straight back to see what decoded.',
     recipe: { wpm: w, fwpm: w },
     source: 'chars',
     drill: ['hear-send'],
-    how: 'A character or word plays; send it back on your key. BeepBeep decodes your sending and shows what it received.',
-    aim: 'BeepBeep reads back exactly what you meant to send, with even spacing.',
-    mind: 'Send at the speed you copy. Rushed sending is the commonest fault.',
+    how: 'Listen to each character or word, then key it back. The decoder shows what a listener would copy.',
+    aim: 'Key cleanly so the decoder reads back what you intended, with steady spacing.',
+    mind: 'Key at the speed you copy. Rushing is the most common mistake.',
   };
 }
 
@@ -216,14 +216,14 @@ function copyRecap(id: string, name: string, cw: number, eff: number, source: So
   return {
     id,
     name,
-    summary: `Copy everything on paper. The voice reads it back at the end. It plays at ${speedText(cw, eff)}.`,
+    summary: `Copy on paper at ${speedText(cw, eff)}, then check against the voice read-back at the end.`,
     recipe: { wpm: cw, fwpm: eff, wait: 1, voice: (spelled ? spell : word)('end', 0) },
     source,
     perLine,
     count: 15,
-    how: 'Copy everything on paper. At the end the voice reads it all back: mark what you missed.',
-    aim: 'Nine characters in ten right, or better.',
-    mind: 'Once a character has gone by, let it go. Leave a gap and keep up.',
+    how: 'Write everything down on paper, then mark any misses when the voice reads it back at the end.',
+    aim: 'Get at least 9 characters in 10 right.',
+    mind: 'Let missed characters go, leave a blank and stay with the stream.',
   };
 }
 
@@ -231,13 +231,13 @@ function callsigns(w: number): Exercise {
   return {
     id: 'callsigns',
     name: 'Callsigns',
-    summary: `Hear a callsign and say it; the voice spells it 1 second later. It plays at ${w} wpm.`,
+    summary: `Hear a callsign at ${w} wpm and say it before the voice spells it 1 second later.`,
     recipe: { wpm: w, fwpm: w, voice: spell('after', 1, 1) },
     source: 'callsigns',
     count: 20,
-    how: 'A callsign plays; say it before the voice spells it back.',
-    aim: 'The whole call the first time you hear it.',
-    mind: 'Callsigns have a shape: a prefix, a digit, then a suffix. Listen for the digit to anchor it.',
+    how: 'Listen to each callsign and say it out loud before the voice spells it.',
+    aim: 'Catch the whole callsign on the first play.',
+    mind: 'Callsigns follow a pattern: prefix, digit, suffix. Listen for the digit to anchor the rest.',
   };
 }
 
@@ -247,14 +247,14 @@ function speedRacing(kind: 'spell' | 'words', w: number): Exercise {
   return {
     id: `racing-${kind}`,
     name: `Speed Racing, ${kind === 'spell' ? 'spelled' : 'words'}`,
-    summary: `Each word plays four times, slowing from ${speeds[0]} to ${speeds.at(-1)} wpm; then the voice says it and it plays once more at ${speeds[0]}.`,
+    summary: `Each word slows from ${speeds[0]} down to ${speeds.at(-1)} wpm, is spoken aloud, then plays once more at ${speeds[0]} wpm.`,
     recipe: { wpm: w, fwpm: w, racer: { multipliers: m, say: true, replay: true }, voice: (kind === 'spell' ? spell : word)('after', 0.5, 0.5), wait: 1 },
     source: 'words',
     perLine: kind === 'words',
     count: 20,
-    how: `Each word plays at ${speeds.join(', ')} wpm, the voice says it, and it plays once more at ${speeds[0]}.`,
-    aim: `You know it at ${speeds[0]} wpm, before the voice says it.`,
-    mind: 'On the last fast play, hear the word as one sound.',
+    how: `Each word plays at ${speeds.join(', ')} wpm, the voice confirms it, and it repeats once more at ${speeds[0]} wpm.`,
+    aim: `Recognise the word at ${speeds[0]} wpm before the voice speaks.`,
+    mind: 'On the final fast repeat, listen for the whole word as a single sound.',
   };
 }
 
@@ -262,13 +262,13 @@ function phrases(id: string, name: string, cw: number, eff: number, voice: boole
   return {
     id,
     name,
-    summary: voice ? `Hear a short phrase and say it back; the voice gives the answer 2 seconds later. It plays at ${speedText(cw, eff)}.` : `Copy short phrases, with a pause after each. It plays at ${speedText(cw, eff)}.`,
+    summary: voice ? `Hear a short phrase at ${speedText(cw, eff)} and say it back before the voice answers 2 seconds later.` : `Copy short phrases at ${speedText(cw, eff)} with a pause after each one.`,
     recipe: { wpm: cw, fwpm: eff, wait: voice ? 0 : 2, ...(voice ? { voice: word('after', 2) } : {}) },
     source,
     perLine: true,
     count: 15,
-    how: voice ? 'A phrase plays; say it back before the voice does.' : 'Each phrase is followed by a pause. Copy in your head or on paper.',
-    aim: 'Common phrases like CQ, TNX FER CALL and 73 heard as one sound each.',
+    how: voice ? 'Say each phrase out loud before the voice confirms it.' : 'Copy each phrase in your head or on paper during the pause.',
+    aim: 'Hear common phrases like CQ, TNX FER CALL and 73 as single sounds.',
   };
 }
 
@@ -282,9 +282,9 @@ function bc(n: 1 | 2): ClassInfo {
     band: speedText(12, eff),
     carousel: n === 1 ? 'bc1' : 'bc2',
     routine: [
-      'Exercises use the characters of your lesson and of every lesson before it.',
-      'Copy by hand, on paper, in the copy exercises.',
-      '15 to 20 minutes a day helps more than an hour once a week.',
+      'Exercises draw from your current lesson and every lesson before it.',
+      'Write by hand on paper for the copy exercises.',
+      'Practising 15 to 20 minutes daily helps more than an hour once a week.',
       ...(n === 2 ? ['Treat numbers and prosigns like any other character: say them as you hear them, such as five or A R.'] : []),
     ],
     exercises: [
@@ -335,15 +335,15 @@ function intermediate(n: 1 | 2 | 3): ClassInfo {
       familiarity('fam-spelled', 'Familiarity, spelled', fam, 'words', { delay: 1, after: 1 }),
       familiarity('fam-phrases', 'Familiarity, phrases', fam, 'phrases', { spelled: false, plays: 2, delay: 1, after: 1, perLine: true }),
       familiarity('fam-sentences', 'Familiarity, sentences', fam, 'sentences', { spelled: false, plays: 1, delay: 2, after: 0.5, perLine: true }),
-      { ...familiarity('multi', 'Multi words', w, 'multi', { spelled: false, plays: 2, delay: 1, after: 0, perLine: true }), summary: `The voice says two words, then they play twice. It plays at ${w} wpm.`, how: 'Hear the two words said, then sent twice. Say them along with the code.' },
+      { ...familiarity('multi', 'Multi words', w, 'multi', { spelled: false, plays: 2, delay: 1, after: 0, perLine: true }), summary: `The voice says two words, then they play twice at ${w} wpm.`, how: 'Hear the two words said, then sent twice. Say them along with the code.' },
       recognition('rec-spelled', 'Recognition, spelled', rec, 'words', { delay: n === 1 ? 0.75 : 1, after: 1.5 }),
       recognition('rec-words', 'Recognition, words', rec, 'words', { spelled: false, delay: n === 1 ? 0.75 : 1, after: 1.5 }),
       speedRacing('spell', w),
       speedRacing('words', w),
       callsigns(w),
-      ...(n === 1 ? [{ ...copyRecap('binomials', 'Binomials', w, w, 'binomials', true), summary: `Common word pairs like SALT AND PEPPER, to copy and hear as one phrase. It plays at ${w} wpm.` }] : []),
+      ...(n === 1 ? [{ ...copyRecap('binomials', 'Binomials', w, w, 'binomials', true), summary: `Copy common word pairs like SALT AND PEPPER at ${w} wpm so they register as one phrase.` }] : []),
       ...(n > 1 ? [phrases('phrases', 'Phrases', w - 4, w - 4, true)] : []),
-      ...(n > 1 ? [{ ...copyRecap('affixes', 'Affixes', w, w, 'affixes'), summary: `Common word beginnings and endings, like PRE and ING, to hear as one sound. It plays at ${w} wpm.` }] : []),
+      ...(n > 1 ? [{ ...copyRecap('affixes', 'Affixes', w, w, 'affixes'), summary: `Copy common word beginnings and endings like PRE and ING at ${w} wpm as single sounds.` }] : []),
       ttr([27, 30, 34][n - 1], 0.75),
       sending(w),
       copyRecap('copy', 'Copy, read back', w, w, 'words'),
@@ -375,24 +375,24 @@ function advanced(n: 1 | 2 | 3): ClassInfo {
       speedRacing('spell', w),
       speedRacing('words', w),
       callsigns(w),
-      { ...copyRecap('affixes', 'Affixes', w, w, 'affixes'), summary: `Common word beginnings and endings, like PRE and ING, to hear as one sound. It plays at ${w} wpm.` },
+      { ...copyRecap('affixes', 'Affixes', w, w, 'affixes'), summary: `Copy common word beginnings and endings like PRE and ING at ${w} wpm as single sounds.` },
       {
         id: 'stories',
         name: 'Stories',
-        summary: 'It plays your own story a line at a time, and the voice says each line after it plays.',
+        summary: 'Your own story plays line by line, and the voice reads each line after it plays.',
         recipe: { wpm: w, fwpm: w, wait: 2, voice: word('after', 1.25) },
         source: 'text',
         perLine: true,
         speeds: [w, w + 5],
-        how: 'Load a story under Your text. Each line plays, then the voice says it. Follow the story; check yourself against the voice.',
-        aim: 'The story makes sense before the voice confirms it.',
+        how: 'Load a story under Your text. Follow each line in Morse, then check yourself against the voice.',
+        aim: 'Follow the story before the voice confirms each line.',
       },
       ttr(40, 0.5),
       ...(n === 3
         ? [{
             id: 'com',
             name: 'Five-character groups',
-            summary: 'Five-character groups with fast characters and wide gaps (16 wpm overall), as in commercial traffic.',
+            summary: 'Copy five-character groups with fast characters and 16 wpm overall spacing, like commercial traffic.',
             recipe: { wpm: 18, fwpm: 16, wait: 0.5, voice: spell('end', 0) },
             source: 'groups' as Source,
             min: 5,
@@ -400,8 +400,8 @@ function advanced(n: 1 | 2 | 3): ClassInfo {
             count: 15,
             speeds: [18, 20, 22, 25, 30],
             keepSpacing: true,
-            how: 'Copy each group of five on paper. The gaps stay at 16 wpm; raise the character speed as it gets easy.',
-            aim: 'Clean copy with the characters at 25 wpm.',
+            how: 'Copy each group of five on paper. Spacing stays at 16 wpm overall; raise the character speed as it gets comfortable.',
+            aim: 'Copy cleanly with characters at 25 wpm.',
           }]
         : []),
       sending(w),
@@ -454,40 +454,40 @@ function ol(id: string, name: string, summary: string, recipe: Omit<Recipe, 'wpm
 const overlearnClass: ClassInfo = {
   id: 'overlearn',
   name: 'OverLearn',
-  band: '23 to 35 wpm, faster in Speed Racing',
+  band: '20 to 35 wpm (faster in Speed Racing and Rhythm)',
   routine: [
-    'These exercises play material you already know at a speed you choose, from 23 to 31 wpm, until you know it without thinking. Speed Racing plays some of it faster still.',
-    'Pick the speed that is just uncomfortable. Move up when it stops being hard.',
+    'These exercises play familiar material at speeds you choose (mostly 23 to 31 wpm, or 20 to 35 wpm for Stories) until recognition is automatic. Speed Racing and Rhythm push faster still.',
+    'Pick a speed that feels slightly uncomfortable, then move up once it settles.',
     'Stories and sentences of your own play under Your text.',
   ],
   exercises: [
-    ol('characters', 'Characters', 'Single characters play one second apart.', { wait: 1 }, 'chars', 'Name each character to yourself as it plays.', { count: 40 }),
-    ol('words-2x', 'Words, twice', 'Each word plays twice.', { repeats: 1, wait: 2 }, 'words', 'Each word plays twice. Try to know it the first time.'),
-    ol('words-3x', 'Words, three times', 'Each word plays three times.', { repeats: 2, wait: 2 }, 'words', 'Each word plays three times. Try to know it the first time.'),
+    ol('characters', 'Characters', 'Single characters play 1 second apart.', { wait: 1 }, 'chars', 'Name each character in your head as it plays.', { count: 40 }),
+    ol('words-2x', 'Words, twice', 'Each word plays twice.', { repeats: 1, wait: 2 }, 'words', 'Each word plays twice. Try to recognise it the first time.'),
+    ol('words-3x', 'Words, three times', 'Each word plays three times.', { repeats: 2, wait: 2 }, 'words', 'Each word plays three times. Try to recognise it the first time.'),
     ol('binomials', 'Binomials', 'Each word pair plays three times.', { repeats: 2, wait: 2 }, 'binomials', 'Hear the pair as one phrase.', { perLine: true }),
-    ol('suffixes', 'Suffixes', 'Each word ending plays three times.', { repeats: 2, wait: 2 }, 'affixes', 'Hear endings like ING and TION as one sound each.'),
-    ol('rhythm', 'Rhythm', 'Each word plays once at your speed, then three times half again as fast.', { racer: { multipliers: [1, 1.52, 1.52, 1.52] }, wait: 2 }, 'words', 'The fast plays carry the rhythm of the word. Listen for the shape.'),
-    ol('cw-voice-cw', 'CW, voice, CW', 'Each phrase plays, the voice says it, and it plays again.', { voice: word('after', 1.25), again: true, wait: 1 }, 'phrases', 'Copy the phrase, hear it said, then hear it again knowing what it is.', { perLine: true }),
-    ol('sentences-cw', 'Sentences', 'Sentences play two seconds apart.', { wait: 2 }, 'sentences', 'Follow each sentence in your head.', { perLine: true }),
-    ol('sentences-cv', 'Sentences, voice after', 'Each sentence plays, then the voice says it.', { voice: word('after', 1.25), wait: 2 }, 'sentences', 'Follow the sentence; the voice confirms it.', { perLine: true }),
-    ol('sentences-cvc', 'Sentences, CW, voice, CW', 'Each sentence plays, the voice says it, and it plays again.', { voice: word('after', 2), again: true, wait: 1 }, 'sentences', 'Follow it, hear it said, then follow it again.', { perLine: true }),
-    ol('racing', 'Speed Racing', 'Each word plays three times, slowing down to your chosen speed.', { racer: { multipliers: [1.348, 1.174, 1] }, wait: 2 }, 'words', 'Catch it at the fastest play.'),
-    ol('racing-reversed', 'Speed Racing, reversed', 'Each word plays three times, speeding up from your chosen speed.', { racer: { multipliers: [1, 1.174, 1.348] }, wait: 2 }, 'words', 'Know it at the slow play, and keep up as it speeds up.'),
-    ol('voice-after', 'Voice after words', 'Each word plays three times, then the voice says it.', { repeats: 2, voice: { when: 'after', spell: false, delay: 0, after: 0, lastWord: true }, wait: 1 }, 'words', 'Know it before the voice says it.'),
-    ol('send-alphabet', 'Sending: alphabet', 'Each letter from A to Z plays three times, with a gap to send it back.', { repeats: 2, wait: 2 }, 'alphabet', 'Listen to the three plays, then send the character back in the gap.'),
-    ol('send-numbers', 'Sending: numbers', 'Each number from 1 to 0 plays three times, with a gap to send it back.', { repeats: 2, wait: 2 }, 'numbers', 'Listen, then send the number back in the gap.'),
-    ol('send-trigrams', 'Sending: three letters', 'The voice spells a three-letter group and it plays. Then you have 5 seconds to send it.', { voice: spell('before', 0), wait: 5 }, 'trigrams', 'The voice spells a group, then it plays in code. Send it back in the 5 seconds after that.'),
-    ol('send-words', 'Sending: words', 'The voice says a word and it plays. Then you have 5 seconds to send it.', { voice: word('before', 0), wait: 5 }, 'words', 'The voice says a word, then it plays in code. Send it back in the 5 seconds after that.'),
+    ol('suffixes', 'Suffixes', 'Each word ending plays three times.', { repeats: 2, wait: 2 }, 'affixes', 'Hear endings like ING and TION as single sounds.'),
+    ol('rhythm', 'Rhythm', 'Each word plays once at your speed, then three times half again as fast.', { racer: { multipliers: [1, 1.52, 1.52, 1.52] }, wait: 2 }, 'words', 'The fast repeats carry the rhythm of the word. Listen for the overall shape.'),
+    ol('cw-voice-cw', 'CW, voice, CW', 'Each phrase plays, the voice says it, and it plays again.', { voice: word('after', 1.25), again: true, wait: 1 }, 'phrases', 'Copy the phrase, hear it spoken, then hear it again knowing what it is.', { perLine: true }),
+    ol('sentences-cw', 'Sentences', 'Sentences play 2 seconds apart.', { wait: 2 }, 'sentences', 'Follow each sentence in your head.', { perLine: true }),
+    ol('sentences-cv', 'Sentences, voice after', 'Each sentence plays, then the voice says it.', { voice: word('after', 1.25), wait: 2 }, 'sentences', 'Follow the sentence, then check against the voice.', { perLine: true }),
+    ol('sentences-cvc', 'Sentences, CW, voice, CW', 'Each sentence plays, the voice says it, and it plays again.', { voice: word('after', 2), again: true, wait: 1 }, 'sentences', 'Follow it, hear it spoken, then follow it again.', { perLine: true }),
+    ol('racing', 'Speed Racing', 'Each word plays three times, slowing down to your chosen speed.', { racer: { multipliers: [1.348, 1.174, 1] }, wait: 2 }, 'words', 'Catch it on the fastest pass.'),
+    ol('racing-reversed', 'Speed Racing, reversed', 'Each word plays three times, speeding up from your chosen speed.', { racer: { multipliers: [1, 1.174, 1.348] }, wait: 2 }, 'words', 'Lock onto it at the slow speed and stay with it as it speeds up.'),
+    ol('voice-after', 'Voice after words', 'Each word plays three times, then the voice says it.', { repeats: 2, voice: { when: 'after', spell: false, delay: 0, after: 0, lastWord: true }, wait: 1 }, 'words', 'Recognise it before the voice speaks.'),
+    ol('send-alphabet', 'Sending: alphabet', 'Each letter from A to Z plays three times, with a gap to send it back.', { repeats: 2, wait: 2 }, 'alphabet', 'Listen to the three plays, then send the letter back in the gap.'),
+    ol('send-numbers', 'Sending: numbers', 'Each number from 1 to 0 plays three times, with a gap to send it back.', { repeats: 2, wait: 2 }, 'numbers', 'Listen to the three plays, then send the number back in the gap.'),
+    ol('send-trigrams', 'Sending: three letters', 'The voice spells a 3-letter group, it plays in Morse, and you get 5 seconds to key it back.', { voice: spell('before', 0), wait: 5 }, 'trigrams', 'Listen to the voice and the Morse, then key the group back during the 5-second gap.'),
+    ol('send-words', 'Sending: words', 'The voice says a word, it plays in Morse, and you get 5 seconds to key it back.', { voice: word('before', 0), wait: 5 }, 'words', 'Listen to the voice and the Morse, then key the word back during the 5-second gap.'),
     {
       id: 'stories',
       name: 'Stories',
-      summary: 'It plays your own story a line at a time, and the voice says each line after it plays.',
+      summary: 'Your own story plays line by line, and the voice reads each line after it plays.',
       recipe: { wpm: 20, fwpm: 20, wait: 2, voice: word('after', 1.25) },
       source: 'text',
       perLine: true,
       speeds: [20, 25, 30, 35],
-      how: 'Load a story under Your text. Each line plays, then the voice says it.',
-      aim: 'The story makes sense before the voice confirms it.',
+      how: 'Load a story under Your text. Follow each line in Morse, then check yourself against the voice.',
+      aim: 'Follow the story before the voice confirms each line.',
     },
     {
       id: 'stories-cvc',
@@ -497,8 +497,8 @@ const overlearnClass: ClassInfo = {
       source: 'text',
       perLine: true,
       speeds: [20, 25, 30, 35],
-      how: 'Load a story under Your text. Follow each line, hear it said, then follow it again.',
-      aim: 'You copy the line the first time, without needing the second.',
+      how: 'Load a story under Your text. Follow each line, hear it spoken, then follow it again.',
+      aim: 'Copy each line on the first play without needing the repeat.',
     },
   ],
 };
@@ -509,8 +509,8 @@ const bc3: ClassInfo = {
   band: speedText(12, 12),
   speeds: { charWpm: 12, effectiveWpm: 12 },
   routine: [
-    'BC3 is about operating: callsigns, contest exchanges and the order of a QSO.',
-    'Use Learn QSOs and the QSO simulator to practise whole contacts.',
+    'BC3 focuses on on-air operating: callsigns, contest exchanges and QSO structure.',
+    'Use Learn QSOs and the QSO simulator to practise full contacts.',
   ],
   exercises: [
     familiarity('fam-words', 'Familiarity, QSO words', 14, 'words', { spelled: false, delay: 1, after: 1 }),
@@ -520,14 +520,14 @@ const bc3: ClassInfo = {
     {
       id: 'contests',
       name: 'Contest exchanges',
-      summary: 'Hear a contest exchange and say it; the voice spells it 1 second later. At 12 wpm.',
+      summary: 'Hear a contest exchange at 12 wpm and say it before the voice spells it 1 second later.',
       recipe: { wpm: 12, fwpm: 12, voice: spell('after', 1, 1) },
       source: 'contest',
       perLine: true,
       count: 15,
       how: 'A contest exchange plays: a callsign, 5NN (the signal report 599), then a serial number or region. Say it before the voice.',
-      aim: 'The whole exchange the first time you hear it.',
-      mind: '5NN is always 5NN: listen past it for the part that changes.',
+      aim: 'Catch the whole exchange on the first play.',
+      mind: '5NN never changes, so listen past it for the part that does.',
     },
     sending(12),
     copyRecap('copy', 'Copy, read back', 12, 12, 'phrases', true, false),

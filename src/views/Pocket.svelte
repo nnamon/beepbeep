@@ -34,11 +34,11 @@
   // A round needs at least two different things to ask.
   const ROUNDS = $derived([
     { id: 'characters', name: 'Characters', count: level.known.length, note: level.name },
-    { id: 'chunks', name: 'Chunks', count: wordsFromKnown(CHUNKS, known).length, note: 'Short pieces heard as one sound: CQ, DE, TU, 5NN, ING' },
-    { id: 'words', name: 'Words', count: wordsFromKnown([...QSO_WORDS, ...COMMON_WORDS], known).length, note: 'Operating and common words' },
-    { id: 'callsigns', name: 'Callsigns', count: null, note: 'Made up, with real prefixes' },
-    { id: 'phrases', name: 'Phrases', count: null, note: 'Whole lines from a QSO' },
-    { id: 'custom', name: 'Custom', count: custom.chars.length + custom.words.length, note: 'Your own set' },
+    { id: 'chunks', name: 'Chunks', count: wordsFromKnown(CHUNKS, known).length, note: 'Common chunks heard as one sound: CQ, DE, TU, 5NN, ING' },
+    { id: 'words', name: 'Words', count: wordsFromKnown([...QSO_WORDS, ...COMMON_WORDS], known).length, note: 'Operating and everyday words' },
+    { id: 'callsigns', name: 'Callsigns', count: null, note: 'Generated callsigns with real prefixes' },
+    { id: 'phrases', name: 'Phrases', count: null, note: 'Full lines from a QSO (a contact between two stations)' },
+    { id: 'custom', name: 'Custom', count: custom.chars.length + custom.words.length, note: 'Characters and words you choose' },
   ]);
 
   function toggle(t: string) {
@@ -97,9 +97,8 @@
       </div>
     </div>
     <p class="muted lead">
-      Quiz yourself by ear; no key needed. Each round asks 20 questions. Every round except Custom uses only the
-      characters of your lesson; Custom uses what you put in your set. Score {settings.track === 'licw' ? '80' : '90'}%
-      or more in a Characters round to move on to the next lesson.
+      Practise by ear with no key needed. Each round asks 20 questions drawn from your current lesson (or your own set
+      in Custom). Score {settings.track === 'licw' ? '80' : '90'}% or more on a Characters round to move on to the next lesson.
     </p>
     <ul class="stages">
       {#each ROUNDS as s (s.id)}

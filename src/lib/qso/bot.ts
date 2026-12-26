@@ -11,14 +11,14 @@ export type Format = 'ragchew' | 'licw' | 'skcc' | 'sst' | 'pota' | 'sota' | 'co
 export type Opener = 'bot' | 'you';
 
 export const FORMATS: { id: Format; name: string; exchange: string }[] = [
-  { id: 'ragchew', name: 'Ragchew', exchange: 'A ragchew is a relaxed chat. You swap reports, names and QTHs, then talk about your rig, antenna and weather.' },
-  { id: 'licw', name: 'LICW QSO Protocol', exchange: 'This is the contact the Long Island CW Club teaches. You swap callsigns, reports, names and QTHs, then send 73.' },
-  { id: 'skcc', name: 'SKCC', exchange: 'This is a Straight Key Century Club contact. You swap reports, regions (state, province or country), names and member numbers.' },
-  { id: 'sst', name: 'K1USN SST', exchange: 'The Slow Speed Test is a short contest at 20 wpm or slower. You swap names and regions.' },
-  { id: 'pota', name: 'POTA', exchange: 'In Parks on the Air, one station is in a park, making many short contacts. You swap callsigns, 5NN (a 599 report) and regions.' },
-  { id: 'sota', name: 'SOTA', exchange: 'In Summits on the Air, one station is on a hilltop. You swap callsigns, reports and regions.' },
-  { id: 'contest', name: 'Contest', exchange: 'In a contest you swap callsigns, 5NN (a 599 report) and serial numbers.' },
-  { id: 'pileup', name: 'DX pileup', exchange: 'Several stations call you at once. You pick one by its callsign, and it sends 5NN and its region.' },
+  { id: 'ragchew', name: 'Ragchew', exchange: 'Have a relaxed chat: swap signal reports, names and QTHs, then talk rigs, antennas and weather.' },
+  { id: 'licw', name: 'LICW QSO Protocol', exchange: 'Practise the Long Island CW Club contact: swap callsigns, reports, names and QTHs, then sign off with 73.' },
+  { id: 'skcc', name: 'SKCC', exchange: 'Make a Straight Key Century Club contact: swap reports, regions (state, province or country), names and member numbers.' },
+  { id: 'sst', name: 'K1USN SST', exchange: 'The Slow Speed Test runs at 20 wpm or slower, with a brisk exchange of names and regions.' },
+  { id: 'pota', name: 'POTA', exchange: 'Work a Parks on the Air station in a park with a quick exchange of callsigns, 5NN (599) and regions.' },
+  { id: 'sota', name: 'SOTA', exchange: 'Work a Summits on the Air station on a hilltop, exchanging callsigns, reports and regions.' },
+  { id: 'contest', name: 'Contest', exchange: 'Swap callsigns, 5NN (599) and serial numbers in a rapid contest exchange.' },
+  { id: 'pileup', name: 'DX pileup', exchange: 'Several stations call you at once. Pick one out by its callsign to get its 5NN report and region.' },
 ];
 
 /** Formats with short exchanges, where K at the end is optional. */

@@ -96,7 +96,7 @@
     if (run !== calRun) return;
     if (settings.input === 'mic' && !signal.micOn) {
       cal = 'idle';
-      calNote = `The microphone isn't on, so there is nothing to calibrate. ${signal.error}`.trim();
+      calNote = `Turn the microphone on before calibrating. ${signal.error}`.trim();
       return;
     }
     calReq++;
@@ -164,7 +164,7 @@
     const inner = model.gapModel ? model.elemGap / model.dit : null;
     if (!marks) {
       calNote = mic
-        ? 'Nothing was heard. Check that your sidetone is on and loud enough, and move the mic closer to it.'
+        ? 'Nothing heard. Check that your sidetone is loud enough and move the mic closer.'
         : 'Nothing keyed. Hold the key down for each dit and dah.';
     } else if (vs >= 2 && (!mic || marks <= vs * 4 + 2)) {
       settings.sendWpm = Math.round(wpm);
@@ -172,9 +172,9 @@
       const gaps = inner !== null && inner >= 1.8 ? ` The gaps inside your letters are ${inner.toFixed(1)} dits long; the standard is 1.` : '';
       calNote = `Heard ${vs} V's at ${Math.round(wpm)} wpm${where}. Saved as your sending speed.${gaps}`;
     } else if (mic && marks > (vs || 3) * 4 + 2) {
-      calNote = 'The tone is breaking up. Lower the sidetone volume, move the mic, or use a wired mic.';
+      calNote = 'The tone is breaking up. Lower your sidetone volume, adjust mic placement, or use a wired mic.';
     } else {
-      calNote = `Heard ${calText || 'nothing clear'}. V is di-di-di-dah. Gaps inside a V should be shorter than gaps between V's.`;
+      calNote = `Decoded ${calText || 'nothing clear'}. V is di-di-di-dah; keep gaps inside each V shorter than the gaps between V's.`;
     }
     if (mic) checkLevels(vs >= 2 && marks <= vs * 4 + 2);
     cal = 'done';
@@ -195,11 +195,11 @@
     const rise = Math.round(median(calLevels.rise));
     if (good) {
       settings.squelchDb = Math.max(9, Math.min(20, Math.round(rise / 2)));
-      calLevelNote = `Your tone is ${rise} dB louder than the room. Squelch set to ${settings.squelchDb} dB: sounds quieter than that are ignored.`;
+      calLevelNote = `Tone is ${rise} dB above room noise. Squelch set to ${settings.squelchDb} dB: quieter sounds are ignored.`;
     } else {
-      calLevelNote = `Your tone is ${rise} dB louder than the room. Squelch left at ${settings.squelchDb ? `${settings.squelchDb} dB` : 'the default'}.`;
+      calLevelNote = `Tone is ${rise} dB above room noise. Squelch stayed at ${settings.squelchDb ? `${settings.squelchDb} dB` : 'the default'}.`;
     }
-    if (rise < 15) calLevelNote += ' The tone is weak. Turn the sidetone up or move the mic closer.';
+    if (rise < 15) calLevelNote += ' Signal is weak: turn up the sidetone or move the mic closer.';
     engine.command({ type: 'squelch', db: settings.squelchDb });
     if (good && signal.pitch && (!settings.pinnedHz || Math.abs(settings.pinnedHz - signal.pitch) > 10)) calPin = Math.round(signal.pitch);
   }
@@ -281,12 +281,12 @@
   </div>
   {#if settings.input === 'straight' || settings.input === 'iambicA' || settings.input === 'iambicB'}
     <p class="muted small">
-      The straight key and paddles use your keyboard: Space is the straight key; [ and ] (or Z and X) are the paddles. A real key
-      plugged into a VBand USB adapter works too: choose Straight key or Paddles here, and the adapter presses the Ctrl keys for you.
+      Use Space (or [ and ]) for a straight key, and [ and ] (or Z and X) for paddles. A real key on a VBand USB adapter
+      works the same way: pick Straight key or Paddles here and the adapter maps your key to the Ctrl keys.
     </p>
   {/if}
   {#if straightOnly()}
-    <p class="muted">In LICW strict mode, BC lessons use the straight key only. Turn strict mode off in Settings to use paddles.</p>
+    <p class="muted">BC lessons in LICW strict mode use the straight key only. Turn strict mode off in Settings to use paddles.</p>
   {/if}
 
   {#if settings.input === 'mic'}
@@ -320,10 +320,10 @@
           <div><dt class="label">Sample rate</dt><dd class="num">{signal.info.sampleRate} Hz</dd></div>
         </dl>
         {#if signal.info.echoCancellation || signal.info.noiseSuppression || signal.info.autoGainControl}
-          <p class="warn">The browser kept voice processing on. Tones may break up.</p>
+          <p class="warn">Your browser left voice processing on, which can chop up steady tones.</p>
         {/if}
         {#if signal.info.bluetooth}
-          <p class="warn">Bluetooth input drops the audio to call quality. Use wired earphones or the built-in mic.</p>
+          <p class="warn">Bluetooth mics drop to phone-call quality. Use wired earphones or the built-in mic instead.</p>
         {/if}
       {/if}
     </div>
@@ -358,9 +358,9 @@
           {/if}
         </div>
         <p class="muted small">
-          When a pitch is pinned, the decoder listens at that pitch and ignores sounds at other pitches. If it keeps hearing
-          your keying at a different pitch, it moves there. Key a few V's and pin the pitch it hears, or enter your
-          sidetone's pitch.
+          Pinning locks the decoder to your sidetone frequency so room noise at other pitches is ignored (it still shifts
+          automatically if you consistently key at another frequency). Send a few V's and pin the detected pitch, or type
+          it in.
         </p>
         <div class="spec-wrap" bind:clientWidth={specWidth}>
         <svg class="spec" viewBox="0 0 {W} {H}" width={W} height={H} role="img" aria-label="Input spectrum, 200 to 1500 Hz">
@@ -372,8 +372,8 @@
         </div>
         <div class="row between">
           <p class="muted small">
-            Input level {Math.round(signal.level)} dB. Your tone is {Math.round(signal.snr)} dB over the noise.{#if settings.squelchDb}
-              Squelch is {settings.squelchDb} dB, from calibration.{/if}
+            Input level {Math.round(signal.level)} dB · tone {Math.round(signal.snr)} dB above noise.{#if settings.squelchDb}
+              Squelch set to {settings.squelchDb} dB from calibration.{/if}
           </p>
           {#if settings.squelchDb}<Button kind="quiet" onclick={clearSquelch}>Clear squelch</Button>{/if}
         </div>
@@ -384,7 +384,7 @@
 
   <div class="block">
     <h2>Calibrate</h2>
-    <p class="muted">Send <span class="mono">V V V</span>. This sets your sending speed and checks your tone.</p>
+    <p class="muted">Send <span class="mono">V V V</span> to measure your sending speed and check your tone.</p>
     {#if cal === 'listening'}
       <p class="muted">Listening, {calLeft} s left</p>
     {/if}
@@ -394,7 +394,7 @@
     {#if calPin}
       <div class="row">
         <Button kind="primary" onclick={() => { pin(calPin); calPin = null; }}>Pin {calPin} Hz</Button>
-        <span class="muted small">Pin this pitch: from now on the decoder listens there first.</span>
+        <span class="muted small">Pin this frequency so the decoder listens here first.</span>
       </div>
     {/if}
     <div class="row">
@@ -410,13 +410,13 @@
   <div class="block notes">
     <h2>Notes</h2>
     <ul>
-      <li>Put the mic within a metre of the radio or oscillator speaker. Use headphones for the app's own audio.</li>
+      <li>Keep the mic within a metre of your radio or oscillator speaker, and wear headphones for the app's own audio.</li>
       {#if __DEBUG__}
-        <li>Debug server: samples you record are saved on the machine serving this page.</li>
+        <li>Debug server: recorded samples are saved on the machine serving this page.</li>
       {:else}
-        <li>Microphone audio stays on this device and is never uploaded.</li>
+        <li>All microphone audio stays on your device and is never uploaded.</li>
       {/if}
-      <li>On iPhone, keep BeepBeep in the foreground while it listens.</li>
+      <li>On iPhone, keep BeepBeep in the foreground while the microphone is listening.</li>
     </ul>
   </div>
 </section>

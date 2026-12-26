@@ -79,11 +79,11 @@
   const LABEL: Record<FieldKey, string> = { call: 'Callsign', rst: 'Report (RST)', name: 'Name', qth: 'QTH', state: 'Region', skcc: 'SKCC number', serial: 'Serial number' };
   /** What ends your turn without K, in formats with short exchanges (see QsoBot.turnComplete). */
   const NO_K: Partial<Record<Format, string>> = {
-    contest: 'your callsign when you answer a CQ; CQ and your callsign when you call; 5NN and your serial number',
-    sst: 'your callsign when you answer a CQ; CQ and your callsign when you call; your name and region',
-    pota: 'your callsign when you answer a CQ; CQ and your callsign when you call; your report and region',
-    sota: 'your callsign when you answer a CQ; CQ and your callsign when you call; your report and region',
-    pileup: 'CQ and your callsign; a callsign, or part of one with ?, to pick a station; any reply to the station you are working',
+    contest: 'your callsign when answering a CQ, CQ with your callsign when calling, or 5NN with your serial number',
+    sst: 'your callsign when answering a CQ, CQ with your callsign when calling, or your name and region',
+    pota: 'your callsign when answering a CQ, CQ with your callsign when calling, or your report and region',
+    sota: 'your callsign when answering a CQ, CQ with your callsign when calling, or your report and region',
+    pileup: 'CQ with your callsign, a callsign (or partial with ?) to pick a station, or any reply to the station you are working',
   };
 
   type Stage = 'setup' | 'running' | 'copying' | 'paused' | 'ended';
@@ -646,8 +646,8 @@
       c.serial && `your serial number as ${c.serial}`,
       c.rst && `your report on them as ${c.rst}`,
     ].filter((x): x is string => !!x);
-    const what = parts.length ? `It copied ${listed(parts)}.` : 'It copied nothing from you.';
-    return received === null ? what : `${what} That is ${Math.round(received * 100)}% of what it needed from you.`;
+    const what = parts.length ? `The station copied ${listed(parts)}.` : 'The station copied nothing from you.';
+    return received === null ? what : `${what} That covers ${Math.round(received * 100)}% of your exchange.`;
   });
 </script>
 
@@ -657,9 +657,9 @@
   <section class="setup">
     <h1>QSO</h1>
     <p class="learn">
-      A QSO is a contact between two stations. Here you make one with a simulated station, which answers what it copies
-      from your sending. If you are new to contacts, start with <a href={href('qso', 'learn')}>Learn QSOs</a>: guided
-      lessons that take a contact apart and check each part.
+      Practise a QSO (a contact between two stations) with a simulated operator that responds to what you send. If you
+      haven't made a contact before, start with <a href={href('qso', 'learn')}>Learn QSOs</a> to walk through each part
+      step by step.
     </p>
     <div class="grid">
       <div class="col field">
@@ -685,9 +685,9 @@
         {/if}
         <Slider label="Station character speed" bind:value={botWpm} min={8} max={40} unit="wpm" onchange={() => (botEff = Math.min(botEff, botWpm))} />
         <Slider label="Station overall speed" bind:value={botEff} min={5} max={botWpm} unit="wpm" />
-        <p class="muted small">An overall speed below the character speed leaves more space between characters.</p>
+        <p class="muted small">Setting overall speed lower than character speed adds extra space between characters.</p>
         {#if format === 'sst'}<p class="muted small">SST runs at 20 wpm or slower.</p>{/if}
-        <Toggle bind:checked={transcriptOn} label="Show transcript" detail="Each transmission shows after it ends." />
+        <Toggle bind:checked={transcriptOn} label="Show transcript" detail="Each transmission appears once it finishes." />
         <div class="field">
           <h3>You</h3>
           <div class="you">
@@ -698,11 +698,12 @@
             {#if format === 'skcc'}<label><span class="label">SKCC member number</span><input class="mono" bind:value={settings.you.skcc} autocapitalize="characters" spellcheck="false" /></label>{/if}
           </div>
           <p class="muted small">
-            These are saved for next time. You can also change them in <a href={href('settings')}>Settings</a>, under Your
-            station. Leave the region blank if it would repeat your QTH, as in Singapore.
+            Your details are saved for next time, and you can also edit them under Your station in
+            <a href={href('settings')}>Settings</a>. Leave Region blank for a city-state like Singapore so it isn't sent
+            twice.
           </p>
         </div>
-        <p class="muted small">Band conditions are set in <a href={href('settings')}>Settings</a>.</p>
+        <p class="muted small">Band conditions (noise, fading, interference) are set in <a href={href('settings')}>Settings</a>.</p>
         <InputHelp />
         <div><Button kind="primary" onclick={start} disabled={signal.starting}>Start QSO</Button></div>
       </div>
@@ -755,11 +756,11 @@
         <div class="said">{#if overTokens.length}<TokenText tokens={overTokens} size="l" />{:else}<p class="muted">Nothing yet.</p>{/if}</div>
       </div>
     {:else if stage === 'copying'}
-      <p class="note">The contact is complete. Finish copying what they sent, then press Score. Replay last plays their last transmission again.</p>
+      <p class="note">The contact is finished. Fill in anything you still need to log, then press Score (or use Replay last to hear their final over again).</p>
     {:else if stage === 'paused'}
       <p class="note">
-        You left the QSO screen, so this QSO is paused. Carry on picks it up at your turn{interrupted ? ', after their last transmission plays again' : ''}.
-        Stop ends it and shows how you did.
+        This QSO paused while you were away. Press Carry on to resume at your turn{interrupted ? ' after their last transmission plays again' : ''},
+        or Stop to finish and see your results.
       </p>
     {/if}
 
@@ -778,7 +779,7 @@
               </tbody>
             </table>
           {:else}
-            <p>The contact wasn't finished, so nothing went into the QSO log.</p>
+            <p>This contact ended early, so it wasn't added to your QSO log.</p>
           {/each}
           {#if bot}
             <div class="heard">
@@ -791,10 +792,8 @@
         {/if}
         {#if stage === 'running'}
           <p class="muted small">
-            Your turn ends when you finish with K, KN, BK, AR or SK and then stop keying for about two word spaces. Press
-            Enter or End my turn to end it at once. It also ends after {settings.overTimeout} seconds without keying.
-            {#if NO_K[format]}In this format K is optional: your turn also ends when you stop for about three word spaces
-              after any of these: {NO_K[format]}.{/if}
+            End your turn with K, KN, BK, AR or SK and pause briefly (about two word spaces), wait {settings.overTimeout} seconds, or press End my turn.
+            {#if NO_K[format]}In this format K is optional: pausing after {NO_K[format]} also hands over.{/if}
           </p>
         {/if}
         {#if transcriptOn || stage === 'ended'}

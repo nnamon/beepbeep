@@ -155,7 +155,7 @@
           </p>
         {/if}
       {:else}
-        <p class="muted">A character plays, then a voice names it. Type it before the voice does. Aim to beat the voice about two times in three; as you get faster, the voice comes sooner.</p>
+        <p class="muted">Each character plays, then a voice names it. Type the character before you hear the voice; as you speed up, the delay tightens to keep you beating it about two times in three.</p>
       {/if}
     </div>
   </div>

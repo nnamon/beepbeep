@@ -178,8 +178,8 @@
 <DrillFrame title="Tell two apart" eyebrow={level.name} count={stage === 'playing' || stage === 'missed' ? `${n} / ${ROUND}` : ''}>
   {#if stage === 'ready'}
     <p class="lead">
-      Two characters play in random order, {ROUND} times in all. Press the one you heard.
-      {strict() ? 'You see how you did at the end.' : 'After a wrong answer, both play one after the other so you can compare them.'}
+      Two characters play at random across {ROUND} prompts. Press whichever one you heard.
+      {strict() ? 'Your score appears at the end.' : 'If you miss one, both play back to back so you can hear the difference.'}
     </p>
     <Segmented label="Characters" bind:value={chosen} options={choices.map((p) => ({ value: idOf(p), label: `${displayToken(p[0])} and ${displayToken(p[1])}` }))} />
     {#if !strict()}<div class="rhythm"><RhythmView {rows} labelWidth={32} /></div>{/if}
@@ -193,7 +193,7 @@
         {/each}
       </ul>
     {:else}
-      <p>You stopped before answering, so nothing was saved.</p>
+      <p>You stopped before answering any prompt, so nothing was saved.</p>
     {/if}
   {:else}
     <p class="says" role="status">

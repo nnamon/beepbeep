@@ -59,11 +59,11 @@ describe('what to work on', () => {
     });
     expect(a.map((x) => x.id)).toEqual(['pair', 'weak', 'timing']);
     expect(a[1].title).toBe('Copy M and K');
-    expect(a[1].why).toBe('You copied these right 50% and 60% of the time in the last 30 days. They come up more often in a Pocket round.');
-    expect(a[2].why).toBe('Last time you sent: Word gaps short: 4.8 units, aim 7.');
+    expect(a[1].why).toBe('You hit 50% and 60% over the last 30 days; a Pocket round brings them up more often.');
+    expect(a[2].why).toBe('From your last send: Word gaps short: 4.8 units, aim 7.');
   });
   it('writes about one character in the singular', () => {
-    expect(advice({ ...none, chars: [{ t: '<AR>', n: 10, accuracy: 0.5 }] })[0].why).toBe('You copied it right 50% of the time in the last 30 days. It comes up more often in a Pocket round.');
+    expect(advice({ ...none, chars: [{ t: '<AR>', n: 10, accuracy: 0.5 }] })[0].why).toBe('You hit 50% over the last 30 days; a Pocket round brings it up more often.');
   });
   it('mentions the sending share only after 20 minutes in the week', () => {
     expect(advice({ ...none, week: { seconds: 600, sending: 0 } })).toEqual([]);

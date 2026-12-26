@@ -52,8 +52,8 @@
     </div>
   </div>
   <p class="muted lead">
-    The drills use the characters of the lesson you choose and of every lesson before it. The percentage is how often you
-    copied the lesson's new characters right in the last 30 days.
+    Drills draw from the lesson you pick and every lesson before it. The percentage shows how accurately you copied each
+    lesson's new characters over the last 30 days.
   </p>
   {#each groups as g (g.name)}
     {#if g.name}<h2>{g.name}</h2>{/if}

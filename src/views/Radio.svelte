@@ -156,14 +156,14 @@
     if (listening && engine.ctx && engine.ctx.state !== 'running') {
       stop();
       error =
-        'Listening stopped because the sound on this device was paused, for example by a call, another app or locking the screen. Press Start to listen again.';
+        'Audio was interrupted (by a call, another app or screen lock), so listening stopped. Press Start to listen again.';
     }
   }, 1000);
   // A microphone unplugged while listening is off (signal.micOn): listening has stopped, so say so.
   $effect(() => {
     if (listening && !signal.micOn) {
       stop();
-      error = 'The microphone was disconnected, so listening stopped. Press Start to listen again.';
+      error = 'The microphone disconnected, so listening stopped. Press Start to listen again.';
     }
   });
 
@@ -253,7 +253,7 @@
       await navigator.clipboard.writeText(readable(`${followed.text}${followed.pending}`.trim()));
       tell(`Copied the text of the signal at ${pitch} Hz.`);
     } catch {
-      tell("The text couldn't be copied. Select it and copy it yourself, or use Save all signals.");
+      tell('The text could not be copied to the clipboard. Select it manually, or use Save all signals.');
     }
   }
 
@@ -275,16 +275,16 @@
       savedUrl = null;
     }, SAVE_URL_MS);
     // The browser may still ask where to save it, or the person may say no: it is handed over, not known to be saved.
-    tell(`BeepBeep gave your browser the text of every signal, with times, as ${name}. Look for it in your downloads.`);
+    tell(`Exported ${name} with timestamps for every signal. Check your downloads.`);
   }
 
   /** What Clear will remove, in a question for the browser's confirm box. */
   function clearQuestion(): string {
     const listed = signals.length;
-    const chars = `${total.toLocaleString('en-GB')} characters will be gone. To keep them, press Cancel and then Save all signals.`;
-    if (!unlisted) return listed === 1 ? `Clear the signal on screen and its text? ${chars}` : `Clear all ${listed} signals on screen and their text? ${chars}`;
-    const old = unlisted === 1 ? '1 signal heard earlier is no longer listed, but its text is kept for Save all signals.' : `${unlisted} signals heard earlier are no longer listed, but their text is kept for Save all signals.`;
-    return `Clear all ${listed + unlisted} signals and their text? ${listed} ${listed === 1 ? 'is' : 'are'} on screen. ${old} ${chars}`;
+    const chars = `${total.toLocaleString('en-GB')} characters will be lost (use Save all signals first if you want to keep them).`;
+    if (!unlisted) return listed === 1 ? `Clear this signal and its text? ${chars}` : `Clear all ${listed} signals and their text? ${chars}`;
+    const old = unlisted === 1 ? '1 earlier signal is off-screen but still saved for export.' : `${unlisted} earlier signals are off-screen but still saved for export.`;
+    return `Clear all ${listed + unlisted} signals (${listed} on screen)? ${old} ${chars}`;
   }
 
   function clear() {
@@ -298,7 +298,7 @@
     auto = null;
     said = [];
     saidId = null;
-    tell('The text of every signal is cleared.');
+    tell('All decoded text has been cleared.');
     // Clear and the signals go from the screen: the keyboard goes on from Start or Stop.
     void tick().then(() => {
       const a = document.activeElement as HTMLButtonElement | null;
@@ -398,7 +398,7 @@
   const hasAny = $derived(!!followed && !!(followed.text || followed.pending));
 
   const status = $derived(
-    error || notice || (!listening && !starting && total > 0 ? 'BeepBeep has stopped listening. Press Start to listen again.' : ''),
+    error || notice || (!listening && !starting && total > 0 ? 'Listening stopped. Press Start to listen again.' : ''),
   );
 </script>
 
@@ -421,22 +421,21 @@
     <!-- Until a signal is heard: what to do, in plain text. The reading box comes with the first signal. -->
     <div class="intro">
       {#if starting}
-        <p>The microphone is starting. If the browser asks, allow it.</p>
+        <p>Starting the microphone. Allow access if your browser asks.</p>
       {:else if listening}
         <p>
-          BeepBeep is listening but hasn't heard any Morse yet. Text shows here as soon as it decodes a signal. If nothing shows,
-          turn the radio's volume up or bring the {device} closer to its speaker.
+          Listening, but no Morse has been heard yet. Text appears here as soon as a signal locks in; if nothing shows,
+          turn up your radio or move the {device} closer to the speaker.
         </p>
       {:else}
         <p>
-          Connect your radio's audio to the microphone, or put the {device} near its speaker, then press Start. BeepBeep writes down
-          the Morse it hears.
+          Connect your radio's audio to the microphone, or put your {device} near the speaker, then press Start to decode live.
         </p>
       {/if}
       <!-- The detector's limits (detector.ts: at most 8 channels; peaks closer than findTuning.mergeHz share one). -->
       <p class="muted">
-        BeepBeep reads up to 8 signals at the same time. Stations less than 25 Hz apart are read as one signal. For each signal it
-        shows the pitch (how high the tone is, in Hz) and the speed in wpm (words per minute).
+        BeepBeep reads up to 8 signals at the same time. Stations less than 25 Hz apart are read as one signal. Pitch is
+        shown in Hz and speed in wpm (words per minute).
       </p>
       {#if devices.length > 1}
         {#if listening && !changing}
@@ -446,8 +445,8 @@
         {/if}
       {:else if !listening}
         <p class="muted small">
-          If your radio is connected with a cable, press Start first. If BeepBeep then finds more than one sound input, press Change
-          device and choose the one the cable is plugged into.
+          If your radio is plugged in by cable, press Start first. When more than one audio input is available, use Change
+          device to pick the cable input.
         </p>
       {/if}
     </div>
@@ -500,8 +499,8 @@
         <h2 id="others-heading">Other signals</h2>
         <p class="small muted">
           {chosen === null
-            ? 'Choose a signal to follow it in the large text.'
-            : 'The large text follows the signal you chose.'}
+            ? 'Pick any signal below to follow it in the main box.'
+            : 'Following your chosen signal.'}
         </p>
         {#if chosen !== null}<div class="back-auto"><Button kind="quiet" onclick={followSending}>Follow the signal that is sending</Button></div>{/if}
         {#if others.length}
@@ -532,19 +531,19 @@
             {/each}
           </ul>
         {:else}
-          <p class="muted">No other signals have been heard yet.</p>
+          <p class="muted">No other signals heard yet.</p>
         {/if}
         {#if unlisted}
           <p class="small muted">
             {unlisted === 1
-              ? '1 signal heard earlier is no longer listed. Its text is kept for Save all signals.'
-              : `${unlisted} signals heard earlier are no longer listed. Their text is kept for Save all signals.`}
+              ? '1 earlier signal is no longer listed, but its text is included in Save all signals.'
+              : `${unlisted} earlier signals are no longer listed, but their text is included in Save all signals.`}
           </p>
         {/if}
         <p class="small muted">
-          Unless you choose a signal, the large text follows the one that is sending now. For each signal, BeepBeep shows its pitch (how high the tone is, in Hz) and its speed in wpm (words per minute). Strength says
-          how far a signal stands above the noise: strong, fair or weak. A signal marked quiet has not been heard for 30 seconds. ○ marks
-          a sound BeepBeep could not read as a character. While you scroll back to read, the large text stays on the same signal.
+          By default, the main box follows whichever signal is sending and stays put while you scroll back. Pitch is in Hz,
+          speed is in wpm (words per minute), and strength (strong, fair or weak) reflects signal over noise. Quiet means
+          nothing heard for 30 seconds, and ○ marks an unreadable character.
         </p>
       </section>
     </div>

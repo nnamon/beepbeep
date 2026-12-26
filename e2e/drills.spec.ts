@@ -239,7 +239,7 @@ test('Sprint: callsigns use only the lesson\'s characters', async ({ page }) => 
   await page.goto('./#/practice/sprint');
   await page.getByRole('radio', { name: 'Callsigns' }).click();
   await page.getByRole('button', { name: /Start/ }).click();
-  await expect(page.getByText(/There aren't enough callsigns yet that use only the characters in Lesson 1/)).toBeVisible();
+  await expect(page.getByText(/Lesson 1 doesn't have enough characters for callsigns yet/)).toBeVisible();
 });
 
 test('Sprint: before the lesson has digits it opens on words, which play', async ({ page }) => {

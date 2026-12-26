@@ -230,7 +230,7 @@
       setPrefs({ source: 'text', text: t.id });
       textError = '';
     } catch {
-      textError = "The text couldn't be saved. The browser's storage isn't available.";
+      textError = 'The text could not be saved because browser storage is unavailable.';
       return;
     }
     adding = false;
@@ -246,12 +246,12 @@
 
   async function removeText() {
     if (!chosen) return;
-    if (!confirm(`Delete "${chosen.name}"? Other exercises that play it will play your first text instead.`)) return;
+    if (!confirm(`Delete "${chosen.name}"? Any other exercise using it will switch to your first saved text.`)) return;
     try {
       await deleteText(chosen.id);
       texts = await listTexts();
     } catch {
-      textError = "The text couldn't be deleted. The browser's storage isn't available.";
+      textError = 'The text could not be deleted because browser storage is unavailable.';
       return;
     }
     setPref('text', texts[0]?.id ?? null);
@@ -286,7 +286,7 @@
 
 {#if !cls || !ex || !recipe}
   <DrillFrame title="Exercise">
-    <p>No such exercise. <a href={href('practice')}>Back to Practice</a></p>
+    <p>That exercise could not be found. <a href={href('practice')}>Back to Practice</a></p>
   </DrillFrame>
 {:else}
   <DrillFrame title={ex.name} eyebrow="{cls.name}{cls.carousel ? ` · ${level.name.split(' · ')[1]}` : ''} · {st ? speedShort(st.wpm, st.fwpm) : speedShort(recipe.wpm, recipe.fwpm)}" {count}>
@@ -327,7 +327,7 @@
             </div>
             {#if chosen}<p class="muted small">{cardsFromText(chosen.text, ex.perLine ?? false).length} {ex.perLine ? 'lines' : 'words'}. Each {ex.perLine ? 'line' : 'word'} plays on its own.</p>{/if}
           {:else}
-            <p class="muted">No texts yet. Paste one or open a .txt file{settings.licwEnrolled ? ', such as a class handout' : ''}. Files made for Morse Browser work too.</p>
+            <p class="muted">No texts yet. Paste one or open a .txt file{settings.licwEnrolled ? ' (such as a class handout)' : ''}; Morse Browser files work too.</p>
           {/if}
           {#if adding}
             <label class="field"><span class="label">Name</span><input bind:value={newName} placeholder="BC2 phrases" /></label>
@@ -347,17 +347,17 @@
         </div>
       {/if}
       {#if !strict()}
-        <Toggle label="Show each one after it plays" detail="Otherwise you see it when the voice says it, or at the end." checked={!!prefs.show} onchange={(v) => setPref('show', v)} />
+        <Toggle label="Show each one after it plays" detail="Otherwise it appears when spoken, or at the end." checked={!!prefs.show} onchange={(v) => setPref('show', v)} />
       {/if}
-      <Toggle label="Repeat" detail="Start again when it finishes." checked={!!prefs.loop} onchange={(v) => setPref('loop', v)} />
+      <Toggle label="Repeat" detail="The exercise starts again automatically when it finishes." checked={!!prefs.loop} onchange={(v) => setPref('loop', v)} />
       {#if !useText && !playable}
         <p class="warn">
-          Your lesson doesn't have enough characters for this exercise yet. {ex.source === 'prosigns' ? 'It needs the lesson with AR, SK and BT.' : 'It works from a later lesson.'}
-          You can play a text of your own instead: choose Your text above.
+          Your lesson doesn't have enough characters for this exercise yet ({ex.source === 'prosigns' ? 'it needs the lesson with AR, SK and BT' : 'try it from a later lesson'}).
+          You can still run it with Your text above.
         </p>
       {/if}
       {#if ex.recipe.voice && settings.voice === 'off'}
-        <p class="warn">Voice is off in Settings, so nothing is said. <button type="button" class="link" onclick={() => (settings.voice = 'builtin')}>Turn it on</button></p>
+        <p class="warn">Spoken answers are off in Settings, so the voice won't speak. <button type="button" class="link" onclick={() => (settings.voice = 'builtin')}>Turn them on</button></p>
       {/if}
     {:else}
       <div class="stage" aria-live="polite">

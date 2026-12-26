@@ -139,8 +139,8 @@
         options={[{ value: '45', label: '45 s' }, { value: '90', label: '90 s' }, { value: '180', label: '3 min' }]}
       />
       <p class="muted">
-        A continuous stream plays, with no extra space between characters. Type what you hear as it plays. If you miss
-        one, skip it and keep going. You see how you did at the end.
+        A steady stream plays with no extra spacing between characters. Type along as you listen: if you miss a
+        character, drop it and catch the next one. Your results appear at the end.
       </p>
     </div>
   {:else if stage === 'playing'}
@@ -153,10 +153,10 @@
       <div><dt class="label">Missed in a row</dt><dd class="num big">{rec === null ? 'No misses' : `${rec.toFixed(1)} on average`}</dd></div>
     </dl>
     <p class="muted">
-      Missed in a row: each time you fell behind, how many characters in a row you missed before you caught up again.
-      1.0 means you lost only the one you missed. Lower is better.
+      Missed in a row measures how many characters you lost each time you fell behind before catching back up (1.0 means
+      you dropped only a single character; lower is better).
     </p>
-    {#if tapered}<p>Overall speed raised to {tapered} wpm: a little less space between characters.</p>{/if}
+    {#if tapered}<p>Overall speed moved up to {tapered} wpm, with slightly tighter spacing between characters.</p>{/if}
     <TokenText tokens={marked} size="m" label="Sent text, misses underlined" />
   {/if}
 

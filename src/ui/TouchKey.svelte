@@ -69,8 +69,8 @@
     aria-label={live
       ? 'Touch key. Hold to send. Space also keys.'
       : tapToStart
-        ? 'Touch key. Tap it to turn sound on and start keying.'
-        : 'Touch key, waiting until the app listens.'}
+        ? 'Touch key. Tap to turn sound on and start keying.'
+        : 'Touch key. Waiting for the drill to listen.'}
     onpointerdown={down}
     onpointerup={up}
     onpointercancel={up}

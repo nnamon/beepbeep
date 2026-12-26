@@ -176,10 +176,10 @@
     <div class="intro">
       <Segmented label="Material" bind:value={material} options={[{ value: 'characters', label: 'Characters' }, { value: 'words', label: 'Words' }]} />
       <p class="muted">
-        A character or word plays. Copy it, then send it back on your key. Each one waits up to 8 seconds for your sending. When you stop
-        sending for about a second, BeepBeep shows what it received and plays the next one.
+        Listen to each character or word, then key it straight back. Pause for about a second when you finish sending (up
+        to 8 seconds max) to see what was decoded and move to the next one.
       </p>
-      {#if settings.input === 'mic'}<p class="muted">Use headphones, so the microphone hears only your key and not the app.</p>{/if}
+      {#if settings.input === 'mic'}<p class="muted">Wear headphones so the microphone picks up only your key.</p>{/if}
       <InputHelp />
     </div>
   {:else if running}

@@ -8,9 +8,9 @@
   import type { InputSource } from '../lib/audio/live';
 
   const how: Record<string, string> = {
-    mic: 'BeepBeep listens to your key through the microphone. The browser asks before it turns the microphone on.',
-    touch: 'A pad shows at the bottom of the screen in the sending drills. Hold it down to send.',
-    straight: 'Hold the space bar to send. A VBand USB adapter, which plugs a real key into a computer, works too.',
+    mic: 'Your microphone listens to your key. The browser asks for permission first.',
+    touch: 'A touch pad appears at the bottom of the screen in sending drills. Hold it down to send.',
+    straight: 'Hold Space to send, or plug a real key into a VBand USB adapter (which connects a key to your computer as keyboard keys).',
   };
   const inputs: { value: InputSource; label: string }[] = [
     { value: 'mic', label: 'A key near this device' },
@@ -22,16 +22,16 @@
 <section class="start" aria-labelledby="start-h">
   <h2 id="start-h">Start here</h2>
   <div class="q">
-    <p>If you know no Morse yet, stay on the first lesson. If you know some characters already, choose the lesson that matches.</p>
+    <p>Stay on the first lesson if you are starting from scratch, or pick the lesson that matches what you already know.</p>
     <Button href={href('practice', 'lessons')}>Choose a lesson</Button>
   </div>
   <div class="q">
-    <p>Choose how you will send:</p>
+    <p>Pick how you want to send:</p>
     <Segmented label="How you will send" bind:value={settings.input} options={inputs} />
     <p class="muted small">{how[settings.input] ?? how.straight}</p>
   </div>
   <p class="first">
-    <span class="first-text">The <a href={href('guide')}>guide</a> shows where to start, with or without a key.</span>
+    <span class="first-text">Read the <a href={href('guide')}>guide</a> to see how everything fits together, with or without a key.</span>
     <button type="button" class="dismiss" onclick={() => (settings.guideSeen = true)}>Dismiss</button>
   </p>
 </section>

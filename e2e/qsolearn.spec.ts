@@ -101,7 +101,7 @@ test('Answer a CQ, typed, with mistakes and second tries', async ({ page }, info
   await page.getByRole('button', { name: 'Play', exact: true }).click();
   await page.getByLabel('Their call').fill('K2ZZZ');
   await page.getByRole('button', { name: 'Check' }).click();
-  await expect(page.getByText("That isn't it. Listen again.")).toBeVisible();
+  await expect(page.getByText('Not quite. Have another listen.')).toBeVisible();
   await page.getByRole('button', { name: 'Show what they sent' }).click();
   const sent = (await page.locator('.sent .text').innerText()).replace(/\s+/g, ' ');
   const call = /DE (\S+)/.exec(sent)![1];
@@ -125,7 +125,7 @@ test('Answer a CQ, typed, with mistakes and second tries', async ({ page }, info
   await page.getByRole('button', { name: 'Next' }).click();
   await expect(page.getByText('You finished this lesson.')).toBeVisible();
   // The note at the end is not checked, so it doesn't count.
-  await expect(page.getByText('Of the 2 steps where you copied or sent something, 0 were right the first time.')).toBeVisible();
+  await expect(page.getByText('You got 0 of 2 steps right on the first try.')).toBeVisible();
   // Saved under the lesson's own name, so Today can tell a whole QSO from this one.
   await expect.poll(async () => (await all(page, 'sessions')).map((s) => s.mode)).toEqual(['qso-learn:answer-cq']);
   // The next Learn QSOs lesson, by name.
@@ -239,7 +239,7 @@ test('after a reload into a keyed step, the touch key says a tap starts it, and 
   await expect(page.getByText('Step 2 of 3 · Answer it')).toBeVisible();
   // Sound is off until a tap: the pad is not shown as dead, and says what a tap does.
   const pad = page.locator('.pad');
-  await expect(pad).toHaveAttribute('aria-label', 'Touch key. Tap it to turn sound on and start keying.');
+  await expect(pad).toHaveAttribute('aria-label', 'Touch key. Tap to turn sound on and start keying.');
   await expect(pad).not.toHaveAttribute('aria-disabled', 'true');
   await expect(pad).toContainText('Tap to start');
   await expect(pad).not.toHaveClass(/idle/);

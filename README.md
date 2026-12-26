@@ -1,14 +1,14 @@
 # BeepBeep
 
-BeepBeep is a CW trainer for the browser. It decodes your keying from the microphone, so it works with any sidetone source, such as a transceiver or a practice oscillator.
+BeepBeep is a browser-based CW (Morse code) trainer. It decodes your keying straight through the microphone, so it works with any sidetone source: a transceiver, practice oscillator or buzzer.
 
 **https://nnamon.github.io/beepbeep/** · [Version history](CHANGELOG.md)
 
-Runs in desktop and phone browsers (Safari on iOS 16.4+, current Chrome on Android). It can be installed as an app and works offline. Progress is stored in the browser.
+BeepBeep runs in desktop and phone browsers (Safari on iOS 16.4+, current Chrome on Android), installs as an offline web app, and stores all progress locally in your browser.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/live-decoder-dark.png"><img src="docs/images/live-decoder-light.png" alt="The Live decoder has read VVV CQ CQ DE K1ABC K from the microphone. Under the text, the rhythm of the last 29 dits and dahs is drawn above the standard rhythm. On the right, one note says the timing is within range, and the measured gaps between words and between letters, dah length and speed (16 wpm) are listed with their aims."></picture>
 
-Live decoder: a recording of simulated hand keying, with a fan and someone talking in the room, plays into the app as its microphone.
+Live decoder: simulated hand keying played through the microphone with a fan and speech in the room.
 
 <table>
 <tr>
@@ -17,9 +17,9 @@ Live decoder: a recording of simulated hand keying, with a fan and someone talki
 <td width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/phone-setup-dark.png"><img src="docs/images/phone-setup-light.png" alt="Setup on a phone with the microphone on. The tone is heard at 605 Hz, with a button that makes the decoder listen at that pitch. The spectrum below has the tone's peak marked, and under it are how loud the input is and how far the tone is above the noise."></picture></td>
 </tr>
 <tr>
-<td>Pocket: quiz rounds by ear on a phone. After a miss you hear the right answer, then yours.</td>
-<td>Practice: your lesson, and today's checklist. Start opens the first step.</td>
-<td>Setup: BeepBeep finds your tone among the other sounds in the room.</td>
+<td>Pocket: audio quiz rounds on a phone. After a miss, you hear the right character followed by your pick.</td>
+<td>Practice: your current lesson and today's checklist. Start opens the first step.</td>
+<td>Setup: finds your sidetone pitch amid other sounds in the room.</td>
 </tr>
 </table>
 
@@ -29,34 +29,34 @@ Live decoder: a recording of simulated hand keying, with a fan and someone talki
 <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/qso-dark.png"><img src="docs/images/qso-light.png" alt="A contest QSO (a contact between two stations) with the simulated station W4N, after it ended. You copied its serial number, 157, and it copied your callsign, serial number and report. Below are one note on your timing, the measured gaps and speed, and the whole exchange line by line."></picture></td>
 </tr>
 <tr>
-<td>Send drill: what BeepBeep received, and your rhythm drawn above the standard one. One note names the most important thing to change in your timing.</td>
-<td>QSO simulator: you make a contest contact with a simulated station, then see what each side copied.</td>
+<td>Send drill: what a listener would copy, your rhythm compared against standard timing, and one timing note.</td>
+<td>QSO simulator: work a simulated contest station, then compare what each side copied.</td>
 </tr>
 </table>
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/progress-dark.png"><img src="docs/images/progress-light.png" alt="Progress after a few weeks of practice. Along the top are sessions and minutes in the last 7 days, the share of time spent sending and QSOs. What to work on lists a pair of characters to tell apart, characters to copy and the timing of your sending, each with a button that opens a drill. Charts show the minutes practised each day, the speed you practised copying at, your sending speed as decoded, time to recognise (TTR) and characters missed in a row in Sound surfing. Below, each character known at lesson 40 is shaded by how accurately you copied it."></picture>
 
-Progress: what to work on, your speeds over time, and how accurately you copy each character.
+Progress: focus areas, speed trends over time, and per-character copy accuracy.
 
 ## Features
 
 | Area | Modes |
 | --- | --- |
-| Send | Live decoder, send drill (received text first, then one note on your timing) |
+| Send | Live decoder, Send drill (decoded text first, then one timing note) |
 | Both | Hear it, send it; QSO simulator |
 | Receive | Copy drill, Spot the new character, Tell two apart, Time to recognise (TTR), Sound surfing, Head copy, Callsign and word sprint |
-| Pocket | Phone quiz rounds by ear: characters, chunks, words, callsigns, phrases, custom sets |
-| QSO | Learn QSOs: guided lessons on each part of a contact, typed or keyed, with each step checked. The QSO simulator: a ragchew (a chat), the LICW QSO protocol, SKCC, K1USN SST, POTA and SOTA (stations in parks and on summits), a contest and a DX pileup |
-| Radio | Leave it listening to a radio: it writes down the Morse it hears, up to 8 signals at the same time, one followed in large text and the others listed by pitch. Copy the text of one signal, or save every signal's text with times as a .txt file |
-| LICW exercises | The syllabus exercises for BC1 to BC3, INT 1 to 3, ADV 1 to 3, TTR+ and OverLearn: familiarity, recognition, TTR, VET and VST, groups, Speed Racing, CW-voice-CW and more, at each stage's speeds, with notes on how to do each one |
+| Pocket | Phone audio quizzes: characters, chunks, words, callsigns, phrases, custom sets |
+| QSO | Learn QSOs: guided lessons on each part of a contact (typed or keyed, with every step checked). QSO simulator: ragchew (chat), LICW QSO protocol, SKCC (Straight Key Century Club), K1USN SST, POTA and SOTA (parks and summits), contests and DX pileups |
+| Radio | Decode live Morse off a radio, up to 8 signals at the same time, with one followed in large text and the rest listed by pitch. Copy any signal or save a timestamped .txt transcript |
+| LICW exercises | Syllabus exercises for BC1 to BC3, INT 1 to 3, ADV 1 to 3, TTR+ and OverLearn: familiarity, recognition, TTR, VET and VST, groups, Speed Racing, CW-voice-CW and more, at each stage's speeds |
 
-Practice opens with today's session: a checklist for your lesson, worked from the top and sized to your session length. Press Start and BeepBeep takes you from one step to the next. Steps tick themselves as you do them.
+Practice opens on today's checklist: an ordered session built for your lesson and scaled to your session length. Press Start to step straight from one drill to the next; steps tick themselves off as you complete them.
 
-Two course tracks: the classic Koch order (K M R S U…) and the LICW Beginners Carousel (BC1, BC2). Students in an LICW class can start the carousel at the lesson they joined at. LICW strict mode follows the LICW Method Guide: no rhythm bars or character reference, your sending shown only when you finish, receive answers at the end of a drill, and the straight key in BC lessons.
+BeepBeep supports two course tracks: classic Koch order (K M R S U…) and the LICW Beginners Carousel (BC1, BC2). Students in an LICW class can start the carousel at the lesson where they joined. LICW strict mode follows the LICW Method Guide: it hides rhythm bars and the character reference, holds your decoded sending and receive answers until the end, and keeps BC lessons on the straight key.
 
-The LICW exercises are for students and for anyone following the syllabus alone. They play material generated from your lesson, or your own text pasted or opened as .txt, with each line or each word played on its own. Morse Browser's `{cw|speech}` markup works, so a line can send one thing and say another. BeepBeep ships no LICW class texts.
+The LICW exercises work for both class students and self-study. They run on generated material from your lesson or your own pasted text or `.txt` files, playing line by line or word by word. Morse Browser's `{cw|speech}` markup works too, so a line can send one thing and speak another. BeepBeep ships none of LICW's class texts.
 
-Input is the microphone, an on-screen touch key for phones and tablets, or the keyboard as a straight key (Space) or iambic paddles (`[`/`]` or `Z`/`X`). A real key on a VBand USB adapter works as the keyboard: left Ctrl for a straight key or the dit paddle, right Ctrl for the dah paddle; `[` and `]` do the same. The in-app Guide (`#/guide`) shows where to start with or without a key.
+You can key through the microphone, the on-screen touch key (phones and tablets), or a keyboard as a straight key (Space, `[` or `]`) or iambic paddles (`[`/`]` or `Z`/`X`). A real key plugged into a VBand USB adapter works the same way: left Ctrl keys a straight key or the dit paddle, and right Ctrl keys the dah paddle. Open the in-app Guide (`#/guide`) to see how to get started with or without a key.
 
 ## How decoding works
 

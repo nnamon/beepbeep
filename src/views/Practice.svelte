@@ -73,24 +73,24 @@
 
   const MODES = $derived([
     { group: 'Send', items: [
-      { id: 'live', name: 'Live decoder', text: 'Decodes your sending as you key.' },
-      { id: 'send', name: 'Send drill', text: 'Send the text shown and see what was received.' },
+      { id: 'live', name: 'Live decoder', text: 'Watch your keying decode in real time.' },
+      { id: 'send', name: 'Send drill', text: 'Send the prompted text and see how a listener would copy it.' },
     ] },
     { group: 'Send and copy', items: [
-      { id: 'hear-send', name: 'Hear it, send it', text: 'Copy a character or word, then send it.' },
-      { id: 'qso-learn', name: 'Learn QSOs', text: 'Guided lessons take you through each part of a QSO, a contact with another station. Repeat each step until you get it right.', href: href('qso', 'learn') },
-      { id: 'qso', name: 'QSO simulator', text: 'Make whole contacts with a simulated station: a chat, a contest, a park activation and more.', href: href('qso') },
+      { id: 'hear-send', name: 'Hear it, send it', text: 'Listen to a character or word, then key it straight back.' },
+      { id: 'qso-learn', name: 'Learn QSOs', text: 'Walk through each part of a QSO (a contact between two stations), with each step checked.', href: href('qso', 'learn') },
+      { id: 'qso', name: 'QSO simulator', text: 'Make full contacts with a simulated operator: a chat, a contest, a park activation and more.', href: href('qso') },
     ] },
     { group: 'Copy', items: [
-      { id: 'copy', name: 'Copy drill', text: "Type groups or words made from your lesson's characters." },
-      { id: 'pair', name: 'Tell two apart', text: 'Hear two characters in random order and press the one you heard.' },
-      { id: 'familiarity', name: 'Spot the new character', text: 'Tap each time the new character plays.' },
-      { id: 'ttr', name: 'Time to recognise (TTR)', text: 'Type each character before a voice names it.' },
-      { id: 'ifr', name: 'Sound surfing', text: 'Copy a continuous stream without stopping.' },
-      { id: 'head-copy', name: 'Head copy', text: 'Listen without writing, then answer questions.' },
-      { id: 'sprint', name: 'Callsign and word sprint', text: 'Copy callsigns or words as the speed rises.' },
-      { id: 'comfort', name: 'Comfort session', text: `Copy at ${settings.comfortWpm} wpm, a speed you copy easily.`, href: href('practice', 'copy', 'comfort') },
-      { id: 'stretch', name: 'Stretch session', text: `Copy at ${settings.stretchWpm} wpm, a speed that pushes you.`, href: href('practice', 'copy', 'stretch') },
+      { id: 'copy', name: 'Copy drill', text: 'Type groups or words built from your lesson.' },
+      { id: 'pair', name: 'Tell two apart', text: 'Pick which of two characters you heard.' },
+      { id: 'familiarity', name: 'Spot the new character', text: 'Tap whenever the new character plays.' },
+      { id: 'ttr', name: 'Time to recognise (TTR)', text: 'Type each character before the voice names it.' },
+      { id: 'ifr', name: 'Sound surfing', text: 'Copy a steady stream without pausing.' },
+      { id: 'head-copy', name: 'Head copy', text: 'Listen without writing, then answer questions on what you heard.' },
+      { id: 'sprint', name: 'Callsign and word sprint', text: 'Copy callsigns or words as the speed climbs.' },
+      { id: 'comfort', name: 'Comfort session', text: `Copy comfortably at ${settings.comfortWpm} wpm.`, href: href('practice', 'copy', 'comfort') },
+      { id: 'stretch', name: 'Stretch session', text: `Push your copy speed at ${settings.stretchWpm} wpm.`, href: href('practice', 'copy', 'stretch') },
     ] },
   ]);
 </script>
@@ -139,9 +139,9 @@
         <div class="ask" role="group" aria-labelledby="ask-h">
           <h2 id="ask-h">LICW strict mode</h2>
           <p class="muted">
-            It follows LICW's method closely: no rhythm bars or character reference, your sending is shown only when you
-            finish, receive drills show the answers at the end, and BC lessons use the straight key. You can change this in
-            Settings.
+            Strict mode follows the LICW method closely: it hides rhythm bars and the character reference, holds your
+            decoded sending and receive answers until the end, and keeps BC lessons on the straight key. You can switch
+            this anytime in Settings.
           </p>
           <div class="ask-actions">
             <Button kind="primary" onclick={() => { settings.licwStrict = true; settings.licwAsked = true; }}>Turn on</Button>
@@ -171,7 +171,7 @@
           <Button kind="secondary" label="Next lesson" disabled={idx >= levels.length - 1} onclick={() => step(1)}><Icon name="forward" size={18} /></Button>
         </div>
         <div class="new">
-          <span class="label">New in this lesson. Press one to hear it.</span>
+          <span class="label">New in this lesson · tap to hear</span>
           <CharTiles tokens={level.added} />
         </div>
       {/if}
@@ -195,9 +195,9 @@
       <div class="go">
         {#if next}
           <Button kind="primary" href={href(...next.to)} onclick={begin}>{doneCount ? 'Continue' : 'Start'}</Button>
-          <span class="muted">{doneCount ? 'Next is' : 'First is'} {next.title}, about {next.minutes} min.</span>
+          <span class="muted">{doneCount ? 'Up next:' : 'First up:'} {next.title} (about {next.minutes} min).</span>
         {:else}
-          <p>You have done every step for today. The list starts again tomorrow.</p>
+          <p>All steps are done for today. A fresh list starts tomorrow.</p>
         {/if}
       </div>
       {#snippet stepList(list: Step[])}
@@ -243,7 +243,7 @@
           <span class="band muted">{cls.band}</span>
         </div>
         <ul class="routine">
-          {#if cls.carousel && settings.licwEnrolled}<li>Set the lesson you joined at here. Then use the Previous lesson and Next lesson buttons at the top to match the lesson your class is on.</li>{/if}
+          {#if cls.carousel && settings.licwEnrolled}<li>Pick the lesson where you joined the carousel, then use the lesson arrows above to match where your class is now.</li>{/if}
           {#each cls.routine as r (r)}<li>{r}</li>{/each}
         </ul>
         {#each exerciseGroups as { g, items } (g)}

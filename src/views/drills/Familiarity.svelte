@@ -133,26 +133,26 @@
 
 <DrillFrame title="Spot the new character" eyebrow={targets.length ? `${level.name} · new character ${idx + 1} of ${targets.length}` : level.name}>
   {#if !targets.length}
-    <p class="lead">{level.name} adds no new characters, so there is nothing to spot here. This drill is for lessons that add characters.</p>
+    <p class="lead">{level.name} doesn't add any new characters, so there is nothing to spot here.</p>
   {:else if stage === 'ready'}
-    <p class="lead">One of this lesson's new characters plays three times on its own, without its name. That is the one to catch.</p>
-    <p class="muted lead">Then it plays mixed in with other characters. Tap each time you hear it. Its name comes once you catch most of them.</p>
+    <p class="lead">A new character from this lesson plays three times on its own first.</p>
+    <p class="muted lead">Then it plays mixed in with other characters. Tap whenever you hear it, and its name is revealed once you catch most of them.</p>
   {:else if stage === 'intro'}
-    <p class="big">Listen: this is the one to catch.</p>
-    <p class="muted">It plays three times.</p>
+    <p class="big">Listen for this sound.</p>
+    <p class="muted">It plays three times on its own.</p>
   {:else if stage === 'playing'}
-    <p class="muted">Tap each time you hear it.</p>
+    <p class="muted">Tap whenever you hear it.</p>
     <button type="button" class="tap" onpointerdown={tap}>Tap<span class="muted">Space</span></button>
   {:else if stage === 'scored'}
-    <p class="big">You caught {hits} of {occurrences}{extra ? `, with ${extra} ${extra === 1 ? 'tap' : 'taps'} on other characters` : ''}.</p>
-    <p class="muted">Catch 8 in 10, with no more than 2 taps on other characters, to hear its name. Press Again to hear it on its own first, then try again.</p>
+    <p class="big">You caught {hits} of {occurrences}{extra ? `, with ${extra} extra ${extra === 1 ? 'tap' : 'taps'}` : ''}.</p>
+    <p class="muted">Catch at least 8 in 10 (with 2 or fewer extra taps) to hear its name. Press Again to hear the target sound first.</p>
   {:else if stage === 'revealed'}
     <span class="label">It was</span>
     <TokenText tokens={[{ t: target }]} size="xl" />
     <p class="muted">You caught {hits} of {occurrences}.</p>
   {:else}
-    <p class="big">You found and heard the names of all {targets.length} new characters.</p>
-    <p class="muted">Next, try the Copy drill or the Time to recognise (TTR) drill with this lesson.</p>
+    <p class="big">You spotted all {targets.length} new {targets.length === 1 ? 'character' : 'characters'}.</p>
+    <p class="muted">Move on to Copy drill or Time to recognise (TTR) to practise with this lesson.</p>
   {/if}
 
   {#snippet footer()}

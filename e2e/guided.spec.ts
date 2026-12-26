@@ -39,9 +39,9 @@ test('Today: Start opens the first step, a finished step offers the next, and Pr
   await page.keyboard.press('Q');
   await page.keyboard.press('Enter');
   await page.getByRole('button', { name: 'Finish now' }).click();
-  await expect(page.getByText('You finished after 1 of 20.')).toBeVisible();
+  await expect(page.getByText('You stopped at 1 of 20.')).toBeVisible();
   // Done as soon as the session is saved, without leaving the drill. The first step is still to do, so it is next.
-  await expect(bar).toContainText('This step is done.');
+  await expect(bar).toContainText('Step 2 of 4 is done.');
   await bar.getByRole('link', { name: 'Next: Spot the new character: A' }).click();
   await expect(page).toHaveURL(/#\/practice\/familiarity$/);
   await page.goto('./#/practice');
@@ -152,7 +152,7 @@ test('Start here: how you will send is kept, and Dismiss takes it away for good'
   await page.goto('./#/practice');
   const start = page.locator('section', { has: page.getByRole('heading', { name: 'Start here' }) });
   await start.getByRole('radio', { name: 'On the screen' }).click();
-  await expect(start.getByText(/A pad shows at the bottom/)).toBeVisible();
+  await expect(start.getByText(/A touch pad appears at the bottom/)).toBeVisible();
   await noViolations(page);
   await start.getByRole('button', { name: 'Dismiss' }).click();
   await expect(start).toHaveCount(0);

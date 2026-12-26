@@ -9,35 +9,35 @@
   });
 
   const START = [
-    { when: 'No key with you', go: 'Pocket', to: ['pocket'], what: 'Quiz yourself by ear. You type the answers on the on-screen keyboard.' },
-    { when: 'No key, but you want to send', go: 'Touch key', to: ['setup'], what: 'Set Input to Touch key. A pad appears at the bottom of the screen while a drill listens.' },
-    { when: 'Key, rig or CW toy nearby', go: 'Setup', to: ['setup'], what: 'Start the mic and send V V V to calibrate. Then open Practice and choose Send drill.' },
-    { when: 'At a computer, no key', go: 'Setup', to: ['setup'], what: 'Use the keyboard: hold Space as a straight key, or use [ and ] (or Z and X) as paddles.' },
-    { when: 'A key and a VBand USB adapter', go: 'Setup', to: ['setup'], what: 'Plug the adapter into the computer, then choose Straight key or Paddles A or B in Setup. The adapter presses the Ctrl keys: left Ctrl for a straight key or the dit paddle, right Ctrl for the dah paddle.' },
-    { when: 'New to QSOs (contacts with other stations)', go: 'Learn QSOs', to: ['qso', 'learn'], what: 'Guided lessons: answer a CQ, swap reports, sign off. Each step is checked, and you can try it again.' },
-    { when: 'Ready for whole QSOs', go: 'QSO', to: ['qso'], what: 'Pick a kind of contact. A simulated station answers each time you finish sending.' },
-    { when: 'You have a radio that receives Morse', go: 'Radio', to: ['radio'], what: "Connect the radio's audio to the microphone, or put the phone or computer near its speaker, and press Start. BeepBeep writes down what it hears." },
+    { when: 'No key with you', go: 'Pocket', to: ['pocket'], what: 'Practise by ear using the on-screen keyboard.' },
+    { when: 'No key, but you want to send', go: 'Touch key', to: ['setup'], what: 'Pick Touch key as your input. A keying pad appears at the bottom of the screen during sending drills.' },
+    { when: 'Key, rig or CW toy nearby', go: 'Setup', to: ['setup'], what: 'Start the mic and send V V V to calibrate, then open Send drill under Practice.' },
+    { when: 'At a computer, no key', go: 'Setup', to: ['setup'], what: 'Key on the keyboard: hold Space as a straight key, or use [ and ] (or Z and X) as paddles.' },
+    { when: 'A key and a VBand USB adapter', go: 'Setup', to: ['setup'], what: 'Plug the VBand USB adapter into your computer, then pick Straight key or Paddles A or B in Setup. Left Ctrl works the straight key or dit paddle; right Ctrl works the dah paddle.' },
+    { when: 'New to QSOs (contacts between stations)', go: 'Learn QSOs', to: ['qso', 'learn'], what: 'Walk through answering a CQ, swapping reports and signing off, with each step checked.' },
+    { when: 'Ready for whole QSOs', go: 'QSO', to: ['qso'], what: 'Pick a contact format and key with a simulated operator that answers what you send.' },
+    { when: 'Listening to a radio', go: 'Radio', to: ['radio'], what: "Run your radio's audio into the microphone, or put your device near its speaker, and press Start to decode live." },
   ];
 
   const AREAS = [
-    { name: 'Practice', to: ['practice'], what: "Your course (Koch or LICW) and lesson, today's list, and every drill: sending drills first, then receive drills." },
-    { name: 'Pocket', to: ['pocket'], what: 'Quiz yourself by ear on characters, chunks, words, callsigns, phrases, or your own set.' },
-    { name: 'QSO', to: ['qso'], what: 'Learn QSOs, with guided lessons on each part of a contact, and a simulated station for several kinds of contact, from a chat to a contest.' },
-    { name: 'Progress', to: ['progress'], what: 'Your speeds over time, accuracy for each character, spacing slips, recent sends and your QSO log.' },
+    { name: 'Practice', to: ['practice'], what: 'Your course (Koch or LICW), current lesson, daily checklist and all practice drills.' },
+    { name: 'Pocket', to: ['pocket'], what: 'Short audio quizzes on characters, chunks, words, callsigns, phrases or your own custom set.' },
+    { name: 'QSO', to: ['qso'], what: 'Guided lessons on each part of a contact, plus a simulator for ragchews, contests, park activations and more.' },
+    { name: 'Progress', to: ['progress'], what: 'Speed charts, per-character accuracy, spacing slips, recent sends and your QSO log.' },
     {
       name: 'Radio',
       to: ['radio'],
-      what: "BeepBeep writes down the Morse your radio receives. It reads up to 8 signals at the same time. The signal that is sending shows in large text, and the others are listed by pitch (how high the tone is). You can copy the text of one signal, or save every signal's text with times as a .txt file.",
+      what: 'Radio decodes Morse off a real radio. It reads up to 8 signals at the same time. The active signal shows in large text and the rest are listed by pitch. Copy any signal or save a timestamped .txt transcript.',
     },
-    { name: 'Settings', to: ['settings'], what: 'Speeds, pitch, spoken answers, band conditions, input, and export and import of your progress.' },
-    { name: 'Signal bar', to: ['setup'], what: "It sits at the top right. On a phone it is under the header, on the screens that listen to you or your radio. It shows the input, your tone and a key light. On Radio it shows how loud the sound is, and its light is on while any signal's tone is on. Select it to open Setup." },
+    { name: 'Settings', to: ['settings'], what: 'Speeds, pitch, spoken answers, band conditions, keying input and backup export or import.' },
+    { name: 'Signal bar', to: ['setup'], what: 'The signal bar sits at the top right on larger screens, or under the header on phones whenever a screen is listening. It shows your input, locked pitch and key light (or audio level and activity on Radio). Select it to open Setup.' },
   ];
 
   const INPUTS = [
-    { name: 'Microphone', key: 'Your rig, oscillator or CW toy near the mic', when: 'You have a key and a tone' },
-    { name: 'Touch key', key: 'Hold the pad at the bottom of the screen', when: 'Phone or tablet, no key' },
-    { name: 'Straight key (keyboard)', key: 'Hold Space, or left Ctrl from a VBand USB adapter', when: 'At a computer, with no key, or with a straight key on a VBand adapter' },
-    { name: 'Paddles A or B (keyboard)', key: '[ or Z for dit, ] or X for dah; left and right Ctrl from a VBand USB adapter', when: 'At a computer, practising for paddles, or with paddles on a VBand adapter. A and B are the two usual keyer modes.' },
+    { name: 'Microphone', key: 'Your rig, oscillator or practice buzzer near the mic', when: 'When you have a real key and sidetone' },
+    { name: 'Touch key', key: 'Hold the pad at the bottom of the screen', when: 'On a phone or tablet without a key' },
+    { name: 'Straight key (keyboard)', key: 'Hold Space, or left Ctrl via a VBand USB adapter', when: 'At a computer without a key, or with a straight key on a VBand adapter' },
+    { name: 'Paddles A or B (keyboard)', key: '[ or Z for dit, ] or X for dah, or left and right Ctrl via a VBand USB adapter', when: 'Practising paddles on a keyboard, or with real paddles on a VBand adapter (A and B are the two standard iambic modes)' },
   ];
 </script>
 
@@ -68,12 +68,12 @@
   <div class="block">
     <h2>Lessons</h2>
     <ul>
-      <li>Start on Practice opens the first step of today's list. When you finish a step, a button above the drill opens the next one.</li>
-      <li>The lesson sets which characters the drills and Pocket use. Change it with the arrows on Practice or Pocket, or choose All lessons on Practice to see every lesson at once.</li>
-      <li>When a Copy drill or a Pocket Characters round scores 90% (Koch) or 80% (LICW), you are offered the next lesson. You can also move on any time with the arrows.</li>
-      <li>Each Koch lesson adds one character (the first adds two). Each LICW lesson adds up to three, through BC1 and then BC2. Students in an LICW class can start the carousel at the lesson they joined at: turn on In an LICW class in Settings.</li>
-      <li>On the LICW track, Practice lists the syllabus exercises for each stage, BC1 to ADV 3, TTR+ and OverLearn, with notes on how to do each one. Any exercise can play your own text: paste it or open a .txt file.</li>
-      <li>LICW strict mode, in Settings, follows LICW's method: no rhythm bars or character reference, your sending is shown only when you finish, receive drills show the answers at the end, and BC lessons use the straight key.</li>
+      <li>Pressing Start on Practice opens the first step of today's checklist. As you finish each step, a button above the drill takes you to the next one.</li>
+      <li>Your current lesson controls which characters appear in drills and Pocket. Move between lessons with the arrows on Practice or Pocket, or open All lessons to pick one directly.</li>
+      <li>Scoring 90% on Koch (or 80% on LICW) in a Copy drill or a Pocket Characters round offers the next lesson. You can also move on anytime with the arrows.</li>
+      <li>Koch lessons add one character at a time (starting with two). LICW lessons add up to three characters across BC1 and BC2. If you are in an LICW class, turn on In an LICW class in Settings to start the carousel where you joined.</li>
+      <li>On the LICW track, Practice lists the syllabus exercises for BC1 through ADV 3, TTR+ and OverLearn, each with short instructions. Any exercise can also play your own pasted text or a .txt file.</li>
+      <li>LICW strict mode (in Settings) follows the LICW method: hides rhythm bars and the character reference, holds your decoded sending and receive answers until the end, and keeps BC lessons on the straight key.</li>
     </ul>
   </div>
 
@@ -87,17 +87,17 @@
         {/each}
       </tbody>
     </table>
-    <p class="muted small">Change the input in <a href={href('setup')}>Setup</a> or Settings. The current one shows in the signal bar.</p>
+    <p class="muted small">Switch inputs anytime in <a href={href('setup')}>Setup</a> or Settings. The active input always shows in the signal bar.</p>
   </div>
 
   <div class="block">
     <h2>Keys</h2>
     <ul>
-      <li><span class="mono">Enter</span> starts a drill. <span class="mono">Esc</span> stops it if it has a Stop button, and otherwise leaves it.</li>
-      <li>On Radio, <span class="mono">Enter</span> starts listening and <span class="mono">Esc</span> stops it. The arrow keys move through the list of signals.</li>
-      <li><span class="mono">Alt + ↑</span> and <span class="mono">Alt + ↓</span> change the receive speed, except on the LICW track while lesson speeds are on.</li>
-      <li>On a phone or tablet every shortcut has a button.</li>
-      <li>On iPhone and iPad, sound starts from a tap: use Turn sound on, or any Start button. After that it plays even with the silent switch on.</li>
+      <li><span class="mono">Enter</span> starts a drill. <span class="mono">Esc</span> stops a running drill (or finishes early in Copy drill), and leaves it otherwise.</li>
+      <li>On Radio, <span class="mono">Enter</span> starts listening, <span class="mono">Esc</span> stops it, and the arrow keys move through the signal list.</li>
+      <li><span class="mono">Alt + ↑</span> and <span class="mono">Alt + ↓</span> adjust receive speed, unless LICW lesson speeds are active.</li>
+      <li>Every keyboard shortcut also has an on-screen button for phones and tablets.</li>
+      <li>On iPhone and iPad, tap Turn sound on (or any Start button) once to enable audio. After that it plays even with the silent switch on.</li>
     </ul>
   </div>
 </section>

@@ -169,7 +169,7 @@ test('audio paused by the system (as iOS does for a call): listening stops, with
   await page.evaluate(() => (window as unknown as { __ctxs: AudioContext[] }).__ctxs[0].suspend());
   await expect(
     page.getByRole('status').filter({
-      hasText: 'Listening stopped because the sound on this device was paused, for example by a call, another app or locking the screen. Press Start to listen again.',
+      hasText: 'Audio was interrupted (by a call, another app or screen lock), so listening stopped. Press Start to listen again.',
     }),
   ).toBeVisible({
     timeout: 5000,
@@ -320,14 +320,14 @@ test('24 signals: the list, Clear asks first, and the page at 360 px', async ({ 
   expect(dialogs).toHaveLength(1);
   // The question counts what Clear removes: the signals on screen, and those no longer listed whose text Save still has.
   const q = dialogs[0].match(
-    /^Clear all (\d+) signals(?: on screen)? and their text\? (?:(\d+) are on screen\. (\d+) signals? heard earlier (?:is|are) no longer listed, but (?:its|their) text is kept for Save all signals\. )?[\d,]+ characters will be gone\. To keep them, press Cancel and then Save all signals\.$/,
+    /^Clear all (\d+) signals(?: \((\d+) on screen\)\? (\d+) earlier signals? (?:is|are) off-screen but still saved for export\.| and their text\?) [\d,]+ characters will be lost \(use Save all signals first if you want to keep them\)\.$/,
   );
   expect(q, dialogs[0]).not.toBeNull();
   const [, all, shown, older] = q!;
   if (shown) {
     expect(Number(shown)).toBe(n);
     expect(Number(all)).toBe(n + Number(older));
-    expect(note).toBe(`${older} signal${older === '1' ? '' : 's'} heard earlier ${older === '1' ? 'is' : 'are'} no longer listed. ${older === '1' ? 'Its' : 'Their'} text is kept for Save all signals.`);
+    expect(note).toBe(`${older} earlier signal${older === '1' ? ' is' : 's are'} no longer listed, but ${older === '1' ? 'its' : 'their'} text is included in Save all signals.`);
   } else {
     expect(Number(all)).toBe(n);
     expect(note).toBe('');
@@ -452,7 +452,7 @@ test('focus after Clear and after Follow the signal that is sending stays on the
   // Clear with the keyboard.
   await page.getByRole('button', { name: 'Clear' }).focus();
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('status').filter({ hasText: 'The text of every signal is cleared.' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'All decoded text has been cleared.' })).toBeVisible();
   const afterClear = await active();
   observe(`focus after Follow the signal that is sending: ${afterAuto}; after Clear: ${afterClear}`);
   expect.soft(afterAuto, 'after Follow the signal that is sending').not.toBe('body');
@@ -639,10 +639,8 @@ test('while listening, the screen says what the numbers beside a signal mean', a
   observe(`following line: "${line}"`);
   expect(line).toMatch(/^Following \d+ Hz · (\d+ wpm|speed not known yet)( · strength: (strong|fair|weak))?( · quiet)?$/);
   for (const s of [
-    'For each signal, BeepBeep shows its pitch (how high the tone is, in Hz) and its speed in wpm (words per minute).',
-    'Strength says how far a signal stands above the noise: strong, fair or weak.',
-    'A signal marked quiet has not been heard for 30 seconds.',
-    '○ marks a sound BeepBeep could not read as a character.',
+    'Pitch is in Hz, speed is in wpm (words per minute), and strength (strong, fair or weak) reflects signal over noise.',
+    'Quiet means nothing heard for 30 seconds, and ○ marks an unreadable character.',
   ])
     await expect(page.locator('main .side').getByText(s, { exact: false })).toBeVisible();
 });
@@ -676,7 +674,7 @@ test('after Clear while stopped, an app update is no longer held off: the next m
   // Back on Radio, Clear: nothing is left to keep, so the next main screen loads the new version.
   await page.getByRole('link', { name: 'Radio' }).first().click();
   await page.getByRole('button', { name: 'Clear' }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'The text of every signal is cleared.' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'All decoded text has been cleared.' })).toBeVisible();
   const loaded = page.waitForEvent('load', { timeout: 15_000 });
   await page.getByRole('link', { name: 'Progress' }).first().click();
   await loaded;

@@ -68,10 +68,10 @@
   const lastFist = $derived([...list].reverse().map((s) => fistOf(s.fist)).find((f) => f) ?? null);
 
   const CHARTS = [
-    { title: 'Speed you practised copying at', unit: 'wpm', digits: 0, lower: false, points: () => receive },
-    { title: 'Your sending speed, as decoded', unit: 'wpm', digits: 0, lower: false, points: () => sent },
-    { title: 'Time before the voice, Time to recognise (TTR)', unit: 's', digits: 2, lower: true, points: () => ttr },
-    { title: 'Characters missed in a row, Sound surfing', unit: 'characters', digits: 1, lower: true, points: () => recovery },
+    { title: 'Copy practice speed', unit: 'wpm', digits: 0, lower: false, points: () => receive },
+    { title: 'Decoded sending speed', unit: 'wpm', digits: 0, lower: false, points: () => sent },
+    { title: 'Time to recognise (TTR) delay', unit: 's', digits: 2, lower: true, points: () => ttr },
+    { title: 'Sound surfing recovery', unit: 'characters', digits: 1, lower: true, points: () => recovery },
   ];
   const DAYS = 28;
   const daily = $derived(minutesByDay(list.filter((s) => isNum(s.at)).map((s) => ({ at: s.at, seconds: secs(s), sending: s.sending === true })), DAYS));
@@ -145,7 +145,7 @@
 
   {#if loaded && !list.length}
     <div class="empty">
-      <p>Your speeds, your accuracy and what to work on show here after your first session.</p>
+      <p>Your speeds, accuracy and focus areas appear here after your first session.</p>
       <Button kind="primary" href={href('practice')}>Go to Practice</Button>
     </div>
   {/if}
@@ -171,7 +171,7 @@
         <LineChart title={c.title} unit={c.unit} digits={c.digits} points={c.points()} lowerIsBetter={c.lower} />
       {/each}
     </div>
-    <p class="muted small">Each point is one day: the middle value of that day's sessions.</p>
+    <p class="muted small">Each point is one day, using the middle result from that day's sessions.</p>
   {/if}
 
   <div class="block">
@@ -184,8 +184,8 @@
     </div>
     <div class="note">
       <p class="muted small">
-        {heatOf === 'rx' ? 'Characters you copied' : 'Characters you sent, as the decoder received them'}, last {days} days. Characters
-        without a figure have no answers yet.
+        {heatOf === 'rx' ? 'How accurately you copied each character' : 'How accurately the decoder read each character you sent'} over the
+        last {days} days. Blank tiles have no data yet.
       </p>
       {#if charRows.length}<button type="button" class="tbtn" onclick={() => (charTable = !charTable)}>{charTable ? 'Heatmap' : 'Table'}</button>{/if}
     </div>
@@ -208,7 +208,7 @@
           </tbody>
         </table>
       </div>
-      <p class="muted small">Answer time: from the end of the sound to your first key press. Timing error: how far your dits, dahs and the gaps inside the character were from standard length, on average.</p>
+      <p class="muted small">Answer time runs from the end of the tone to your first key press. Timing error is how far your dits, dahs and inner gaps differed from standard timing, on average.</p>
     {:else}
       <ul class="heat">
         {#each chars as c (c.t)}
@@ -268,9 +268,9 @@
         <div><dt class="label">Dah length in dits</dt><dd class="num">{lastFist.dahRatio?.toFixed(1) ?? 'not measured'} <span class="muted">aim 3</span></dd></div>
         <div><dt class="label">Gap between letters</dt><dd class="num">{lastFist.charGap === null || lastFist.charGap === undefined ? 'none sent' : `${lastFist.charGap.toFixed(1)} units`} <span class="muted">aim 3</span></dd></div>
         <div><dt class="label">Gap between words</dt><dd class="num">{lastFist.wordGap === null || lastFist.wordGap === undefined ? 'none sent' : `${lastFist.wordGap.toFixed(1)} units`} <span class="muted">aim 7</span></dd></div>
-        <div><dt class="label">Dit to gap inside letters</dt><dd class="num">{lastFist.weighting?.toFixed(2) ?? 'not measured'} <span class="muted">aim 1.0</span></dd></div>
+        <div><dt class="label">Dit to inner gap</dt><dd class="num">{lastFist.weighting?.toFixed(2) ?? 'not measured'} <span class="muted">aim 1.0</span></dd></div>
       </dl>
-      <p class="muted small">A unit is one dit long at your speed.</p>
+      <p class="muted small">One unit equals one dit at your sending speed.</p>
     </div>
   {/if}
 
@@ -291,7 +291,7 @@
           {/each}
         </ul>
       {:else}
-        <p class="muted small">None yet. What you send in the sending drills appears here.</p>
+        <p class="muted small">No sends recorded yet. Anything you key in sending drills appears here.</p>
       {/if}
     </div>
   {:else}

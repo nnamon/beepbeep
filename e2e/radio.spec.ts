@@ -27,7 +27,7 @@ test('decodes PARIS and follows it at its pitch and speed', async ({ page }) => 
   expect(Math.abs(hz - 650), `pitch ${hz} Hz`).toBeLessThan(20);
   await expect(line).toContainText(/\b(19|20|21) wpm/, { timeout: 10_000 });
   // One station: nothing else is listed.
-  await expect(page.getByText('No other signals have been heard yet.')).toBeVisible();
+  await expect(page.getByText('No other signals heard yet.')).toBeVisible();
   // The signal bar shows the microphone listening, with no pitch (there may be many signals) and no speed of yours.
   const bar = page.getByRole('link', { name: /Open input setup/ }).first();
   await expect(bar).toContainText('Listening');
@@ -43,7 +43,7 @@ test('Stop lets the microphone go at once and keeps the text', async ({ page }) 
   await page.getByRole('button', { name: 'Stop' }).click();
   await expect.poll(() => liveTracks(page), { timeout: 3000 }).toBe(0);
   await expect(page.getByText('Mic off').first()).toBeVisible();
-  await expect(page.getByRole('status').filter({ hasText: 'BeepBeep has stopped listening. Press Start to listen again.' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Listening stopped. Press Start to listen again.' })).toBeVisible();
   await expect(box(page)).toContainText('PARIS');
   expect(await wake(page)).toContain('release@#/radio');
   // Start goes on from there.
@@ -106,7 +106,7 @@ test('Copy text copies the followed signal, and Save writes every signal with ti
   expect(lines[head + 1]).toMatch(/^\d\d:\d\d {2}PARIS PARIS/);
   // The browser may still ask, so the sentence says the file was handed over, and where to look.
   await expect(
-    page.getByRole('status').filter({ hasText: `BeepBeep gave your browser the text of every signal, with times, as ${download.suggestedFilename()}. Look for it in your downloads.` }),
+    page.getByRole('status').filter({ hasText: `Exported ${download.suggestedFilename()} with timestamps for every signal. Check your downloads.` }),
   ).toBeVisible();
 });
 
@@ -119,7 +119,7 @@ test('Clear with little text clears at once and goes on listening', async ({ pag
   await listen(page);
   await page.getByRole('button', { name: 'Clear' }).click();
   expect(dialogs).toEqual([]);
-  await expect(page.getByRole('status').filter({ hasText: 'The text of every signal is cleared.' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'All decoded text has been cleared.' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible();
   await expect(box(page)).toContainText('PARIS', { timeout: 20_000 });
 });

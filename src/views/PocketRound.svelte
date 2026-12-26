@@ -309,7 +309,7 @@
 
   {#if phase === 'ready'}
     <div class="center">
-      <p class="muted">A round has {ROUND} questions{stage === 'characters' ? `, made from the ${level.known.length} characters you know` : ''}.</p>
+      <p class="muted">This round asks {ROUND} questions{stage === 'characters' ? ` from the ${level.known.length} characters you know` : ''}.</p>
       <button type="button" class="play" onclick={begin} aria-label="Start the round"><Icon name="play" size={40} /></button>
       <span class="muted">Start</span>
     </div>
@@ -317,9 +317,9 @@
     <div class="center" aria-busy="true"></div>
   {:else if phase === 'empty'}
     {#if stage === 'custom'}
-      <p class="muted">Your custom set needs at least two characters or words. Add them on the Pocket screen.</p>
+      <p class="muted">Add at least two characters or words to your custom set on the Pocket screen.</p>
     {:else}
-      <p class="muted">There aren't enough {title.toLowerCase()} yet that use only the characters in {level.name}. Choose another round, or add your own to the custom set.</p>
+      <p class="muted">Your lesson ({level.name}) doesn't have enough characters for {title.toLowerCase()} yet. Pick another round, or build a custom set.</p>
     {/if}
   {:else if phase === 'learn'}
     <div class="center">
@@ -333,9 +333,9 @@
       <div><dt class="label">Replayed</dt><dd class="num big">{replayed.length}</dd></div>
     </dl>
     {#if opened}
-      <p class="opened">You scored {Math.round(threshold * 100)}% or more. Press Next lesson to move on to {opened.name}, which adds <span class="mono">{opened.added.map(displayToken).join(' ')}</span>.</p>
+      <p class="opened">You scored {Math.round(threshold * 100)}% or more. Move on to {opened.name} to add <span class="mono">{opened.added.map(displayToken).join(' ')}</span>.</p>
     {:else if stage === 'characters'}
-      <p class="muted">{log.length < ROUND ? `You finished after ${log.length} of ${ROUND}. Your answers are saved. ` : ''}Score {Math.round(threshold * 100)}% or more in a whole round to move on to the next lesson.</p>
+      <p class="muted">{log.length < ROUND ? `You stopped at ${log.length} of ${ROUND}, and your answers are saved. ` : ''}Score {Math.round(threshold * 100)}% or more across a full round to move on to the next lesson.</p>
     {/if}
     {#if missed.length}
       <h3>Missed</h3>

@@ -49,7 +49,7 @@ test('WebKit: Radio decodes a station, and Copy and Save each say what happened'
   await expect(box(page)).toContainText('PARIS PARIS', { timeout: 60_000 });
   await page.screenshot({ path: 'test-results/screens/audit-webkit-phone-listening.png' });
   await page.getByRole('button', { name: 'Copy text' }).tap();
-  await expect(status).toHaveText(/^(Copied the text of the signal at \d+ Hz\.|The text couldn't be copied\. Select it and copy it yourself, or use Save\.)$/);
+  await expect(status).toHaveText(/^(Copied the text of the signal at \d+ Hz\.|The text could not be copied to the clipboard\. Select it manually, or use Save all signals\.)$/);
   observe(`Copy: "${await status.innerText()}"; text: "${(await box(page).innerText()).replace(/\s+/g, ' ')}"`);
   const [download] = await Promise.all([page.waitForEvent('download', { timeout: 10_000 }), page.getByRole('button', { name: 'Save' }).tap()]);
   expect(download.suggestedFilename()).toMatch(/^beepbeep-radio-.*\.txt$/);

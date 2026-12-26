@@ -52,7 +52,7 @@ export function advice(i: AdviceInput): Advice[] {
     out.push({
       id: 'pair',
       title: `Tell ${a} and ${b} apart`,
-      why: `You mixed these two up ${top.count} times.`,
+      why: `You mixed these two up ${top.count} times in the last 30 days.`,
       action: 'Practise the pair',
       to: ['practice', 'pair', encodePart(top.want), encodePart(top.got)],
     });
@@ -62,22 +62,19 @@ export function advice(i: AdviceInput): Advice[] {
     out.push({
       id: 'weak',
       title: `Copy ${list(weak.map((c) => displayToken(c.t)))}`,
-      why: `You copied ${weak.length > 1 ? 'these' : 'it'} right ${list(weak.map((c) => `${Math.round(c.accuracy * 100)}%`))} of the time in the last 30 days. They come up more often in a Pocket round.`.replace(
-        'They come',
-        weak.length > 1 ? 'They come' : 'It comes',
-      ),
+      why: `You hit ${list(weak.map((c) => `${Math.round(c.accuracy * 100)}%`))} over the last 30 days; a Pocket round brings ${weak.length > 1 ? 'them' : 'it'} up more often.`,
       action: 'Start a Pocket round',
       to: ['pocket', 'round', 'characters'],
     });
   }
   const timing = i.fist && timingNote(i.fist);
-  if (timing) out.push({ id: 'timing', title: 'Spacing and rhythm of your sending', why: `Last time you sent: ${timing}`, action: 'Open the Send drill', to: ['practice', 'send'] });
+  if (timing) out.push({ id: 'timing', title: 'Sending timing', why: `From your last send: ${timing}`, action: 'Open the Send drill', to: ['practice', 'send'] });
   // A week with little practice says nothing about the balance.
   if (i.week.seconds >= 20 * 60 && i.week.sending / i.week.seconds < 0.2) {
     out.push({
       id: 'sending',
       title: 'Send more',
-      why: `Sending was ${Math.round((i.week.sending / i.week.seconds) * 100)}% of your practice in the last 7 days, aim 20% or more.`,
+      why: `Sending was ${Math.round((i.week.sending / i.week.seconds) * 100)}% of your practice in the last 7 days (aim for 20% or more).`,
       action: 'Open Hear it, send it',
       to: ['practice', 'hear-send'],
     });
