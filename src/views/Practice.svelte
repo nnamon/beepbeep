@@ -549,6 +549,7 @@
   }
 
   .up-name {
+    text-wrap: balance;
     font-size: var(--size-big);
     font-weight: var(--weight-strong);
     line-height: 1.2;

@@ -2,6 +2,7 @@
   // For someone who has just opened BeepBeep: the first step is only listening,
   // so Start needs nothing from them. A test tone checks the sound, and how
   // they will send can wait. Kept small, so Today and its Start stay in view.
+  import { MediaQuery } from 'svelte/reactivity';
   import Segmented from './Segmented.svelte';
   import Button from './Button.svelte';
   import { playCw } from '../lib/train/session';
@@ -19,6 +20,10 @@
     { value: 'touch', label: 'Touch key' },
     { value: 'straight', label: 'Straight key' },
   ];
+  const names: Partial<Record<InputSource, string>> = { mic: 'the microphone', touch: 'the touch key on screen' };
+  const name = $derived(names[settings.input] ?? 'keys on the keyboard');
+  const phone = new MediaQuery('max-width: 700px');
+  const narrow = $derived(phone.current);
 </script>
 
 <section class="start" aria-labelledby="start-h">
@@ -29,9 +34,14 @@
   </p>
   <div class="send">
     <Button onclick={() => playCw('V', { plain: true })}>Play a test sound</Button>
-    <span class="label">Later, send with</span>
-    <Segmented label="How you will send" bind:value={settings.input} options={inputs} />
-    <p class="muted how">{how[settings.input] ?? how.straight}</p>
+    <!-- A phone has room for the sound and one line; the choice itself is in Setup. -->
+    {#if narrow}
+      <p class="muted how">Later, you'll send with {name}. <a href={href('setup')}>Change</a></p>
+    {:else}
+      <span class="label">Later, send with</span>
+      <Segmented label="How you will send" bind:value={settings.input} options={inputs} />
+      <p class="muted how">{how[settings.input] ?? how.straight}</p>
+    {/if}
   </div>
 </section>
 
@@ -85,7 +95,8 @@
   @media (max-width: 700px) {
     .start {
       grid-template-columns: minmax(0, 1fr);
-      padding: var(--s-half) var(--s-1) var(--s-1);
+      padding: var(--s-1) var(--s-2);
+      row-gap: var(--s-1);
     }
 
     /* The sentence says it; the heading stays for screen readers. */
@@ -98,20 +109,16 @@
     }
 
     .first {
+      align-items: flex-start;
       justify-content: space-between;
     }
 
-    .send {
-      flex-wrap: wrap;
+    .dismiss {
+      margin: calc(-1 * var(--s-1)) calc(-1 * var(--s-1)) 0 0;
     }
 
-    .send :global(.seg) {
-      flex: 1 1 100%;
-    }
-
-    .send :global(.seg button) {
-      flex: 1 1 auto;
-      padding: 0 var(--s-1);
+    .how {
+      flex: 1 1 140px;
     }
   }
 </style>

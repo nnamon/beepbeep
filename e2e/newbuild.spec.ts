@@ -172,6 +172,9 @@ test('a QSO in progress holds the reload off until it ends', async ({ page }) =>
 
   await update(page);
   // Leaving the QSO keeps it, paused, in this page: no reload.
+  // On a phone the QSO has the whole screen: its back arrow is the way out.
+  const back = page.locator('main .back');
+  if (page.viewportSize()!.width <= 760) await back.click();
   await page.getByRole('link', { name: 'Progress' }).first().click();
   await expect(page).toHaveURL(/#\/progress$/);
   await page.waitForTimeout(500);

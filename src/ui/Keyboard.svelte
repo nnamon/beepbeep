@@ -125,8 +125,12 @@
     touch-action: manipulation;
   }
 
-  .disabled {
+  .disabled .row {
     opacity: 0.5;
+  }
+
+  .disabled .desk span {
+    visibility: hidden;
   }
 
   .desk {

@@ -110,6 +110,23 @@ test('Tell two apart: any two characters, and both play again after a miss', asy
   await expect(page.getByText('Which one did you hear?')).toBeVisible();
 });
 
+test('Tell two apart: a pair chosen before your mix-ups have loaded stays chosen', async ({ page }) => {
+  await settings(page, { ...BASE, level: { koch: 'koch-10', licw: 'licw-bc1-REA' } });
+  // Storage that opens a second and a half late, as on a busy phone.
+  await page.addInitScript(() => {
+    const add = IDBOpenDBRequest.prototype.addEventListener;
+    IDBOpenDBRequest.prototype.addEventListener = function (this: IDBOpenDBRequest, type: string, fn: EventListener, o?: boolean | AddEventListenerOptions) {
+      add.call(this, type, type === 'success' ? (e: Event) => setTimeout(() => fn.call(this, e), 1500) : fn, o);
+    } as typeof add;
+  });
+  await page.goto('./#/practice/pair');
+  await page.getByLabel('First character').selectOption('U');
+  await page.getByLabel('Second character').selectOption('R');
+  await page.waitForTimeout(2500);
+  await expect(page.getByLabel('First character')).toHaveValue('U');
+  await expect(page.getByLabel('Second character')).toHaveValue('R');
+});
+
 test('a computer types answers on its own keyboard, and can show the keys', async ({ page }) => {
   test.skip(phone(page), 'phones always show the keys');
   await settings(page, { ...BASE, level: { koch: 'koch-10', licw: 'licw-bc1-REA' } });
@@ -189,4 +206,13 @@ test('Progress: a tile shows what is known about its character', async ({ page }
   await expect(page.locator('#char-detail').getByRole('button', { name: 'Hear it' })).toBeVisible();
   // Nothing on the screen scrolls sideways on a phone.
   if (phone(page)) expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+});
+
+test('a new user on a phone sees Start without scrolling', async ({ page }) => {
+  test.skip(!phone(page), 'phones only');
+  await page.goto('./#/practice');
+  await expect(page.getByText("You don't need a Morse key yet")).toBeVisible();
+  const start = (await page.locator('.today').getByRole('button', { name: /^Start/ }).or(page.locator('.today').getByRole('link', { name: /^Start/ })).first().boundingBox())!;
+  const bar = (await page.locator('.tabbar').boundingBox())!;
+  expect(start.y + start.height).toBeLessThanOrEqual(bar.y);
 });

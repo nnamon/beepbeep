@@ -74,7 +74,8 @@ async function key(page: Page, text: string, wpm = WPM): Promise<number> {
 const status = (page: Page) => page.locator('.run .status');
 const playing = (page: Page) => page.evaluate(() => (window as unknown as { __active: number }).__active);
 const yours = async (page: Page) => (await page.locator('.log .line.mine').allInnerTexts()).map((l) => l.replace(/^You\s*/, '').replace(/\s+/g, ' ').trim());
-const theirs = async (page: Page) => (await page.locator('.log .line:not(.mine)').allInnerTexts()).map((l) => l.replace(/\s+/g, ' ').trim());
+// The log shows the newest first; this gives it oldest first.
+const theirs = async (page: Page) => (await page.locator('.log .line:not(.mine)').allInnerTexts()).map((l) => l.replace(/\s+/g, ' ').trim()).reverse();
 
 /** Records each change of the status, with the page's own clock, so a busy test machine can't blur the timing. */
 async function watchStatus(page: Page) {

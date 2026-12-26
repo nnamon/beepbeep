@@ -21,7 +21,7 @@ const filled = (page: Page) =>
     probe.style.color = 'var(--signal)';
     const amber = getComputedStyle(probe).color;
     probe.remove();
-    return [...document.querySelectorAll<HTMLElement>('button, a')].filter((b) => b.checkVisibility() && getComputedStyle(b).backgroundColor === amber).map((b) => b.innerText.trim());
+    return [...document.querySelectorAll<HTMLElement>('button, a')].filter((b) => b.checkVisibility() && getComputedStyle(b).backgroundColor === amber).map((b) => b.innerText.replace(/\s+Enter$/, '').trim());
   });
 
 async function noViolations(page: Page) {
@@ -170,8 +170,12 @@ test('a lesson chosen on the LICW track leaves a later stage for the carousel', 
 test('Start here: how you will send is kept, and Dismiss takes it away for good', async ({ page }) => {
   await page.goto('./#/practice');
   const start = page.locator('section', { has: page.getByRole('heading', { name: 'Start here' }) });
-  await start.getByRole('radio', { name: 'Touch key' }).click();
-  await expect(start.getByText(/A touch pad appears at the bottom/)).toBeVisible();
+  // A phone says what it will use, with a link to Setup to change it; a wide screen offers the choice here.
+  if (page.viewportSize()!.width <= 700) await expect(start.getByRole('link', { name: 'Change' })).toHaveAttribute('href', '#/setup');
+  else {
+    await start.getByRole('radio', { name: 'Touch key' }).click();
+    await expect(start.getByText(/A touch pad appears at the bottom/)).toBeVisible();
+  }
   await noViolations(page);
   await start.getByRole('button', { name: 'Dismiss' }).click();
   await expect(start).toHaveCount(0);

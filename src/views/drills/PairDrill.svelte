@@ -42,8 +42,10 @@
     const mixed = mixedPairs(await confusions().catch(() => []), level.known);
     if (stage !== 'ready') return;
     const mine = pairChoices(mixed, level.known, level.added);
-    choices = linked ? [linked, ...mine.filter((p) => !(p.includes(linked[0]) && p.includes(linked[1])))].slice(0, 6) : mine;
-    if (!linked) chosen = idOf(choices[0]);
+    // A pair from the link, or already chosen while this was loading, stays chosen.
+    const keep = linked ?? (chosen === idOf(first[0]) ? null : pair);
+    choices = keep ? [keep, ...mine.filter((p) => !(p.includes(keep[0]) && p.includes(keep[1])))].slice(0, 6) : mine;
+    if (!keep) chosen = idOf(choices[0]);
   });
 
   /** Any two characters of the lesson, chosen by name. */

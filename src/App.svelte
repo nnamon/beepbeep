@@ -153,7 +153,7 @@
     <a class="mark" href={href('practice')}><Logo /><span class="word">BeepBeep</span></a>
     <!-- The version opens its history: what changed in each version. -->
     <a class="ver num" href={href('changes')} title="Version history"
-      ><span>v{__APP_VERSION__}</span><span class="sep">{' · '}</span><span class="sep">{__APP_BUILD__}</span><span class="visually-hidden">, version history</span></a
+      ><span>v{__APP_VERSION__}</span><span class="sep">{' · '}</span><span>{__APP_BUILD__}</span><span class="visually-hidden">, version history</span></a
     >
     <nav class="nav" aria-label="Main">
       {#each tabs as t (t.id)}

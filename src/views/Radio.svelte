@@ -581,7 +581,7 @@
 
 <!-- Facts about a signal on one line, a dot between them; a screen reader hears commas. -->
 {#snippet facts(items: string[])}{#each items.filter(Boolean) as f, k (k)}<span>{#if k}<span class="sep" aria-hidden="true">·</span><span class="visually-hidden">, </span>{/if}<span
-      >{#if f.startsWith('strength: ')}<span class="pre">strength: </span>{f.slice(10)}{:else}{f}{/if}</span
+      >{#if f.startsWith('strength: ')}<span class="pre">strength:</span>{' '}{f.slice(10)}{:else}{f}{/if}</span
     ></span>{/each}{/snippet}
 
 {#snippet text(s: string)}{#each parts(s) as p, k (k)}{#if p.kind === 'prosign'}<span class="prosign">{p.text}</span>{:else if p.kind === 'unreadable'}<span
