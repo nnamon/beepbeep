@@ -85,6 +85,7 @@ Use these terms and only these. If you need a new term, add it here first.
 | Microphone, Touch key, Straight key, Paddles A, Paddles B | The inputs. The last three are keyboard keys; say "on the keyboard" where it isn't obvious. | Keyboard iambic A |
 | VBand USB adapter | A USB adapter that plugs a real straight key or paddles into a computer as keyboard keys: left Ctrl for a straight key or the dit paddle, right Ctrl for the dah paddle. Say "VBand USB adapter" the first time on a screen. | VBand interface, dongle |
 | Spot the new character | BeepBeep's drill for picking out a new sound. | Familiarity (that is the LICW exercise) |
+| Tell two apart | BeepBeep's drill that plays only two characters, the ones you mix up. | contrast, minimal pairs |
 | Hear it, send it | BeepBeep's drill: copy something, then send it back. The LICW sending exercises open it under this name. | Sending practice |
 | Speed Racing | The LICW exercises where a word plays at falling speeds. | Speed Racer |
 | TTR | Time to recognise. Spell it out on first use on a screen. | |

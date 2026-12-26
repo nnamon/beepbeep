@@ -49,7 +49,7 @@ test('in a class, Practice lists the class exercises for your carousel group', a
   // Past the carousel the header shows the stage and its speed, not a BC lesson.
   await expect(page.getByText('Stage INT 2')).toBeVisible();
   await expect(page.getByText('New in this lesson')).toHaveCount(0);
-  await expect(page.locator('.level')).not.toContainText('BC2 ·');
+  await expect(page.locator('.lesson')).not.toContainText('BC2 ·');
   await expect(page.getByText('Receive speed', { exact: true }).locator('..')).toContainText('16');
   await expect(page.getByText('Characters known').locator('..')).toContainText('43');
 });

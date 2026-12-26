@@ -47,4 +47,13 @@ describe("today's session", () => {
     expect(steps.map((s) => s.id)).toEqual(['spot', 'copy', 'ttr', 'send', 'weak', 'more']);
     expect(steps.find((s) => s.id === 'weak')!.title).toBe('Pocket round for K M');
   });
+
+  it('adds a round on the two characters you mix up, last and optional', () => {
+    const steps = todaySteps({ ...base, track: 'koch', mixed: { want: '?', got: '/' } });
+    const pair = steps[steps.length - 1];
+    expect(pair).toMatchObject({ id: 'pair', optional: true, title: 'Tell two apart: ? and /' });
+    // ? and / would end the address or split it: they go in encoded.
+    expect(pair.to).toEqual(['practice', 'pair', '%3F', '%2F']);
+    expect(todaySteps({ ...base, track: 'koch', mixed: null }).some((s) => s.id === 'pair')).toBe(false);
+  });
 });

@@ -100,17 +100,20 @@ describe('audit: talking in the audio a new channel hears again', () => {
     // at 15 s. At 15 s the new channel hears the 6 seconds before the station
     // began again, and the talking at its pitch comes out as marks ahead of the
     // call (T T E, ...) and throws the reading of the whole over.
-    const cer = (at: number) => {
-      const band: Band = { stations: [{ name: 'A', pitch: 700, wpm: 20, sends: [{ text: 'EI7HDK DE CT1EHK = R TNX SEAN K', at }] }], seconds: at + 22, noise: { snrDb: 18 }, voice: { db: 3 }, passband: SSB, seed: 23 };
+    // Over 12 voices and noises: on any one of them either start can read 20% better by chance.
+    const cer = (at: number, seed: number) => {
+      const band: Band = { stations: [{ name: 'A', pitch: 700, wpm: 20, sends: [{ text: 'EI7HDK DE CT1EHK = R TNX SEAN K', at }] }], seconds: at + 22, noise: { snrDb: 18 }, voice: { db: 3 }, passband: SSB, seed };
       const b = renderBand(band, FS);
       const heard = listenPlain(b.samples, FS);
       const s = scoreBand(b.truth, heard.channels.map((x) => ({ pitch: x.hz, text: x.settled })));
-      return { cer: s.stations[0].cer, text: heard.channels.map((c) => c.settled).join(' | ') };
+      return s.stations[0].cer;
     };
-    const first = cer(0.6);
-    const later = cer(15);
-    console.log(`voice +3 dB: station first ${(first.cer * 100).toFixed(1)}% "${first.text}"; after 15 s of talking ${(later.cer * 100).toFixed(1)}% "${later.text}"`);
-    expect(later.cer).toBeLessThanOrEqual(first.cer + 0.1);
+    const seeds = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 23];
+    const mean = (at: number) => seeds.reduce((sum, seed) => sum + cer(at, seed), 0) / seeds.length;
+    const first = mean(0.6);
+    const later = mean(15);
+    console.log(`voice +3 dB, ${seeds.length} clips: station first ${(first * 100).toFixed(1)}%; after 15 s of talking ${(later * 100).toFixed(1)}%`);
+    expect(later).toBeLessThanOrEqual(first + 0.1);
   }, 120_000);
 });
 

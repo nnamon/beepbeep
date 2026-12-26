@@ -1,0 +1,89 @@
+<script lang="ts">
+  // While you work through Today: which step this drill is, and, once it is
+  // done, a button for the next one. Above the drill on every screen a step opens.
+  import Button from './Button.svelte';
+  import { href, route } from '../lib/state/router.svelte';
+  import { isDone, nextStep, stepAt, steps } from '../lib/state/today.svelte';
+
+  const step = $derived(stepAt(route.path));
+  const required = $derived(steps().filter((s) => !s.optional));
+  const at = $derived(step ? required.findIndex((s) => s.id === step.id) : -1);
+  const done = $derived(!!step && isDone(step));
+  const next = $derived(nextStep());
+  const where = $derived(at >= 0 ? `Today, step ${at + 1} of ${required.length}` : 'Today, extra practice');
+</script>
+
+{#if step}
+  <section class="today-bar" class:done aria-label="Today">
+    <span class="track" aria-hidden="true">
+      {#each required as s, i (s.id)}<span class:full={isDone(s)} class:here={i === at}></span>{/each}
+    </span>
+    <span class="where" role="status"
+      >{where}{#if done}{next ? '. This step is done.' : '. Every step is done.'}{/if}</span
+    >
+    {#if done}
+      {#if next}<Button kind="primary" href={href(...next.to)}>Next: {next.title}</Button>
+      {:else}<Button kind="primary" href={href('practice')}>Back to Practice</Button>{/if}
+    {/if}
+  </section>
+{/if}
+
+<style>
+  .today-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-1) var(--s-2);
+    width: 100%;
+    max-width: calc(1120px + var(--safe-left) + var(--safe-right));
+    margin: 0 auto;
+    padding: var(--s-1) calc(var(--s-3) + var(--safe-right)) 0 calc(var(--s-3) + var(--safe-left));
+    font-size: var(--size-s);
+    color: var(--muted);
+  }
+
+  .track {
+    display: inline-flex;
+    gap: var(--s-half);
+  }
+
+  .track span {
+    width: var(--s-2);
+    height: var(--s-half);
+    border-radius: 1px;
+    background: var(--line);
+  }
+
+  .track .here {
+    background: var(--muted);
+  }
+
+  .track .full {
+    background: var(--signal);
+  }
+
+  .where {
+    flex: 1 1 auto;
+  }
+
+  .done .where {
+    color: var(--ink);
+  }
+
+  .today-bar :global(.btn) {
+    max-width: 100%;
+    white-space: normal;
+  }
+
+  @media (max-width: 760px) {
+    .today-bar {
+      padding: var(--s-1) calc(var(--s-2) + var(--safe-right)) 0 calc(var(--s-2) + var(--safe-left));
+    }
+  }
+
+  @media (max-width: 600px) {
+    .today-bar :global(.btn) {
+      flex: 1 1 100%;
+    }
+  }
+</style>

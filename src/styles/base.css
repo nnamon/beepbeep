@@ -38,8 +38,10 @@ p {
 }
 
 h1 {
-  font-size: var(--size-l);
+  font-size: var(--size-big);
   font-weight: var(--weight-strong);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
 }
 
 h2 {

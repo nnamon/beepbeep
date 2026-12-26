@@ -17,13 +17,21 @@
   --fault: #e5484d;
   --scrim: rgb(0 0 0 / 55%);
 
+  /* Accuracy by character on Progress: five steps, each mixed from the theme's own colours. Text on 1 to 3 is --ink. */
+  --heat-1: color-mix(in srgb, var(--signal) 8%, var(--surface));
+  --heat-2: color-mix(in srgb, var(--signal) 22%, var(--surface));
+  --heat-3: color-mix(in srgb, var(--signal) 38%, var(--surface));
+  --heat-4: color-mix(in srgb, var(--signal) 68%, var(--surface));
+  --heat-5: var(--signal);
+  --heat-4-ink: #0f1113;
+
   /* Type */
   --font-ui: 'Atkinson Hyperlegible Next', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'Atkinson Hyperlegible Mono', ui-monospace, 'SF Mono', Menlo, monospace;
   --size-s: 13px;
   --size-m: 15px;
   --size-l: 20px;
-  /* Text read from across a room on a phone (Radio); wider screens use --size-xl. */
+  /* Main headings, and text read from across a room on a phone (Radio); wider screens use --size-xl there. */
   --size-big: 28px;
   --size-xl: 40px;
   /* Text in text boxes. iOS Safari zooms into any text box under 16 px and stays zoomed, so touch screens get 16. */

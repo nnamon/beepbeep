@@ -457,7 +457,7 @@
         <div class="following">
           <span class="led" class:on={followed.keying} aria-hidden="true"></span>
           <span class="facts"
-            >{@render facts([`Following the signal at ${Math.round(followed.pitch)} Hz`, speed(followed), strength(followed), quiet(followed) ? 'quiet' : ''])}</span
+            >{@render facts([`Following ${Math.round(followed.pitch)} Hz`, speed(followed), strength(followed), quiet(followed) ? 'quiet' : ''])}</span
           >
         </div>
 
@@ -500,7 +500,7 @@
         <h2 id="others-heading">Other signals</h2>
         <p class="small muted">
           {chosen === null
-            ? 'The large text follows the signal that is sending now. Choose another signal to follow it instead.'
+            ? 'Choose a signal to follow it in the large text.'
             : 'The large text follows the signal you chose.'}
         </p>
         {#if chosen !== null}<div class="back-auto"><Button kind="quiet" onclick={followSending}>Follow the signal that is sending</Button></div>{/if}
@@ -542,7 +542,7 @@
           </p>
         {/if}
         <p class="small muted">
-          For each signal, BeepBeep shows its pitch (how high the tone is, in Hz) and its speed in wpm (words per minute). Strength says
+          Unless you choose a signal, the large text follows the one that is sending now. For each signal, BeepBeep shows its pitch (how high the tone is, in Hz) and its speed in wpm (words per minute). Strength says
           how far a signal stands above the noise: strong, fair or weak. A signal marked quiet has not been heard for 30 seconds. ○ marks
           a sound BeepBeep could not read as a character. While you scroll back to read, the large text stays on the same signal.
         </p>
@@ -850,7 +850,7 @@
    */
   @media (max-width: 760px) and (min-height: 501px) {
     .box {
-      --box-height: max(160px, calc(100dvh - var(--safe-top) - var(--tabbar) - 445px));
+      --box-height: max(160px, calc(100dvh - var(--safe-top) - var(--tabbar) - 460px));
 
       padding: var(--s-1) var(--s-2);
       font-size: var(--size-big);

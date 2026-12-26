@@ -1,0 +1,188 @@
+// Working through Today from one step to the next, choosing a lesson, the
+// Tell two apart drill, and ending a round early.
+import AxeBuilder from '@axe-core/playwright';
+import { test, expect, type Page } from '@playwright/test';
+import { BASE, instrument, played, sessions, settings } from './probe';
+import { seed } from './seed';
+
+const koch = (n: number, more: Record<string, unknown> = {}) => ({ ...BASE, track: 'koch', guideSeen: true, level: { koch: `koch-${n}`, licw: 'licw-bc1-REA' }, ...more });
+const cw = async (page: Page) => (await played(page)).filter((p) => p.kind === 'cw').map((p) => p.text);
+
+/** The next thing played after the first `n`. */
+async function heard(page: Page, n: number): Promise<string> {
+  await expect.poll(async () => (await cw(page)).length, { timeout: 15_000 }).toBeGreaterThan(n);
+  return (await cw(page))[n];
+}
+
+async function noViolations(page: Page) {
+  const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+  expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([]);
+}
+
+test('Today: Start opens the first step, a finished step offers the next, and Practice carries on from there', async ({ page }) => {
+  await instrument(page);
+  await settings(page, koch(5));
+  await page.goto('./#/practice');
+  const bar = page.locator('.today-bar');
+  await expect(bar).toHaveCount(0);
+  await page.locator('.today').getByRole('link', { name: 'Start' }).click();
+  await expect(page).toHaveURL(/#\/practice\/familiarity$/);
+  await expect(bar).toContainText('Today, step 1 of 4');
+  await expect(bar.getByRole('link')).toHaveCount(0);
+  // Another step, straight from the list.
+  await page.goto('./#/practice');
+  await page.locator('.steps').getByRole('link', { name: /Copy drill/ }).click();
+  await expect(bar).toContainText('Today, step 2 of 4');
+  await page.getByRole('button', { name: 'Start' }).click();
+  await heard(page, 0);
+  await page.waitForTimeout(1500);
+  await page.keyboard.press('Q');
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'Finish now' }).click();
+  await expect(page.getByText('You finished after 1 of 20.')).toBeVisible();
+  // Done as soon as the session is saved, without leaving the drill. The first step is still to do, so it is next.
+  await expect(bar).toContainText('This step is done.');
+  await bar.getByRole('link', { name: 'Next: Spot the new character: A' }).click();
+  await expect(page).toHaveURL(/#\/practice\/familiarity$/);
+  await page.goto('./#/practice');
+  await expect(page.locator('.today').getByRole('link', { name: 'Continue' })).toBeVisible();
+  await expect(bar).toHaveCount(0);
+  // Opened from the list of all drills, a drill is not part of the session.
+  await page.locator('.modes').getByRole('link', { name: /^Copy drill/ }).click();
+  await expect(page.getByRole('heading', { name: 'Copy drill' })).toBeVisible();
+  await expect(bar).toHaveCount(0);
+});
+
+test('Copy drill: a round finished early is saved but opens no lesson', async ({ page }) => {
+  await instrument(page);
+  await settings(page, koch(5));
+  await page.goto('./#/practice/copy/chars');
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.getByRole('button', { name: 'Finish now' })).toHaveCount(0);
+  const item = await heard(page, 0);
+  await page.keyboard.press(item);
+  await expect(page.getByText('Sent', { exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByText('100% of characters')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Next lesson' })).toHaveCount(0);
+  await expect.poll(async () => (await sessions(page)).map((s) => [s.mode, s.items])).toEqual([['copy', 1]]);
+  // Nothing plays on after the end.
+  const n = (await cw(page)).length;
+  await page.waitForTimeout(1500);
+  expect((await cw(page)).length).toBe(n);
+});
+
+test('Pocket: Finish now ends the round and keeps the answers', async ({ page }) => {
+  await instrument(page);
+  await settings(page, koch(5));
+  await page.goto('./#/pocket/round/words');
+  await page.getByRole('button', { name: 'Start the round' }).click();
+  await heard(page, 0);
+  await page.waitForTimeout(1500);
+  await page.keyboard.press('Q');
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'Finish now' }).click();
+  await expect(page.getByText('0 of 1')).toBeVisible();
+  await expect.poll(async () => (await sessions(page)).map((s) => s.items)).toEqual([1]);
+});
+
+test('Tell two apart: a miss shows and plays both, a right answer moves on, Stop saves', async ({ page }) => {
+  await instrument(page);
+  await settings(page, koch(43));
+  // ? and / must survive the address.
+  await page.goto('./#/practice/pair/%3F/%2F');
+  await expect(page.getByRole('radio', { name: '? and /' })).toBeChecked();
+  await page.getByRole('button', { name: 'Start' }).click();
+  const pads = page.getByRole('group', { name: 'Answers' });
+  const first = await heard(page, 0);
+  expect(['?', '/']).toContain(first);
+  await page.waitForTimeout(300);
+  const other = first === '?' ? '/' : '?';
+  await pads.getByRole('button', { name: other, exact: true }).click();
+  await expect(page.getByText(`It was ${first}. You pressed ${other}.`)).toBeVisible();
+  // Both play, the right one first.
+  await expect.poll(() => cw(page), { timeout: 10_000 }).toEqual([first, first, other]);
+  await noViolations(page);
+  await page.getByRole('button', { name: 'Next' }).click();
+  const second = await heard(page, 3);
+  await page.waitForTimeout(300);
+  await page.keyboard.press(second);
+  await heard(page, 4);
+  await expect(page.locator('.count')).toHaveText('3 / 20');
+  await page.getByRole('button', { name: 'Stop' }).click();
+  await expect(page.getByText('1 of 2 right', { exact: true }).first()).toBeVisible();
+  await expect.poll(async () => (await sessions(page)).map((s) => [s.mode, s.items, s.accuracy])).toEqual([['pair', 2, 0.5]]);
+});
+
+test('Tell two apart in LICW strict mode: no rhythm, and no answer until the end', async ({ page }) => {
+  await instrument(page);
+  await settings(page, koch(5, { track: 'licw', licwAsked: true, licwStrict: true }));
+  await page.goto('./#/practice/pair/R/A');
+  await expect(page.locator('.rhythm')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Start' }).click();
+  const first = await heard(page, 0);
+  await page.waitForTimeout(300);
+  await page.keyboard.press(first === 'R' ? 'A' : 'R');
+  await heard(page, 1);
+  await expect(page.getByText(/^It was/)).toHaveCount(0);
+  await expect(page.locator('.it')).toHaveCount(0);
+});
+
+test('choosing a lesson makes it the one the drills use', async ({ page }) => {
+  await settings(page, koch(1));
+  await page.goto('./#/practice');
+  await page.getByRole('link', { name: 'All lessons' }).click();
+  await expect(page.getByRole('button', { name: /^Lesson 1, your lesson/ })).toBeVisible();
+  await noViolations(page);
+  await page.getByRole('button', { name: /^Lesson 12\b/ }).click();
+  await expect(page).toHaveURL(/#\/practice$/);
+  await expect(page.locator('.stepper')).toContainText('Lesson 12');
+  await page.goto('./#/practice/copy');
+  await expect(page.locator('.eyebrow')).toContainText('Lesson 12');
+});
+
+test('a lesson chosen on the LICW track leaves a later stage for the carousel', async ({ page }) => {
+  await settings(page, koch(1, { track: 'licw', licwAsked: true, licwClass: 'int1' }));
+  await page.goto('./#/practice/lessons');
+  await page.getByRole('button', { name: /^BC2 · QXV/ }).click();
+  await expect(page.locator('.stepper')).toContainText('BC2 · QXV');
+});
+
+test('Start here: how you will send is kept, and Dismiss takes it away for good', async ({ page }) => {
+  await page.goto('./#/practice');
+  const start = page.locator('section', { has: page.getByRole('heading', { name: 'Start here' }) });
+  await start.getByRole('radio', { name: 'On the screen' }).click();
+  await expect(start.getByText(/A pad shows at the bottom/)).toBeVisible();
+  await noViolations(page);
+  await start.getByRole('button', { name: 'Dismiss' }).click();
+  await expect(start).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('.today')).toBeVisible();
+  await expect(start).toHaveCount(0);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('beepbeep.settings.v1')!).input)).toBe('touch');
+});
+
+for (const theme of ['dark', 'light', 'paper']) {
+  test(`Progress, ${theme}: what to work on opens its drill, and every colour step is readable`, async ({ page }) => {
+    await settings(page, koch(40, { theme }));
+    await page.goto('./#/progress');
+    await page.waitForTimeout(400);
+    await seed(page);
+    // One character on each step of the scale.
+    await page.evaluate(async () => {
+      const db: IDBDatabase = await new Promise((res) => (indexedDB.open('beepbeep', 1).onsuccess = (e) => res((e.target as IDBOpenDBRequest).result)));
+      const tx = db.transaction('items', 'readwrite');
+      ['K', 'M', 'R', 'S', 'U'].forEach((c, i) => {
+        const right = [3, 6, 7, 8, 10][i];
+        tx.objectStore('items').put({ key: `rx:${c}`, heat: 1, seen: 10, correct: right, avgMs: 900, recent: [], lastSeen: Date.now(), log: Array.from({ length: 10 }, (_, k) => [Date.now(), k < right ? 1 : 0, 800]) });
+      });
+      await new Promise((r) => (tx.oncomplete = r));
+      db.close();
+    });
+    await page.reload();
+    for (const s of ['s1', 's2', 's3', 's4', 's5']) await expect(page.locator(`.heat li.${s}`).first()).toBeVisible();
+    await noViolations(page);
+    await page.getByRole('link', { name: 'Practise the pair' }).click();
+    await expect(page.getByRole('radio', { name: 'H and 5' })).toBeChecked();
+  });
+}

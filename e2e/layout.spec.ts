@@ -345,7 +345,6 @@ const TARGETS: { route: string; settings?: Record<string, unknown>; targets: (p:
       p.locator('header a.mark'),
       p.locator('header').getByRole('link', { name: 'Settings' }),
       p.locator('header').getByRole('link', { name: 'Guide' }),
-      p.locator('.signal-strip a'),
       p.getByRole('button', { name: 'Turn sound on' }),
       p.getByRole('radio', { name: 'Koch' }),
       p.getByRole('button', { name: 'Dismiss' }),
@@ -357,7 +356,9 @@ const TARGETS: { route: string; settings?: Record<string, unknown>; targets: (p:
     ],
   },
   { route: 'practice/copy', targets: (p) => [p.getByRole('link', { name: 'Back' }), p.getByRole('radio', { name: 'Words' })] },
-  { route: 'practice/live', settings: { input: 'mic' }, targets: (p) => [p.getByRole('button', { name: 'Use the touch key' })] },
+  { route: 'practice/live', settings: { input: 'mic' }, targets: (p) => [p.locator('.signal-strip a'), p.getByRole('button', { name: 'Use the touch key' })] },
+  { route: 'practice/lessons', targets: (p) => [p.getByRole('link', { name: 'Back' }), p.getByRole('button', { name: /^Lesson 2\b/ })] },
+  { route: 'practice/pair', targets: (p) => [p.getByRole('link', { name: 'Back' }), p.getByRole('radio').first(), p.getByRole('button', { name: 'Start' })] },
   { route: 'pocket', targets: (p) => [p.getByRole('button', { name: 'Next lesson' }), p.getByRole('link', { name: 'Edit custom set' })] },
   { route: 'pocket/round/characters', targets: (p) => [p.getByRole('link', { name: 'Back to Pocket' })] },
   { route: 'settings', targets: (p) => [p.getByRole('slider').first(), p.getByRole('radiogroup', { name: 'Theme' }).getByRole('radio', { name: 'Light' })] },
@@ -394,5 +395,18 @@ for (const route of ['qso/learn', 'settings', 'qso', 'pocket/custom', 'setup']) 
         .filter((x) => x.px < 16),
     );
     expect(small).toEqual([]);
+  });
+}
+
+// The one button most visits need: on a phone it shows without scrolling, on any lesson.
+for (const [width, height] of [[390, 664], [375, 667], [360, 740]]) for (const track of ['koch', 'licw']) {
+  test(`${width} x ${height}, ${track}: Today's Start button is in view on Practice`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.addInitScript((t) => localStorage.setItem('beepbeep.settings.v1', JSON.stringify({ voice: 'off', guideSeen: true, track: t, licwAsked: true, level: { koch: 'koch-14', licw: 'licw-bc1-TIN' } })), track);
+    await page.goto('./#/practice');
+    const start = page.locator('.today').getByRole('link', { name: 'Start' });
+    await expect(start).toBeVisible();
+    const [b, bar] = await Promise.all([start.boundingBox(), page.locator('.tabbar').boundingBox()]);
+    expect(b!.y + b!.height).toBeLessThanOrEqual(bar!.y);
   });
 }

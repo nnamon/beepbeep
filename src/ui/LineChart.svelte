@@ -110,7 +110,7 @@
       width={W}
       height={H}
       role="slider"
-      aria-label="{title}: {points.length} sessions. Arrow keys step through them."
+      aria-label="{title}: {points.length} {points.length === 1 ? 'day' : 'days'}. Arrow keys step through them."
       aria-valuemin={0}
       aria-valuemax={points.length - 1}
       aria-valuenow={active ?? points.length - 1}

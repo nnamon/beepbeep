@@ -6,7 +6,7 @@ import { seed } from './seed';
 
 const ROUTES = [
   'practice', 'practice/live', 'practice/send', 'practice/hear-send', 'practice/copy', 'practice/ttr',
-  'practice/ifr', 'practice/head-copy', 'practice/sprint', 'pocket', 'pocket/custom', 'pocket/round/characters',
+  'practice/pair', 'practice/lessons', 'practice/ifr', 'practice/head-copy', 'practice/sprint', 'pocket', 'pocket/custom', 'pocket/round/characters',
   'qso', 'progress', 'radio', 'settings', 'setup', 'reference', 'specimen', 'guide',
   'qso/learn', 'qso/learn/answer-cq',
   'practice/class/bc1/familiarity', 'practice/class/bc2/vst', 'practice/class/adv1/stories', 'practice/class/overlearn/rhythm',
@@ -16,6 +16,8 @@ const ROUTES = [
 const SCREENS: { route: string; name: string; extra?: Record<string, unknown> }[] = [
   ...ROUTES.map((route) => ({ route, name: route.replaceAll('/', '_') })),
   { route: 'practice', name: 'practice-licw', extra: { track: 'licw', licwAsked: true } },
+  { route: 'practice', name: 'practice-lesson14', extra: { guideSeen: true, level: { koch: 'koch-14', licw: 'licw-bc1-REA' } } },
+  { route: 'practice/lessons', name: 'practice_lessons-licw', extra: { track: 'licw', licwAsked: true } },
   { route: 'practice/familiarity', name: 'practice_familiarity', extra: { track: 'licw', licwAsked: true } },
 ];
 

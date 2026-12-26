@@ -27,7 +27,7 @@
 
 <!-- The hint is shown, but kept out of the name: the button is "Start", not "Start Enter". -->
 {#if href}
-  <a class="btn {kind}" class:wide {href} aria-label={label || undefined}>
+  <a class="btn {kind}" class:wide {href} {onclick} aria-label={label || undefined}>
     {@render children()}
     {#if hint}<span class="hint" aria-hidden="true">{hint}</span>{/if}
   </a>
@@ -69,14 +69,19 @@
   }
 
   .primary {
-    border: 1.5px solid var(--signal);
-    background: var(--signal-soft);
+    border-color: var(--signal);
+    background: var(--signal);
+    color: var(--signal-ink);
     font-weight: var(--weight-strong);
   }
 
   .primary:hover:not(:disabled) {
-    background: var(--signal-soft);
+    background: var(--signal);
     border-color: var(--ink);
+  }
+
+  .primary .hint {
+    color: inherit;
   }
 
   .quiet {

@@ -114,13 +114,24 @@
   const canVibrate =
     typeof navigator !== 'undefined' && 'vibrate' in navigator && window.matchMedia('(pointer: coarse)').matches;
   const tone = () => void engine.playText('VVV', { charWpm: 20, pitch: settings.pitch });
+
+  const SECTIONS = ['Appearance', 'Your station', 'Course', 'Speed', 'Sound', 'Band conditions', 'Input', 'Data', 'Version'];
+  function jump(name: string) {
+    const h = document.getElementById(`set-${name.toLowerCase().replaceAll(' ', '-')}`);
+    h?.focus({ preventScroll: true });
+    h?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
 </script>
 
 <section class="settings">
   <h1>Settings</h1>
 
+  <nav class="jump" aria-label="Settings sections">
+    {#each SECTIONS as n (n)}<button type="button" onclick={() => jump(n)}>{n}</button>{/each}
+  </nav>
+
   <div class="group">
-    <h2>Appearance</h2>
+    <h2 id="set-appearance" tabindex="-1">Appearance</h2>
     <Segmented
       label="Theme"
       bind:value={settings.theme}
@@ -135,7 +146,7 @@
   </div>
 
   <div class="group">
-    <h2>Your station</h2>
+    <h2 id="set-your-station" tabindex="-1">Your station</h2>
     <div class="station">
       <label><span class="label">Callsign</span><input id="you-call" class="mono" bind:value={settings.you.call} autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="G4ABC" /></label>
       <label><span class="label">Name</span><input id="you-name" class="mono" bind:value={settings.you.name} autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ANN" /></label>
@@ -166,7 +177,7 @@
   </div>
 
   <div class="group">
-    <h2>Course</h2>
+    <h2 id="set-course" tabindex="-1">Course</h2>
     <Segmented
       label="Course"
       bind:value={settings.track}
@@ -199,7 +210,7 @@
   </div>
 
   <div class="group">
-    <h2>Speed</h2>
+    <h2 id="set-speed" tabindex="-1">Speed</h2>
     <div class="two">
       <Slider label="Receive: character speed" bind:value={settings.charWpm} min={5} max={45} unit="wpm" />
       <Slider label="Receive: overall speed" bind:value={settings.effectiveWpm} min={3} max={settings.charWpm} unit="wpm" />
@@ -223,7 +234,7 @@
   </div>
 
   <div class="group">
-    <h2>Sound</h2>
+    <h2 id="set-sound" tabindex="-1">Sound</h2>
     <div class="two">
       <Slider label="Pitch" bind:value={settings.pitch} min={400} max={1000} step={10} unit="Hz" />
       <Slider label="Volume" bind:value={settings.volume} min={0} max={1} step={0.05} format={(v) => `${Math.round(v * 100)}%`} onchange={(v) => engine.setVolume(v)} />
@@ -271,7 +282,7 @@
   </div>
 
   <div class="group">
-    <h2>Band conditions</h2>
+    <h2 id="set-band-conditions" tabindex="-1">Band conditions</h2>
     <p class="muted small">
       Band conditions are used in the Copy drill, Time to recognise, Sound surfing, Head copy, the sprint, Pocket rounds and the QSO simulator.
       LICW exercises, Spot the new character, Hear it, send it and Learn QSOs play clean.
@@ -287,7 +298,7 @@
   </div>
 
   <div class="group">
-    <h2>Input</h2>
+    <h2 id="set-input" tabindex="-1">Input</h2>
     <div class="field">
       <span class="label">Key with</span>
       <Segmented
@@ -335,7 +346,7 @@
   </div>
 
   <div class="group">
-    <h2>Data</h2>
+    <h2 id="set-data" tabindex="-1">Data</h2>
     <p class="muted small">Progress is stored in this browser only. Export it to a file to move it to another device, then import it there.</p>
     <div class="row">
       <Button onclick={exportData}>Export</Button>
@@ -350,7 +361,7 @@
   </div>
 
   <div class="group">
-    <h2>Version</h2>
+    <h2 id="set-version" tabindex="-1">Version</h2>
     <p class="small">
       This is BeepBeep {__APP_VERSION__} ({__APP_BUILD__}). <a href={href('changes')}>Version history</a> lists what changed in each version; the version number at the top of every screen opens it too.
     </p>
@@ -366,6 +377,37 @@
 </section>
 
 <style>
+  .jump {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--s-2);
+  }
+
+  .jump button {
+    min-height: var(--target-min);
+    min-width: var(--target-min);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font-size: var(--size-s);
+    text-align: left;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .jump button:hover {
+    color: var(--ink);
+  }
+
+  h2[tabindex='-1'] {
+    scroll-margin-top: var(--s-2);
+  }
+
+  h2[tabindex='-1']:focus {
+    outline: none;
+  }
+
   .settings {
     display: flex;
     flex-direction: column;

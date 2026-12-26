@@ -13,12 +13,12 @@ Live decoder: a recording of simulated hand keying, with a fan and someone talki
 <table>
 <tr>
 <td width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/phone-pocket-dark.png"><img src="docs/images/phone-pocket-light.png" alt="A Pocket round on a phone after a wrong answer. The character was I and M was typed. The rhythm of I is drawn above the rhythm of M, and a Next button is at the bottom."></picture></td>
-<td width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/phone-practice-dark.png"><img src="docs/images/phone-practice-light.png" alt="The Practice screen on a phone. Koch lesson 14 adds J, 15 characters are known, and the receive speed is 20 wpm characters, 12 wpm overall. Below is the start of today's checklist, with minutes for each step: Spot the new character, the Copy drill and Time to recognise (TTR)."></picture></td>
+<td width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/phone-practice-dark.png"><img src="docs/images/phone-practice-light.png" alt="The Practice screen on a phone. Koch lesson 14 adds J, drawn with its rhythm, 15 characters are known, and the receive speed is 20 wpm characters, 12 wpm overall. Below are a Start button and the start of today's checklist, with minutes for each step: Spot the new character, the Copy drill and Time to recognise (TTR)."></picture></td>
 <td width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/phone-setup-dark.png"><img src="docs/images/phone-setup-light.png" alt="Setup on a phone with the microphone on. The tone is heard at 605 Hz, with a button that makes the decoder listen at that pitch. The spectrum below has the tone's peak marked, and under it are how loud the input is and how far the tone is above the noise."></picture></td>
 </tr>
 <tr>
 <td>Pocket: quiz rounds by ear on a phone. After a miss you hear the right answer, then yours.</td>
-<td>Practice: your lesson, and today's checklist in the order to work through it.</td>
+<td>Practice: your lesson, and today's checklist. Start opens the first step.</td>
 <td>Setup: BeepBeep finds your tone among the other sounds in the room.</td>
 </tr>
 </table>
@@ -34,9 +34,9 @@ Live decoder: a recording of simulated hand keying, with a fan and someone talki
 </tr>
 </table>
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/progress-dark.png"><img src="docs/images/progress-light.png" alt="Progress after a few weeks of practice. Along the top are sessions and minutes in the last 7 days, the share of time spent sending, QSOs, the lesson and the comfort and stretch speeds. Charts show the speed you practised copying at, your sending speed as decoded, time to recognise (TTR) and characters missed in a row in Sound surfing. Below, each character known at lesson 40 is shaded by how accurately you copied it."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/progress-dark.png"><img src="docs/images/progress-light.png" alt="Progress after a few weeks of practice. Along the top are sessions and minutes in the last 7 days, the share of time spent sending and QSOs. What to work on lists a pair of characters to tell apart, characters to copy and the timing of your sending, each with a button that opens a drill. Charts show the minutes practised each day, the speed you practised copying at, your sending speed as decoded, time to recognise (TTR) and characters missed in a row in Sound surfing. Below, each character known at lesson 40 is shaded by how accurately you copied it."></picture>
 
-Progress: your speeds over time, and how accurately you copy each character.
+Progress: what to work on, your speeds over time, and how accurately you copy each character.
 
 ## Features
 
@@ -44,13 +44,13 @@ Progress: your speeds over time, and how accurately you copy each character.
 | --- | --- |
 | Send | Live decoder, send drill (received text first, then one note on your timing) |
 | Both | Hear it, send it; QSO simulator |
-| Receive | Copy drill, Spot the new character, Time to recognise (TTR), Sound surfing, Head copy, Callsign and word sprint |
+| Receive | Copy drill, Spot the new character, Tell two apart, Time to recognise (TTR), Sound surfing, Head copy, Callsign and word sprint |
 | Pocket | Phone quiz rounds by ear: characters, chunks, words, callsigns, phrases, custom sets |
 | QSO | Learn QSOs: guided lessons on each part of a contact, typed or keyed, with each step checked. The QSO simulator: a ragchew (a chat), the LICW QSO protocol, SKCC, K1USN SST, POTA and SOTA (stations in parks and on summits), a contest and a DX pileup |
 | Radio | Leave it listening to a radio: it writes down the Morse it hears, up to 8 signals at the same time, one followed in large text and the others listed by pitch. Copy the text of one signal, or save every signal's text with times as a .txt file |
 | LICW exercises | The syllabus exercises for BC1 to BC3, INT 1 to 3, ADV 1 to 3, TTR+ and OverLearn: familiarity, recognition, TTR, VET and VST, groups, Speed Racing, CW-voice-CW and more, at each stage's speeds, with notes on how to do each one |
 
-Practice opens with today's session: a checklist for your lesson, worked from the top and sized to your session length. Steps tick themselves as you do them.
+Practice opens with today's session: a checklist for your lesson, worked from the top and sized to your session length. Press Start and BeepBeep takes you from one step to the next. Steps tick themselves as you do them.
 
 Two course tracks: the classic Koch order (K M R S U…) and the LICW Beginners Carousel (BC1, BC2). Students in an LICW class can start the carousel at the lesson they joined at. LICW strict mode follows the LICW Method Guide: no rhythm bars or character reference, your sending shown only when you finish, receive answers at the end of a drill, and the straight key in BC lessons.
 

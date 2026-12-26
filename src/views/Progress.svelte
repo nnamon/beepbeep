@@ -11,12 +11,19 @@
   import { windowStats, type ItemStat } from '../lib/train/srs';
   import { displayToken, isProsign } from '../lib/morse/code';
   import { FORMATS } from '../lib/qso/bot';
+  import Button from '../ui/Button.svelte';
+  import DayBars from '../ui/DayBars.svelte';
+  import { advice } from '../lib/train/advice';
+  import { byDay, minutesByDay } from '../lib/train/daily';
+  import { mixedPairs } from '../lib/train/pairs';
+  import { encodePart } from '../lib/util/path';
   import { fistOf, isNum, sendsOf, slipsOf, type RecentSend } from '../lib/state/records';
 
   let list = $state<SessionRecord[]>([]);
   let log = $state<QsoRecord[]>([]);
   let rx = $state<Map<string, ItemStat>>(new Map());
   let tx = $state<Map<string, ItemStat>>(new Map());
+  let mixes = $state<{ pair: string; want: string; got: string; count: number; last: number }[]>([]);
   let pairs = $state<{ pair: string; want: string; got: string; count: number }[]>([]);
   let slips = $state<SlipCounts | null>(null);
   let sends = $state<RecentSend[]>([]);
@@ -29,7 +36,8 @@
     try {
       [list, log, rx, tx] = await Promise.all([sessions(), qsos(), getItems('rx:'), getItems('tx:')]);
       // Stored values of the wrong shape are left out rather than break the page.
-      pairs = (await confusions())
+      mixes = await confusions();
+      pairs = mixes
         .filter((c) => typeof c.want === 'string' && typeof c.got === 'string' && c.want && c.got && isNum(c.count))
         .sort((a, b) => b.count - a.count)
         .slice(0, 10);
@@ -52,14 +60,35 @@
 
   // Each chart takes the sessions whose figure is a number; a damaged one is left out.
   const points = (key: 'wpm' | 'sentWpm' | 'ttrDelay' | 'recovery', keep: (s: SessionRecord) => boolean = () => true) =>
-    list.filter((s) => isNum(s.at) && isNum(s[key]) && keep(s)).map((s) => ({ t: s.at, y: s[key] as number }));
+    byDay(list.filter((s) => isNum(s.at) && isNum(s[key]) && keep(s)).map((s) => ({ t: s.at, y: s[key] as number })));
   const receive = $derived(points('wpm', (s) => !s.sending && s.mode !== 'familiarity' && s.wpm > 0));
   const sent = $derived(points('sentWpm', (s) => s.sentWpm! > 0));
   const ttr = $derived(points('ttrDelay', (s) => s.ttrDelay! > 0));
   const recovery = $derived(points('recovery'));
   const lastFist = $derived([...list].reverse().map((s) => fistOf(s.fist)).find((f) => f) ?? null);
 
+  const CHARTS = [
+    { title: 'Speed you practised copying at', unit: 'wpm', digits: 0, lower: false, points: () => receive },
+    { title: 'Your sending speed, as decoded', unit: 'wpm', digits: 0, lower: false, points: () => sent },
+    { title: 'Time before the voice, Time to recognise (TTR)', unit: 's', digits: 2, lower: true, points: () => ttr },
+    { title: 'Characters missed in a row, Sound surfing', unit: 'characters', digits: 1, lower: true, points: () => recovery },
+  ];
+  const DAYS = 28;
+  const daily = $derived(minutesByDay(list.filter((s) => isNum(s.at)).map((s) => ({ at: s.at, seconds: secs(s), sending: s.sending === true })), DAYS));
+
   const level = $derived(currentLevel());
+  const tips = $derived.by(() => {
+    const month = Date.now() - 30 * 864e5;
+    return advice({
+      chars: level.known.flatMap((t) => {
+        const w = windowStats(rx.get(`rx:${t}`), month);
+        return w ? [{ t, n: w.n, accuracy: w.accuracy }] : [];
+      }),
+      mixed: mixedPairs(mixes, level.known),
+      fist: lastFist,
+      week: { seconds: week.reduce((a, s) => a + secs(s), 0), sending: week.filter((s) => s.sending === true).reduce((a, s) => a + secs(s), 0) },
+    });
+  });
   const since = $derived(Date.now() - days * 864e5);
   const chars = $derived(
     level.known.map((t) => {
@@ -80,7 +109,15 @@
   const slipTotal = $derived(slips ? SLIPS.reduce((a, k) => a + slips![k.kind], 0) : 0);
   const slipPairs = $derived(slips ? Object.entries(slips.pairs).sort((a, b) => b[1] - a[1]).slice(0, 6) : []);
   const time = (t: number) => new Date(t).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-  const shade = (a: number | null) => (a === null ? 0 : 0.1 + a * 0.75);
+  /** Five steps of colour, so the key under the grid can name each one. */
+  const STEPS = [
+    { from: 0, label: 'under 50%' },
+    { from: 0.5, label: '50 to 69%' },
+    { from: 0.7, label: '70 to 79%' },
+    { from: 0.8, label: '80 to 89%' },
+    { from: 0.9, label: '90% or more' },
+  ];
+  const stepOf = (a: number) => STEPS.findLastIndex((s) => Math.round(a * 100) >= Math.round(s.from * 100)) + 1;
 
   async function playPair(want: string, got: string) {
     await (await playCw(want, { plain: true })).done;
@@ -104,32 +141,37 @@
       <dd class="aim muted">aim 20% or more</dd>
     </div>
     <div><dt class="label">QSOs</dt><dd class="value">{log.length}</dd></div>
-    <div><dt class="label">Lesson</dt><dd class="value small-value">{level.name}</dd></div>
-    <div>
-      <dt class="label">Comfort and stretch speeds</dt>
-      <dd class="value small-value">{settings.comfortWpm} and {settings.stretchWpm} <span class="muted unit">wpm</span></dd>
-      <dd class="aim muted">for the extra copy sessions</dd>
-    </div>
   </dl>
 
   {#if loaded && !list.length}
-    <p class="muted">No sessions recorded yet.</p>
+    <div class="empty">
+      <p>Your speeds, your accuracy and what to work on show here after your first session.</p>
+      <Button kind="primary" href={href('practice')}>Go to Practice</Button>
+    </div>
+  {/if}
+
+  {#if tips.length}
+    <div class="block">
+      <h2>What to work on</h2>
+      <ol class="tips">
+        {#each tips as t (t.id)}
+          <li>
+            <div><strong>{t.title}</strong><span class="muted">{t.why}</span></div>
+            <Button href={href(...t.to)}>{t.action}</Button>
+          </li>
+        {/each}
+      </ol>
+    </div>
   {/if}
 
   {#if list.length}
-  <div class="charts">
-    {#if strict()}
-      <LineChart title="Time before the voice, Time to recognise (TTR)" unit="s" digits={2} points={ttr} lowerIsBetter />
-      <LineChart title="Characters missed in a row, Sound surfing" unit="characters" digits={1} points={recovery} lowerIsBetter />
-      <LineChart title="Speed you practised copying at" unit="wpm" points={receive} />
-      <LineChart title="Your sending speed, as decoded" unit="wpm" points={sent} />
-    {:else}
-      <LineChart title="Speed you practised copying at" unit="wpm" points={receive} />
-      <LineChart title="Your sending speed, as decoded" unit="wpm" points={sent} />
-      <LineChart title="Time before the voice, Time to recognise (TTR)" unit="s" digits={2} points={ttr} lowerIsBetter />
-      <LineChart title="Characters missed in a row, Sound surfing" unit="characters" digits={1} points={recovery} lowerIsBetter />
-    {/if}
-  </div>
+    <DayBars title="Minutes practised each day" days={daily} />
+    <div class="charts">
+      {#each strict() ? [...CHARTS.slice(2), ...CHARTS.slice(0, 2)] : CHARTS as c (c.title)}
+        <LineChart title={c.title} unit={c.unit} digits={c.digits} points={c.points()} lowerIsBetter={c.lower} />
+      {/each}
+    </div>
+    <p class="muted small">Each point is one day: the middle value of that day's sessions.</p>
   {/if}
 
   <div class="block">
@@ -142,8 +184,8 @@
     </div>
     <div class="note">
       <p class="muted small">
-        {heatOf === 'rx' ? 'Characters you copied' : 'Characters you sent, as the decoder received them'}, last {days} days. Stronger colour
-        means more accurate; blank cells have no answers yet.
+        {heatOf === 'rx' ? 'Characters you copied' : 'Characters you sent, as the decoder received them'}, last {days} days. Characters
+        without a figure have no answers yet.
       </p>
       {#if charRows.length}<button type="button" class="tbtn" onclick={() => (charTable = !charTable)}>{charTable ? 'Heatmap' : 'Table'}</button>{/if}
     </div>
@@ -170,11 +212,14 @@
     {:else}
       <ul class="heat">
         {#each chars as c (c.t)}
-          <li style:--a={shade(c.a)} class:strong={shade(c.a) > 0.45} title={c.a === null ? 'None yet' : `${Math.round(c.a * 100)}% of ${c.n}`}>
+          <li class={c.a === null ? '' : `s${stepOf(c.a)}`} title={c.a === null ? 'None yet' : `${Math.round(c.a * 100)}% of ${c.n}`}>
             <span class="mono ch" class:prosign={isProsign(c.t)}>{displayToken(c.t)}</span>
             <span class="pc num">{c.a === null ? '' : `${Math.round(c.a * 100)}`}</span>
           </li>
         {/each}
+      </ul>
+      <ul class="legend" aria-label="What the colours mean">
+        {#each STEPS as st, i (st.from)}<li><span class="swatch s{i + 1}" aria-hidden="true"></span>{st.label}</li>{/each}
       </ul>
     {/if}
   </div>
@@ -188,6 +233,9 @@
             <TokenText tokens={[{ t: p.want }]} size="m" /><span class="muted">heard as</span><TokenText tokens={[{ t: p.got }]} size="m" />
             <span class="num muted">×{p.count}</span>
             <button type="button" class="play" onclick={() => playPair(p.want, p.got)}>Play both</button>
+            {#if level.known.includes(p.want) && level.known.includes(p.got)}
+              <a class="play" href={href('practice', 'pair', encodePart(p.want), encodePart(p.got))}>Practise<span class="visually-hidden"> {displayToken(p.want)} and {displayToken(p.got)}</span></a>
+            {/if}
           </li>
         {/each}
       </ul>
@@ -285,7 +333,7 @@
 
   .tiles {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
     gap: var(--s-2) var(--s-4);
     margin: 0;
   }
@@ -311,15 +359,6 @@
   .aim,
   .small {
     font-size: var(--size-s);
-  }
-
-  .small-value {
-    font-size: var(--size-l);
-  }
-
-  .unit {
-    font-size: var(--size-s);
-    font-weight: normal;
   }
 
   .controls {
@@ -395,7 +434,7 @@
 
   .charts {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
     gap: var(--s-4) var(--s-5);
   }
 
@@ -423,21 +462,83 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    overflow: hidden;
-    isolation: isolate;
   }
 
-  .heat li::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: var(--signal);
-    opacity: var(--a);
-    z-index: -1;
+  :is(.heat li, .swatch).s1 {
+    background: var(--heat-1);
   }
 
-  .heat li.strong {
+  :is(.heat li, .swatch).s2 {
+    background: var(--heat-2);
+  }
+
+  :is(.heat li, .swatch).s3 {
+    background: var(--heat-3);
+  }
+
+  :is(.heat li, .swatch).s4 {
+    background: var(--heat-4);
+    color: var(--heat-4-ink);
+  }
+
+  :is(.heat li, .swatch).s5 {
+    background: var(--heat-5);
     color: var(--signal-ink);
+  }
+
+  .legend {
+    list-style: none;
+    margin: var(--s-half) 0 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-half) var(--s-2);
+    font-size: var(--size-s);
+    color: var(--muted);
+  }
+
+  .legend li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .swatch {
+    width: 14px;
+    height: 14px;
+    border: var(--hairline) solid var(--line);
+    border-radius: 2px;
+  }
+
+  .empty {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--s-2);
+  }
+
+  .tips {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: var(--hairline) solid var(--line);
+  }
+
+  .tips li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-1) var(--s-3);
+    padding: var(--s-1) 0;
+    border-bottom: var(--hairline) solid var(--line);
+  }
+
+  .tips div {
+    display: flex;
+    flex: 1 1 280px;
+    flex-direction: column;
+    max-width: var(--reading);
   }
 
   .ch {
@@ -470,9 +571,16 @@
     border: var(--hairline) solid var(--line);
     background: transparent;
     border-radius: var(--radius);
-    min-height: 36px;
+    min-height: var(--target-min);
     padding: 0 var(--s-1);
     font-size: var(--size-s);
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+  }
+
+  .play + .play {
+    margin-left: 0;
   }
 
   .fist {

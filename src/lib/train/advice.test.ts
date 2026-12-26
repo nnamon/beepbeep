@@ -1,0 +1,103 @@
+import { describe, expect, it } from 'vitest';
+import { advice, timingNote, type AdviceInput } from './advice';
+import { byDay, minutesByDay } from './daily';
+import { mixedPairs, pairChoices } from './pairs';
+import { KOCH_LEVELS, licwLevels } from './courses';
+
+const NOW = new Date(2026, 5, 15, 12).getTime();
+const DAY = 864e5;
+const fist = { chars: 20, wpm: 15, unit: 0.08, dahRatio: 3, elemGap: 1, charGap: 3, wordGap: 7, weighting: 1, drift: 0, ditSpread: 0.1, clean: 1 };
+const none: AdviceInput = { chars: [], mixed: [], fist: null, week: { seconds: 0, sending: 0 } };
+
+describe('pairs you mix up', () => {
+  const known = ['H', '5', 'S', 'B', '6'];
+  it('counts H for 5 and 5 for H as one pair, the more frequent way round first', () => {
+    const rows = [
+      { want: '5', got: 'H', count: 2, last: NOW },
+      { want: 'B', got: '6', count: 4, last: NOW },
+      { want: 'H', got: '5', count: 3, last: NOW },
+    ];
+    expect(mixedPairs(rows, known, NOW)).toEqual([
+      { want: 'H', got: '5', count: 5 },
+      { want: 'B', got: '6', count: 4 },
+    ]);
+  });
+  it('leaves out old mix-ups, characters not in your lesson and damaged rows', () => {
+    const rows = [
+      { want: 'H', got: '5', count: 9, last: NOW - 31 * DAY },
+      { want: 'H', got: 'V', count: 9, last: NOW },
+      { want: 'S', got: 'H', count: NaN, last: NOW },
+      { want: 'S', got: 'S', count: 3, last: NOW },
+    ];
+    expect(mixedPairs(rows, known, NOW)).toEqual([]);
+  });
+  it('offers a pair of known characters on every lesson of both courses', () => {
+    for (const l of [...KOCH_LEVELS, ...licwLevels()]) {
+      const c = pairChoices([], l.known, l.added);
+      expect(c.length, l.name).toBeGreaterThan(0);
+      expect(c.length).toBeLessThanOrEqual(6);
+      for (const [a, b] of c) {
+        expect(a, l.name).not.toBe(b);
+        expect(l.known, l.name).toContain(a);
+        expect(l.known, l.name).toContain(b);
+      }
+    }
+  });
+});
+
+describe('what to work on', () => {
+  it('says nothing when there is nothing to go on, or all is well', () => {
+    expect(advice(none)).toEqual([]);
+    expect(advice({ chars: [{ t: 'K', n: 20, accuracy: 0.95 }], mixed: [], fist, week: { seconds: 3600, sending: 1200 } })).toEqual([]);
+  });
+  it('gives the figures behind each', () => {
+    const a = advice({
+      chars: [{ t: 'K', n: 10, accuracy: 0.6 }, { t: 'M', n: 10, accuracy: 0.5 }, { t: 'R', n: 2, accuracy: 0 }],
+      mixed: [{ want: 'H', got: '5', count: 4 }],
+      fist: { ...fist, wordGap: 4.8 },
+      week: { seconds: 3600, sending: 60 },
+    });
+    expect(a.map((x) => x.id)).toEqual(['pair', 'weak', 'timing']);
+    expect(a[1].title).toBe('Copy M and K');
+    expect(a[1].why).toBe('You copied these right 50% and 60% of the time in the last 30 days. They come up more often in a Pocket round.');
+    expect(a[2].why).toBe('Last time you sent: Word gaps short: 4.8 units, aim 7.');
+  });
+  it('writes about one character in the singular', () => {
+    expect(advice({ ...none, chars: [{ t: '<AR>', n: 10, accuracy: 0.5 }] })[0].why).toBe('You copied it right 50% of the time in the last 30 days. It comes up more often in a Pocket round.');
+  });
+  it('mentions the sending share only after 20 minutes in the week', () => {
+    expect(advice({ ...none, week: { seconds: 600, sending: 0 } })).toEqual([]);
+    expect(advice({ ...none, week: { seconds: 2400, sending: 120 } })[0].why).toContain('Sending was 5% of your practice');
+  });
+  it('names the timing figure furthest off, and leaves unmeasured ones out', () => {
+    expect(timingNote({ ...fist, charGap: null, wordGap: null, dahRatio: 2.2 })).toBe('Dahs short: 2.2 dits, aim 3.');
+    expect(timingNote({ ...fist, charGap: 4.5, dahRatio: 2.4 })).toBe('Letter gaps long: 4.5 units, aim 3.');
+  });
+});
+
+describe('practice by day', () => {
+  it('makes one point a day, the middle value', () => {
+    const at = (d: number, h: number) => new Date(2026, 5, d, h).getTime();
+    const p = byDay([{ t: at(1, 9), y: 14 }, { t: at(1, 10), y: 18 }, { t: at(1, 11), y: 15 }, { t: at(2, 9), y: 20 }, { t: at(2, 10), y: 10 }]);
+    expect(p.map((x) => x.y)).toEqual([15, 15]);
+    expect(p[0].t).toBeLessThan(p[1].t);
+  });
+  it('adds up each day, sending apart, and leaves out what is older or damaged', () => {
+    const d = minutesByDay(
+      [
+        { at: NOW, seconds: 120, sending: false },
+        { at: NOW, seconds: 60, sending: true },
+        { at: NOW - 6 * DAY, seconds: 300, sending: false },
+        { at: NOW - 7 * DAY, seconds: 999, sending: false },
+        { at: NOW + DAY, seconds: 999, sending: false },
+        { at: NOW, seconds: NaN, sending: false },
+      ],
+      7,
+      NOW,
+    );
+    expect(d).toHaveLength(7);
+    expect(d[6]).toMatchObject({ receive: 2, send: 1 });
+    expect(d[0]).toMatchObject({ receive: 5, send: 0 });
+    expect(d.reduce((a, x) => a + x.receive + x.send, 0)).toBe(8);
+  });
+});

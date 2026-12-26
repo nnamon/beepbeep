@@ -171,7 +171,15 @@
       effectiveWpm: speeds.effectiveWpm,
       stretch: session === 'stretch',
     });
-    if (!session) tapered = maybeTaper(r.accuracy);
+    if (!session && log.length >= ROUND) tapered = maybeTaper(r.accuracy);
+  }
+
+  /** Ends the round with the answers so far: they are saved, but a part of a round opens no lesson. */
+  function finishEarly() {
+    if (!log.length || stage === 'done' || stage === 'ready') return;
+    run++;
+    engine.stopAll();
+    finish();
   }
 
   /** The stretch speed has become comfortable: promote it and set a new stretch. */
@@ -206,7 +214,8 @@
       .map((o) => ({ t: o.op === 'del' ? o.want : o.want, state: o.op === 'match' ? 'ok' : 'miss' }));
   }
   const result = $derived(stage === 'done' ? summary() : null);
-  const nextLevel = $derived(result ? lessonOpenedBy(result.accuracy) : null);
+  const whole = $derived(log.length >= ROUND);
+  const nextLevel = $derived(result && whole ? lessonOpenedBy(result.accuracy) : null);
   const speedOverride = session ? { charWpm: settings[`${session}Wpm`], effectiveWpm: settings[`${session}Wpm`] } : null;
   const speeds = $derived(speedOverride ?? receiveSpeeds());
 </script>
@@ -239,6 +248,7 @@
   {:else if stage === 'done' && result}
     <div class="done">
       <p class="big">{Math.round(result.accuracy * 100)}% of characters</p>
+      {#if !whole}<p class="muted">You finished after {log.length} of {ROUND}. Your answers are saved. Finish a whole round to move on to the next lesson.</p>{/if}
       {#if result.confusions.length}
         <p class="muted">
           Mixed up:
@@ -258,7 +268,7 @@
         <p>You scored {Math.round(threshold * 100)}% or more. Press Next lesson to move on to {nextLevel.name}.</p>
       {/if}
       {#if tapered}<p>Overall speed raised to {tapered} wpm: a little less space between characters.</p>{/if}
-      {#if session === 'stretch' && result.accuracy >= 0.9 && !promoted}
+      {#if session === 'stretch' && whole && result.accuracy >= 0.9 && !promoted}
         <p>You copied {Math.round(result.accuracy * 100)}% at {settings.stretchWpm} wpm, your stretch speed.</p>
         <div><Button onclick={promote}>Make {settings.stretchWpm} wpm the comfort speed</Button></div>
       {:else if promoted}
@@ -286,16 +296,15 @@
     {:else if stage === 'done'}
       <Button kind="primary" onclick={start}>Another round</Button>
       {#if nextLevel && !session}<Button onclick={levelUp}>Next lesson</Button>{/if}
-    {:else if stage === 'shown'}
-      <Button kind="primary" onclick={advance} hint="Enter">Next</Button>
-      <Button onclick={replay}>Replay</Button>
     {:else}
+      {#if stage === 'shown'}<Button kind="primary" onclick={advance} hint="Enter">Next</Button>{/if}
       <Button onclick={replay} disabled={stage === 'playing'}>Replay</Button>
+      {#if log.length}<Button kind="quiet" onclick={finishEarly} hint="Esc">Finish now</Button>{/if}
     {/if}
   {/snippet}
 </DrillFrame>
 
-<svelte:window onkeydown={(e) => { if (e.key === 'Enter' && stage === 'ready' && !forControl(e)) { e.preventDefault(); void start(); } }} />
+<svelte:window onkeydown={(e) => { if (e.key === 'Escape' && log.length && stage !== 'done' && stage !== 'ready') { e.preventDefault(); finishEarly(); } else if (e.key === 'Enter' && stage === 'ready' && !forControl(e)) { e.preventDefault(); void start(); } }} />
 
 <style>
   .intro {

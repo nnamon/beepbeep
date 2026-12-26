@@ -30,7 +30,7 @@
       what: "BeepBeep writes down the Morse your radio receives. It reads up to 8 signals at the same time. The signal that is sending shows in large text, and the others are listed by pitch (how high the tone is). You can copy the text of one signal, or save every signal's text with times as a .txt file.",
     },
     { name: 'Settings', to: ['settings'], what: 'Speeds, pitch, spoken answers, band conditions, input, and export and import of your progress.' },
-    { name: 'Signal bar', to: ['setup'], what: "It sits at the top right, or under the header on a phone. It shows the input, your tone and a key light. On Radio it shows how loud the sound is, and its light is on while any signal's tone is on. Select it to open Setup." },
+    { name: 'Signal bar', to: ['setup'], what: "It sits at the top right. On a phone it is under the header, on the screens that listen to you or your radio. It shows the input, your tone and a key light. On Radio it shows how loud the sound is, and its light is on while any signal's tone is on. Select it to open Setup." },
   ];
 
   const INPUTS = [
@@ -68,7 +68,8 @@
   <div class="block">
     <h2>Lessons</h2>
     <ul>
-      <li>The lesson sets which characters the drills and Pocket use. Change it with the arrows on Practice or Pocket.</li>
+      <li>Start on Practice opens the first step of today's list. When you finish a step, a button above the drill opens the next one.</li>
+      <li>The lesson sets which characters the drills and Pocket use. Change it with the arrows on Practice or Pocket, or choose All lessons on Practice to see every lesson at once.</li>
       <li>When a Copy drill or a Pocket Characters round scores 90% (Koch) or 80% (LICW), you are offered the next lesson. You can also move on any time with the arrows.</li>
       <li>Each Koch lesson adds one character (the first adds two). Each LICW lesson adds up to three, through BC1 and then BC2. Students in an LICW class can start the carousel at the lesson they joined at: turn on In an LICW class in Settings.</li>
       <li>On the LICW track, Practice lists the syllabus exercises for each stage, BC1 to ADV 3, TTR+ and OverLearn, with notes on how to do each one. Any exercise can play your own text: paste it or open a .txt file.</li>

@@ -7,6 +7,7 @@
   import TouchKey from './ui/TouchKey.svelte';
   import Logo from './ui/Logo.svelte';
   import SoundGate from './ui/SoundGate.svelte';
+  import TodayBar from './ui/TodayBar.svelte';
   import Guide from './views/Guide.svelte';
   import Practice from './views/Practice.svelte';
   import Pocket from './views/Pocket.svelte';
@@ -23,7 +24,8 @@
   import { setMix } from './lib/train/world';
   import { notify, signal, stopMic } from './lib/state/signal.svelte';
   import { engine } from './lib/audio/engine';
-  import { courseSpeedsInUse, laterStage } from './lib/train/session';
+  import { courseSpeedsInUse, currentLevel, laterStage } from './lib/train/session';
+  import { refreshToday, setRunning } from './lib/state/today.svelte';
   import { inField } from './lib/util/keys';
 
   // The audio engine follows the saved volume and headphone setting.
@@ -71,6 +73,24 @@
       () => (signal.micOn || engine.micActive) && !listens(route.path) && stopMic(),
       Math.max(0, MIC_RELEASE_MS - (performance.now() - awaySince)),
     );
+  });
+
+  // Today's list is read again on each change of screen or lesson, and when the
+  // app comes back into view (a new day may have started). The line above the
+  // drills goes once you are back on Practice.
+  let shown = $state(0);
+  $effect(() => {
+    const onShow = () => {
+      if (document.visibilityState === 'visible') shown++;
+    };
+    document.addEventListener('visibilitychange', onShow);
+    return () => document.removeEventListener('visibilitychange', onShow);
+  });
+  $effect(() => {
+    void shown;
+    void currentLevel().id;
+    if (route.path.join('/') === 'practice') setRunning(false);
+    void refreshToday();
   });
 
   const tabs = [
@@ -149,7 +169,9 @@
   </header>
   <!-- Radio plays nothing, and its Start tap starts the audio, so it needs no sound banner. -->
   {#if top !== 'radio'}<SoundGate />{/if}
-  {#if top !== 'pocket'}<div class="signal-strip"><SignalBar compact /></div>{/if}
+  <!-- On a phone the signal bar shows only where something listens; the other screens keep the room. -->
+  {#if listens(route.path)}<div class="signal-strip"><SignalBar compact /></div>{/if}
+  <TodayBar />
 
   <main class="main" id="main-content">
     {#if top === 'practice'}

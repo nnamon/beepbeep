@@ -227,6 +227,8 @@
 
   @media (max-width: 600px) {
     .stages a {
+      row-gap: 0;
+      padding: var(--s-1) 0;
       grid-template-columns: 1fr auto;
     }
 

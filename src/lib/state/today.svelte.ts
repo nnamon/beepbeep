@@ -1,0 +1,114 @@
+// Today's session as the app sees it: its steps, which are done, and the one
+// you are on. Practice lists it, and while you work through it a line above
+// each drill (TodayBar) says where you are and opens the next step.
+
+import { confusions, getItems, getKv, onRecorded, qsos, sessions, setKv } from './db';
+import { settings } from './settings.svelte';
+import { currentLevel } from '../train/session';
+import { classById } from '../train/classes';
+import { mixedPairs, type Mixed } from '../train/pairs';
+import { accuracy, windowStats } from '../train/srs';
+import { localDay, todaySteps, type Step } from '../train/today';
+import { displayToken } from '../morse/code';
+
+const state = $state({
+  day: localDay(),
+  fresh: [] as string[],
+  weak: [] as string[],
+  mixed: null as Mixed | null,
+  modes: [] as string[],
+  ticked: [] as string[],
+  /** You opened a step from Today's list: the line above the drill shows until you are back on Practice. */
+  running: false,
+  /** Any practice recorded yet; null until known. */
+  practised: null as boolean | null,
+});
+
+/** The LICW stage whose exercises Practice lists. BC1 and BC2 follow the carousel lesson you are on. */
+export function licwStage() {
+  const id = settings.licwClass;
+  if (id === 'bc1' || id === 'bc2') return classById(currentLevel().id.startsWith('licw-bc2') ? 'bc2' : 'bc1')!;
+  return classById(id) ?? classById('bc1')!;
+}
+
+let reads = 0;
+
+/** Reads what has been done today and what needs practice. Stored progress that can't be read counts as none. */
+export async function refreshToday(): Promise<void> {
+  const me = ++reads;
+  const level = currentLevel();
+  const day = localDay();
+  try {
+    const [rx, list, logged, mine, mixed] = await Promise.all([
+      getItems('rx:'),
+      sessions(),
+      qsos(),
+      getKv<{ day: number; ids: string[] }>('today', { day, ids: [] }),
+      confusions(),
+    ]);
+    if (me !== reads) return;
+    const since = Date.now() - 30 * 864e5;
+    state.fresh = level.added.filter((c) => {
+      const st = rx.get(`rx:${c}`);
+      return !st || st.seen < 10 || (accuracy(st) ?? 0) < 0.9;
+    });
+    state.weak = level.known
+      .filter((c) => !level.added.includes(c))
+      .map((c) => ({ c, w: windowStats(rx.get(`rx:${c}`), since) }))
+      .filter((x) => x.w && x.w.n >= 5 && x.w.accuracy < 0.8)
+      .sort((a, b) => a.w!.accuracy - b.w!.accuracy)
+      .slice(0, 3)
+      .map((x) => x.c);
+    state.mixed = mixedPairs(mixed, level.known).find((m) => m.count >= 2) ?? null;
+    const modes = new Set(list.filter((x) => localDay(x.at) === day).map((x) => x.mode));
+    if (logged.some((q) => localDay(q.at) === day)) modes.add('qso');
+    state.modes = [...modes];
+    state.ticked = mine.day === day && Array.isArray(mine.ids) ? mine.ids : [];
+    state.practised = list.length > 0 || logged.length > 0;
+  } catch {
+    if (me !== reads) return;
+    state.modes = [];
+    state.practised = false;
+  }
+  state.day = day;
+}
+onRecorded.add(() => void refreshToday());
+
+export function steps(): Step[] {
+  const level = currentLevel();
+  return todaySteps({
+    track: settings.track,
+    stage: licwStage().id,
+    fresh: state.fresh.map(displayToken),
+    weak: state.weak.map(displayToken),
+    mixed: state.mixed,
+    added: [...level.added, ...(level.addedWords ?? [])].map(displayToken),
+    sessionMinutes: settings.sessionMinutes,
+    day: state.day,
+  });
+}
+
+/** Done by a session of its kind recorded today. */
+export const doneBySession = (s: Step) => s.modes.some((m) => state.modes.includes(m));
+export const isDone = (s: Step) => doneBySession(s) || state.ticked.includes(s.id);
+/** The first step still to do, leaving out the ones for when there is time. */
+export const nextStep = () => steps().find((s) => !s.optional && !isDone(s)) ?? null;
+export const practised = () => state.practised;
+
+/** Ticks a step by hand, or takes the tick off. A step done by a session stays done. */
+export function toggle(s: Step) {
+  if (doneBySession(s)) return;
+  state.ticked = state.ticked.includes(s.id) ? state.ticked.filter((x) => x !== s.id) : [...state.ticked, s.id];
+  setKv('today', { day: state.day, ids: [...state.ticked] }).catch(() => undefined);
+}
+
+export function setRunning(on: boolean) {
+  state.running = on;
+}
+
+/** The step this screen belongs to while you work through Today, or null. */
+export function stepAt(path: readonly string[]): Step | null {
+  if (!state.running || path.length < 2 && path[0] !== 'qso') return null;
+  const n = (s: Step) => Math.min(s.to.length, path.length);
+  return steps().find((s) => s.to.slice(0, n(s)).every((p, i) => p === path[i])) ?? null;
+}

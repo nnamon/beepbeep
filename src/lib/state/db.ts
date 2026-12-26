@@ -95,8 +95,13 @@ export async function putItem(s: ItemStat) {
   await (await db()).put('items', plain(s));
 }
 
+/** Told each time a session or a QSO is saved, so Today can tick its steps while a drill is still open. */
+export const onRecorded = new Set<() => void>();
+
 export async function addSession(s: SessionRecord): Promise<number> {
-  return (await db()).add('sessions', plain(s));
+  const id = await (await db()).add('sessions', plain(s));
+  for (const f of onRecorded) f();
+  return id;
 }
 
 export async function sessions(): Promise<SessionRecord[]> {
@@ -104,7 +109,9 @@ export async function sessions(): Promise<SessionRecord[]> {
 }
 
 export async function addQso(q: QsoRecord): Promise<number> {
-  return (await db()).add('qsos', plain(q));
+  const id = await (await db()).add('qsos', plain(q));
+  for (const f of onRecorded) f();
+  return id;
 }
 
 export async function qsos(): Promise<QsoRecord[]> {

@@ -437,6 +437,8 @@ class Channel {
   fresh = false;
   /** Marks ended, kept or not. */
   heard = 0;
+  /** Nothing is decided before this time: the filter is still filling (seconds). */
+  private fullAt = -Infinity;
 
   // Lock-in
   private cos = 1;
@@ -633,6 +635,8 @@ class Channel {
     this.seeding = null;
     this.resetLockIn();
     this.next = Math.max(sd.from, this.sh.stepAt);
+    // Heard from partway through the input: the filter fills first, or its own start would come out as a mark.
+    if (sd.from > 0 && this.next === sd.from) this.fullAt = sd.from / this.sh.fsd + this.ramp();
     let first = 0;
     while (first < sd.n && sd.at[first] < this.sh.stepAt) first++;
     // Picked out, not sorted: it all happens in one call to `process`.
@@ -714,6 +718,10 @@ class Channel {
     if (this.envCount < ENV_HISTORY) this.envCount++;
     const dt = 1 / this.sh.fe;
 
+    if (t < this.fullAt) {
+      this.tailMin = env;
+      return;
+    }
     const silent = env < silenceTuning.db;
     if (!this.ready) {
       // No buffered audio to seed from: take the first 50 ms of sound as the floor.

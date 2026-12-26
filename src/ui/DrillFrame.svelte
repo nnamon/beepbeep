@@ -82,6 +82,11 @@
     min-width: 0;
   }
 
+  .titles h1 {
+    font-size: var(--size-l);
+    letter-spacing: 0;
+  }
+
   .eyebrow {
     font-size: var(--size-s);
     color: var(--muted);

@@ -637,7 +637,7 @@ test('while listening, the screen says what the numbers beside a signal mean', a
   await listenAny(page);
   const line = (await following(page).innerText()).replace(/\s*·\s*,?\s*/g, ' · ');
   observe(`following line: "${line}"`);
-  expect(line).toMatch(/^Following the signal at \d+ Hz · (\d+ wpm|speed not known yet)( · strength: (strong|fair|weak))?( · quiet)?$/);
+  expect(line).toMatch(/^Following \d+ Hz · (\d+ wpm|speed not known yet)( · strength: (strong|fair|weak))?( · quiet)?$/);
   for (const s of [
     'For each signal, BeepBeep shows its pitch (how high the tone is, in Hz) and its speed in wpm (words per minute).',
     'Strength says how far a signal stands above the noise: strong, fair or weak.',

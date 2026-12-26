@@ -238,7 +238,14 @@
       wpm: receiveSpeeds().charWpm,
     });
     // Same rule as the copy drill: 90% (Koch) or 80% (LICW) opens the next lesson.
-    opened = stage === 'characters' ? lessonOpenedBy(accuracy) : null;
+    opened = stage === 'characters' && log.length >= ROUND ? lessonOpenedBy(accuracy) : null;
+  }
+
+  /** Ends the round with the answers so far: they are saved, but a part of a round opens no lesson. */
+  function finishEarly() {
+    if (!log.length || phase === 'wrap') return;
+    engine.stopAll();
+    wrap();
   }
 
   /** Moves to the opened lesson and starts a round in it. */
@@ -295,6 +302,7 @@
   <div class="top">
     <a class="back" href={href('pocket')} aria-label="Back to Pocket"><Icon name="back" size={18} /></a>
     <span class="muted">{stage === 'characters' ? level.name : title}</span>
+    {#if log.length && (phase === 'quiz' || phase === 'reveal')}<button type="button" class="finish" onclick={finishEarly}>Finish now</button>{/if}
     <span class="num muted">{Math.min(n + (phase === 'quiz' ? 1 : 0), ROUND)} / {ROUND}</span>
   </div>
   <div class="bar" aria-hidden="true"><span style:width="{(n / ROUND) * 100}%"></span></div>
@@ -327,7 +335,7 @@
     {#if opened}
       <p class="opened">You scored {Math.round(threshold * 100)}% or more. Press Next lesson to move on to {opened.name}, which adds <span class="mono">{opened.added.map(displayToken).join(' ')}</span>.</p>
     {:else if stage === 'characters'}
-      <p class="muted">Score {Math.round(threshold * 100)}% or more in a round to move on to the next lesson.</p>
+      <p class="muted">{log.length < ROUND ? `You finished after ${log.length} of ${ROUND}. Your answers are saved. ` : ''}Score {Math.round(threshold * 100)}% or more in a whole round to move on to the next lesson.</p>
     {/if}
     {#if missed.length}
       <h3>Missed</h3>
@@ -402,6 +410,17 @@
     min-height: var(--target-min);
     display: inline-flex;
     align-items: center;
+  }
+
+  .finish {
+    min-height: var(--target-min);
+    margin-left: auto;
+    padding: 0 var(--s-1);
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font-size: var(--size-s);
+    text-decoration: underline;
   }
 
   .bar {

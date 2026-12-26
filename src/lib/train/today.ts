@@ -3,6 +3,8 @@
 // today.
 
 import type { ClassId } from './classes';
+import { displayToken } from '../morse/code';
+import { encodePart } from '../util/path';
 
 export interface Step {
   id: string;
@@ -25,6 +27,8 @@ export interface TodayInput {
   /** New characters of the lesson you haven't learned yet, and weak ones. */
   fresh: string[];
   weak: string[];
+  /** The two characters you mix up most: what was sent and what you typed. */
+  mixed?: { want: string; got: string } | null;
   /** Characters just added by the lesson (shown in titles). */
   added: string[];
   sessionMinutes: number;
@@ -131,9 +135,26 @@ function koch(i: TodayInput): Step[] {
   ];
 }
 
+/** If you mix two characters up: a round on just those two, when there is time. */
+function pairStep(i: TodayInput): Step[] {
+  if (!i.mixed) return [];
+  const { want, got } = i.mixed;
+  return [
+    {
+      id: 'pair',
+      title: `Tell two apart: ${displayToken(want)} and ${displayToken(got)}`,
+      why: 'You mix these two up more than any others. This drill plays only them.',
+      minutes: 2,
+      to: ['practice', 'pair', encodePart(want), encodePart(got)],
+      modes: ['pair'],
+      optional: true,
+    },
+  ];
+}
+
 /** Today's steps, with minutes scaled to your session length. */
 export function todaySteps(i: TodayInput): Step[] {
-  const steps = i.track === 'koch' ? koch(i) : i.stage === 'bc1' || i.stage === 'bc2' ? bc(i.stage, i) : later(i.stage, i);
+  const steps = [...(i.track === 'koch' ? koch(i) : i.stage === 'bc1' || i.stage === 'bc2' ? bc(i.stage, i) : later(i.stage, i)), ...pairStep(i)];
   return scale(steps, i.sessionMinutes);
 }
 

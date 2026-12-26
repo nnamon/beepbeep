@@ -2,6 +2,38 @@
 
 What changed in each version of BeepBeep. The version shows at the top of the app, beside the build.
 
+## 0.6.0 (26 December 2026)
+
+Practice
+
+- Today's session has a Start button. It opens the first step, a line above the drill says which step you are on, and when the step is done a button opens the next one.
+- Practice shows the new characters of your lesson with their rhythm. Press one to hear it. In LICW strict mode the rhythm is not drawn.
+- All lessons is a new screen with every lesson of your course, how well you have copied its new characters in the last 30 days, and a button to move to it.
+- Tell two apart is a new drill. It plays one of two characters you mix up, 20 times, and you say which it was. After a wrong answer it plays both. When you often mix up two characters, Today's list offers it.
+- The first time you open BeepBeep, Practice helps you choose a lesson and how you will send. You can dismiss it.
+- Finish now ends a Copy drill or a Pocket round early and keeps your answers. A round ended early never moves you to another lesson.
+
+Progress
+
+- What to work on lists the characters you miss most, the ones you mix up and what to change in your timing, each with a button that opens a drill for it.
+- A new chart shows the minutes you practised each day, copying and sending. The other charts have one point for each day, so they are easier to read.
+- The table of characters uses 5 clearly different shades, with a key.
+
+Radio
+
+- A new station's text starts with its own first letter. Before, the key clicks of another station sending nearby could put a stray E in front of it.
+- A loud station's harmonics (fainter copies at 2 or 3 times its pitch) no longer show as signals of their own.
+- When 8 signals are listed and a new one starts, the one silent longest gives up its place, so a new station no longer waits.
+- The microphone is let go if you leave while the browser is still asking for it, and BeepBeep says so when the microphone is unplugged.
+- The large text stays on the same signal while you scroll back to read.
+- Three things written here about 0.4.0 were wrong. Radio reads up to 8 signals at the same time, not every signal. Stations less than 25 Hz apart are read as one signal. A signal shows as quiet after 30 seconds, not 45.
+
+Everywhere
+
+- The main button on each screen is filled in, so it stands out. Screen titles are larger.
+- On a phone, the bar that shows the microphone's level appears only on screens that listen, which leaves more room on the others.
+- Settings starts with links to its sections.
+
 ## 0.5.0 (2 November 2026)
 
 - A real key plugged into a VBand USB adapter now works as the straight key or the paddles. Choose Straight key or Paddles A or B in Setup. The adapter presses the Ctrl keys: left Ctrl works the straight key or the dit paddle, and right Ctrl works the dah paddle.
