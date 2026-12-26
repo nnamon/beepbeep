@@ -171,7 +171,7 @@ test.describe('phone', () => {
       // moves on to the next question by itself; a wrong one waits for Next.
       const kb = page.getByRole('group', { name: 'Answer keyboard' });
       const playAgain = page.getByRole('button', { name: 'Play again' });
-      const youTyped = page.getByText(/^You typed /);
+      const youTyped = page.getByText('It was', { exact: true }).first();
       for (let i = 0; i < 12; i++) {
         await expect(playAgain).toBeEnabled({ timeout: 20_000 });
         await page.waitForTimeout(600);
