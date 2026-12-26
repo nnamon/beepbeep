@@ -134,7 +134,7 @@ const STATES: { name: string; route: string; set?: Record<string, unknown>; go: 
       await page.waitForTimeout(3000);
       await page.keyboard.type('K1A');
       await page.keyboard.press('Enter');
-      await expect(page.getByText(/^Typed K1A/)).toBeVisible();
+      await expect(page.locator('.display .under').first()).toBeVisible();
     },
   },
   {
@@ -152,8 +152,9 @@ const STATES: { name: string; route: string; set?: Record<string, unknown>; go: 
       await page.getByRole('button', { name: 'Start the round' }).click();
       const kb = page.getByRole('group', { name: 'Answer keyboard' });
       await expect(kb).not.toHaveClass(/disabled/, { timeout: 20_000 });
-      await kb.getByRole('button', { name: 'Q', exact: true }).click();
-      await expect(page.getByText(/^You typed/)).toBeVisible();
+      await page.waitForTimeout(500);
+      await page.keyboard.press('Q');
+      await expect(page.locator('.round .under').first()).toBeVisible();
     },
   },
   {

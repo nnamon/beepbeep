@@ -580,8 +580,8 @@
 {/snippet}
 
 <!-- Facts about a signal on one line, a dot between them; a screen reader hears commas. -->
-{#snippet facts(items: string[])}{#each items.filter(Boolean) as f, k (k)}<span class:strength={f.startsWith('strength')}>{#if k}<span class="sep" aria-hidden="true">·</span><span class="visually-hidden">, </span>{/if}<span
-      >{f}</span
+{#snippet facts(items: string[])}{#each items.filter(Boolean) as f, k (k)}<span>{#if k}<span class="sep" aria-hidden="true">·</span><span class="visually-hidden">, </span>{/if}<span
+      >{#if f.startsWith('strength: ')}<span class="pre">strength: </span>{f.slice(10)}{:else}{f}{/if}</span
     ></span>{/each}{/snippet}
 
 {#snippet text(s: string)}{#each parts(s) as p, k (k)}{#if p.kind === 'prosign'}<span class="prosign">{p.text}</span>{:else if p.kind === 'unreadable'}<span
@@ -690,6 +690,7 @@
   }
 
   .following .facts {
+    min-width: 0;
     font-weight: var(--weight-strong);
   }
 
@@ -911,8 +912,8 @@
    * signals and the tab bar with the notch and the home bar: six lines on a 390 x 844 phone.
    */
   @media (max-width: 760px) and (min-height: 501px) {
-    /* The bars show the strength; the word stays for screen readers, so the line stays on one row. */
-    .following .strength {
+    /* "strong" beside its bars says enough; the word before it stays for screen readers, so the line stays on one row. */
+    .following .pre {
       position: absolute;
       width: 1px;
       height: 1px;

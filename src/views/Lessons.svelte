@@ -1,7 +1,7 @@
 <script lang="ts">
   // Every lesson of the course on one screen: what each adds and how well you
   // copy it. Choosing one makes it the lesson the drills use.
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import Icon from '../ui/Icon.svelte';
   import { go, href } from '../lib/state/router.svelte';
   import { settings } from '../lib/state/settings.svelte';
@@ -15,6 +15,10 @@
   let rx = $state<Map<string, ItemStat>>(new Map());
   onMount(async () => {
     rx = await getItems('rx:').catch(() => new Map<string, ItemStat>());
+    // Your lesson is often far down the list: bring it into view, with the ones around it.
+    await tick();
+    const mine = document.querySelector<HTMLElement>('.lessons [aria-current="true"]');
+    if (mine && mine.getBoundingClientRect().bottom > window.innerHeight - 80) mine.scrollIntoView({ block: 'center' });
   });
 
   const levels = $derived(trackLevels());
@@ -65,7 +69,7 @@
     </div>
   </div>
   <div class="sum">
-    <p><span class="num">{known}</span> of <span class="num">{total}</span> characters known{here ? '' : `, on lesson ${at} of ${levels.length}`}</p>
+    <p><span class="num">{known}</span> of <span class="num">{total}</span> characters introduced{here ? '' : `, on lesson ${at} of ${levels.length}`}</p>
     <div class="track" aria-hidden="true"><span style:width="{(known / total) * 100}%"></span></div>
   </div>
   <p class="muted lead">

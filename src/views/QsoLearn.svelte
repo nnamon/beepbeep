@@ -401,10 +401,35 @@
       : { value: 'straight' as const, label: 'Straight key' },
   ]);
 
+  /** Fills what is still empty, for someone with no callsign yet. They can change it at any time. */
+  function practiceDetails() {
+    const you = settings.you;
+    you.call ||= 'N0CALL';
+    you.name ||= 'SAM';
+    you.qth ||= 'SINGAPORE';
+  }
+
   const headline = (v: Verdict) => (v.result === 'pass' ? 'Right.' : v.result === 'almost' ? 'Almost.' : 'Not yet.');
 </script>
 
 <svelte:window onkeydown={onkey} onkeyup={(e) => press(e, false)} onpointerdown={(e) => press(e, true)} onpointerup={(e) => press(e, false)} />
+
+{#snippet station()}
+      <div class="fields">
+        <label><span class="label">Callsign</span><input bind:value={settings.you.call} autocapitalize="characters" autocomplete="off" spellcheck="false" /></label>
+        <label><span class="label">Name</span><input bind:value={settings.you.name} autocapitalize="characters" autocomplete="off" spellcheck="false" /></label>
+        <label><span class="label">QTH, where you are</span><input bind:value={settings.you.qth} autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="SINGAPORE" /></label>
+        <label><span class="label">Region: state, province or country (optional)</span><input bind:value={settings.you.state} autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="NSW, ON, JAPAN" /></label>
+      </div>
+      <p class="muted small">
+        The lessons put these details into the replies you send. If you don't have a licence yet, make one up (like
+        N0CALL). Leave Region blank for a city-state like Singapore.
+      </p>
+      {#if !ready}
+        <p class="warn">Fill in your callsign, name and QTH first so the lessons can build your replies.</p>
+        <Button onclick={practiceDetails}>Use practice details</Button>
+      {/if}
+{/snippet}
 
 {#if !lesson}
   <section class="list">
@@ -420,17 +445,7 @@
 
     <div class="you">
       <h2>Your station</h2>
-      <div class="fields">
-        <label><span class="label">Callsign</span><input bind:value={settings.you.call} autocapitalize="characters" autocomplete="off" spellcheck="false" /></label>
-        <label><span class="label">Name</span><input bind:value={settings.you.name} autocapitalize="characters" autocomplete="off" spellcheck="false" /></label>
-        <label><span class="label">QTH, where you are</span><input bind:value={settings.you.qth} autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="SINGAPORE" /></label>
-        <label><span class="label">Region: state, province or country (optional)</span><input bind:value={settings.you.state} autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="NSW, ON, JAPAN" /></label>
-      </div>
-      <p class="muted small">
-        The lessons put these details into the replies you send. If you don't have a licence yet, make one up (like
-        N0CALL). Leave Region blank for a city-state like Singapore.
-      </p>
-      {#if !ready}<p class="warn">Fill in your call, name and QTH first so the lessons can build your replies.</p>{/if}
+      {@render station()}
     </div>
 
     <div class="options">
@@ -463,9 +478,10 @@
     title={lesson.name}
     eyebrow={steps.length && !finished ? `Step ${idx + 1} of ${steps.length}${step ? ` · ${step.title}` : ''}` : 'Learn QSOs'}
     back="qso/learn"
+    running={!!steps.length && !finished}
   >
     {#if !ready}
-      <p class="warn">Fill in your station first. <a href={href('qso', 'learn')}>Back to the lessons</a></p>
+      <div class="you"><h2>Your station</h2>{@render station()}</div>
     {:else if !steps.length}
       <p class="lead">{lesson.summary}</p>
       <p class="muted">Each run pairs you with a new station, and you can retry any step.</p>

@@ -44,8 +44,8 @@ Progress: focus areas, speed trends over time, and per-character copy accuracy.
 | --- | --- |
 | Send | Live decoder, Send drill (decoded text first, then one timing note) |
 | Both | Hear it, send it; QSO simulator |
-| Receive | Copy drill, Spot the new character, Tell two apart, Time to recognise (TTR), Sound surfing, Head copy, Callsign and word sprint |
-| Pocket | Phone audio quizzes: characters, chunks, words, callsigns, phrases, custom sets |
+| Receive | Copy drill (your lesson or your own text), Spot the new character, Tell two apart, Time to recognise (TTR), Sound surfing, Head copy, Callsign and word sprint |
+| Pocket | Phone audio quizzes: characters, chunks, words, callsigns, phrases, custom sets. Listen only plays characters and names them, with nothing to press |
 | QSO | Learn QSOs: guided lessons on each part of a contact (typed or keyed, with every step checked). QSO simulator: ragchew (chat), LICW QSO protocol, SKCC (Straight Key Century Club), K1USN SST, POTA and SOTA (parks and summits), contests and DX pileups |
 | Radio | Decode live Morse off a radio, up to 8 signals at the same time, with one followed in large text and the rest listed by pitch. Copy any signal or save a timestamped .txt transcript |
 | LICW exercises | Syllabus exercises for BC1 to BC3, INT 1 to 3, ADV 1 to 3, TTR+ and OverLearn: familiarity, recognition, TTR, VET and VST, groups, Speed Racing, CW-voice-CW and more, at each stage's speeds |

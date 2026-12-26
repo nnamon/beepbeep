@@ -81,6 +81,7 @@
   }
 
   .primary .hint {
+    border-color: currentcolor;
     color: inherit;
   }
 
@@ -99,8 +100,14 @@
     width: 100%;
   }
 
+  /* The shortcut, drawn as the key to press. */
   .hint {
-    font-size: var(--size-s);
+    padding: 0 5px;
+    border: var(--hairline) solid var(--line-strong);
+    border-bottom-width: 2px;
+    border-radius: 3px;
+    font-size: var(--size-xs);
+    line-height: 1.5;
     color: var(--muted);
     font-weight: var(--weight-regular);
   }

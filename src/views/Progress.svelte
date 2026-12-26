@@ -94,14 +94,23 @@
     });
   });
   const since = $derived(Date.now() - days * 864e5);
+  /** Weakest first, then the ones with no answers yet, so the top of the grid is what to practise. */
   const chars = $derived(
     level.known.map((t) => {
       const r = windowStats(rx.get(`rx:${t}`), since);
       const x = windowStats(tx.get(`tx:${t}`), since);
       const w = heatOf === 'rx' ? r : x;
       return { t, r, x, a: w?.accuracy ?? null, n: w?.n ?? 0 };
-    }),
+    }).sort((p, q) => (p.a ?? 2) - (q.a ?? 2)),
   );
+  /** The character whose tile was pressed. */
+  let picked = $state('');
+  const detail = $derived.by(() => {
+    const c = chars.find((x) => x.t === picked);
+    if (!c) return null;
+    const m = mixes.filter((p) => (p.want === c.t || p.got === c.t) && level.known.includes(p.want) && level.known.includes(p.got)).sort((p, q) => q.count - p.count)[0];
+    return { ...c, mix: m ? (m.want === c.t ? m.got : m.want) : '' };
+  });
   const charRows = $derived(chars.filter((c) => c.r || c.x));
   const pct = (v: number | null | undefined) => (v === null || v === undefined ? 'no data' : `${Math.round(v * 100)}%`);
   const SLIPS: { kind: Exclude<keyof SlipCounts, 'pairs'>; label: string }[] = [
@@ -136,26 +145,6 @@
 <section class="progress">
   <h1>Progress</h1>
 
-  <div class="strips">
-    <Readout
-      big
-      items={[
-        { label: 'Minutes, 7 days', value: minutes },
-        { label: 'Sessions, 7 days', value: week.length },
-        { label: 'Sending share', value: sendShare === null ? 'none yet' : `${sendShare}%`, note: 'aim 20% or more', tone: sendShare !== null && sendShare >= 20 ? 'ok' : '' },
-        { label: 'QSOs', value: log.length },
-      ]}
-    />
-    <Readout
-      items={[
-        { label: 'Lesson', value: level.name.replace(/^Lesson /, '') },
-        { label: 'Characters known', value: level.known.length },
-        { label: 'Comfort speed', value: settings.comfortWpm, unit: 'wpm' },
-        { label: 'Stretch speed', value: settings.stretchWpm, unit: 'wpm' },
-      ]}
-    />
-  </div>
-
   {#if loaded && !list.length}
     <div class="empty">
       <p>Your speeds, accuracy and focus areas appear here after your first session.</p>
@@ -176,6 +165,26 @@
       </ol>
     </div>
   {/if}
+
+  <div class="strips">
+    <Readout
+      big
+      items={[
+        { label: 'Minutes, 7 days', value: minutes },
+        { label: 'Sessions, 7 days', value: week.length },
+        { label: 'Sending share', value: sendShare === null ? 'none yet' : `${sendShare}%`, note: 'aim 20% or more', tone: sendShare !== null && sendShare >= 20 ? 'ok' : '' },
+        { label: 'QSOs', value: log.length },
+      ]}
+    />
+    <Readout
+      items={[
+        { label: 'Lesson', value: level.name.replace(/^Lesson /, '') },
+        { label: 'Characters known', value: level.known.length },
+        { label: 'Comfort speed', value: settings.comfortWpm, unit: 'wpm' },
+        { label: 'Stretch speed', value: settings.stretchWpm, unit: 'wpm' },
+      ]}
+    />
+  </div>
 
   {#if list.length}
     <DayBars title="Minutes practised each day" days={daily} />
@@ -198,7 +207,7 @@
     <div class="note">
       <p class="muted small">
         {heatOf === 'rx' ? 'How accurately you copied each character' : 'How accurately the decoder read each character you sent'} over the
-        last {days} days. Blank tiles have no data yet.
+        last {days} days. The weakest come first. Blank tiles have no data yet.
       </p>
       {#if charRows.length}<button type="button" class="tbtn" onclick={() => (charTable = !charTable)}>{charTable ? 'Heatmap' : 'Table'}</button>{/if}
     </div>
@@ -225,12 +234,30 @@
     {:else}
       <ul class="heat">
         {#each chars as c (c.t)}
-          <li class={c.a === null ? '' : `s${stepOf(c.a)}`} title={c.a === null ? 'None yet' : `${Math.round(c.a * 100)}% of ${c.n}`}>
-            <span class="mono ch" class:prosign={isProsign(c.t)}>{displayToken(c.t)}</span>
-            <span class="pc num">{c.a === null ? '' : `${Math.round(c.a * 100)}`}</span>
+          <li class={c.a === null ? '' : `s${stepOf(c.a)}`}>
+            <button type="button" aria-expanded={picked === c.t} aria-controls="char-detail" onclick={() => (picked = picked === c.t ? '' : c.t)}>
+              <span class="mono ch" class:prosign={isProsign(c.t)}>{displayToken(c.t)}</span>
+              <span class="pc num">{c.a === null ? '' : `${Math.round(c.a * 100)}`}<span class="visually-hidden">{c.a === null ? 'no data yet' : `% of ${c.n}`}</span></span>
+            </button>
           </li>
         {/each}
       </ul>
+      <div id="char-detail" class="detail-slot" aria-live="polite">
+        {#if detail}
+          <div class="detail">
+            <span class="mono big" class:prosign={isProsign(detail.t)}>{displayToken(detail.t)}</span>
+            <p>
+              {#if detail.r}Copied {pct(detail.r.accuracy)} of {detail.r.n}{detail.r.value ? `, answered in ${(detail.r.value / 1000).toFixed(1)} seconds` : ''}.{:else}Not copied in the last {days} days.{/if}
+              {#if detail.x}Sent {pct(detail.x.accuracy)} of {detail.x.n} so they could be read.{:else}Not sent in the last {days} days.{/if}
+              {#if detail.mix}Most often mixed up with <span class="mono">{displayToken(detail.mix)}</span>.{/if}
+            </p>
+            <div class="detail-acts">
+              <Button onclick={() => playCw(detail!.t, { plain: true })}>Hear it</Button>
+              {#if detail.mix}<Button href={href('practice', 'pair', encodePart(detail.t), encodePart(detail.mix))}>Tell {displayToken(detail.t)} and {displayToken(detail.mix)} apart</Button>{/if}
+            </div>
+          </div>
+        {:else}<p class="muted small">Press a character for its details.</p>{/if}
+      </div>
       <ul class="legend" aria-label="What the colours mean">
         {#each STEPS as st, i (st.from)}<li><span class="swatch s{i + 1}" aria-hidden="true"></span>{st.label}</li>{/each}
       </ul>
@@ -313,15 +340,15 @@
       <!-- A region that scrolls sideways must take keyboard focus (WCAG 2.1.1). -->
       <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
       <div class="scroll" tabindex="0" role="region" aria-label="QSO log, scrolls sideways">
-        <table>
+        <table class="log">
           <thead><tr><th>Date</th><th>Format</th><th>Call</th><th>Name</th><th>QTH</th><th>RST sent</th><th>RST rcvd</th><th>Time</th><th>Copied</th><th>Received you</th></tr></thead>
           <tbody>
             {#each [...log].reverse() as q (q.id)}
               <tr>
-                <td>{day(q.at)}</td><td>{fmtName(q.format)}</td><td class="mono">{q.call}</td><td class="mono">{q.name}</td>
-                <td class="mono">{q.qth}{q.state && q.state !== q.qth ? ` ${q.state}` : ''}</td><td class="num">{q.format === 'sst' ? 'no report in SST' : q.rstSent || 'none'}</td><td class="num">{q.format === 'sst' ? 'no report in SST' : q.rstRcvd || 'none'}</td>
-                <td class="num">{Math.floor(q.seconds / 60)}:{String(q.seconds % 60).padStart(2, '0')}</td>
-                <td class="num">{Math.round(q.copyScore * 100)}%</td><td class="num">{Math.round(q.sendScore * 100)}%</td>
+                <td data-label="Date">{day(q.at)}</td><td data-label="Format">{fmtName(q.format)}</td><td data-label="Call" class="mono">{q.call}</td><td data-label="Name" class="mono">{q.name}</td>
+                <td data-label="QTH" class="mono">{q.qth}{q.state && q.state !== q.qth ? ` ${q.state}` : ''}</td><td data-label="RST sent" class="num">{q.format === 'sst' ? 'no report in SST' : q.rstSent || 'none'}</td><td data-label="RST rcvd" class="num">{q.format === 'sst' ? 'no report in SST' : q.rstRcvd || 'none'}</td>
+                <td data-label="Time" class="num">{Math.floor(q.seconds / 60)}:{String(q.seconds % 60).padStart(2, '0')}</td>
+                <td data-label="Copied" class="num">{Math.round(q.copyScore * 100)}%</td><td data-label="Received you" class="num">{Math.round(q.sendScore * 100)}%</td>
               </tr>
             {/each}
           </tbody>
@@ -352,8 +379,8 @@
 
   .gauges {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
-    gap: var(--s-2) var(--s-4);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+    gap: var(--s-3) var(--s-5);
   }
 
   .block > h2,
@@ -454,10 +481,53 @@
   }
 
   .heat li {
-    position: relative;
-    min-height: 52px;
     border-radius: var(--radius);
     background: var(--surface);
+  }
+
+  .detail-slot {
+    min-height: 60px;
+  }
+
+  .detail {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-1) var(--s-3);
+    padding: var(--s-1) var(--s-2);
+    border: var(--hairline) solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+
+  .detail p {
+    flex: 1 1 260px;
+  }
+
+  .detail .big {
+    font-size: var(--size-big);
+    font-weight: var(--weight-strong);
+  }
+
+  .detail-acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-1);
+  }
+
+  .heat button[aria-expanded='true'] {
+    outline: 2px solid var(--ink);
+    outline-offset: 1px;
+  }
+
+  .heat button {
+    width: 100%;
+    min-height: 52px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius);
+    background: none;
+    color: inherit;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -608,5 +678,54 @@
   th {
     color: var(--muted);
     font-weight: var(--weight-strong);
+  }
+
+  /* On a phone each contact is a block of its own: who and when, then the rest with its names. Nothing scrolls sideways. */
+  @media (max-width: 600px) {
+    .log {
+      display: block;
+      min-width: 0;
+    }
+
+    .log thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    .log tbody {
+      display: block;
+    }
+
+    .log tr {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--s-half) var(--s-2);
+      padding: var(--s-1) 0;
+      border-bottom: var(--hairline) solid var(--line);
+    }
+
+    .log td {
+      padding: 0;
+      border: 0;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    .log td::before {
+      content: attr(data-label);
+      display: block;
+      color: var(--muted);
+      font-family: var(--font-ui);
+      font-size: var(--size-xs);
+    }
+
+    .log td:nth-child(3) {
+      order: -1;
+      font-size: var(--size-m);
+      font-weight: var(--weight-strong);
+    }
   }
 </style>

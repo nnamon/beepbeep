@@ -40,6 +40,9 @@
   let playback: Playback | null = null;
   /** Bumped on each start and on leaving, so an earlier stream can't finish this one. */
   let run = 0;
+  /** How much of the stream has played, 0 to 1. */
+  let gone = $state(0);
+  let clock: ReturnType<typeof setInterval> | null = null;
 
   function build(seconds: number): string {
     const known = new Set(level.known);
@@ -61,6 +64,7 @@
     typed = [];
     result = null;
     stage = 'playing';
+    gone = 0;
     startedAt = Date.now();
     void keepAwake(true);
     const sp = receiveSpeeds();
@@ -68,6 +72,7 @@
     const pb = await playCw(text, { charWpm: sp.charWpm, effectiveWpm: sp.charWpm });
     if (me !== run) return;
     playback = pb;
+    clock = setInterval(() => (gone = Math.max(0, Math.min(1, (engine.now - pb.startTime) / pb.duration))), 250);
     await pb.done;
     if (me === run && stage === 'playing') setTimeout(() => me === run && finish(), 1500);
   }
@@ -95,6 +100,7 @@
   function finish() {
     if (stage !== 'playing') return;
     const played = heard();
+    if (clock) clearInterval(clock);
     engine.stopAll();
     void keepAwake(false);
     // Stopped before anything much played: nothing to score.
@@ -119,6 +125,7 @@
 
   onDestroy(() => {
     run++;
+    if (clock) clearInterval(clock);
     signal.receiving = false;
     engine.stopAll();
     void keepAwake(false);
@@ -133,7 +140,7 @@
   const rec = $derived(result ? recoveryLength(result) : null);
 </script>
 
-<DrillFrame title="Sound surfing" eyebrow="{level.name} · {receiveSpeeds().charWpm} wpm">
+<DrillFrame title="Sound surfing" eyebrow="{level.name} · {receiveSpeeds().charWpm} wpm" running={stage === 'playing'} progress={stage === 'playing' ? gone : null}>
   {#if stage === 'ready'}
     <div class="intro">
       <Segmented

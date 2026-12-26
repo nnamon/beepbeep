@@ -94,6 +94,14 @@
     } else finish();
   }
 
+  /** Leaves the round without a score; Play starts it afresh. */
+  function stop() {
+    run++;
+    engine.stopAll();
+    void keepAwake(false);
+    stage = 'ready';
+  }
+
   function finish() {
     stage = 'done';
     void keepAwake(false);
@@ -116,6 +124,11 @@
   });
 
   function onKey(e: KeyboardEvent) {
+    if (e.key === 'Escape' && (stage === 'intro' || stage === 'playing')) {
+      e.preventDefault();
+      stop();
+      return;
+    }
     // Space on the Tap button itself is a tap too.
     if (forControl(e) && !(e.target as HTMLElement).classList.contains('tap')) return;
     if (e.code === 'Space') {
@@ -132,20 +145,18 @@
 
 <svelte:window onkeydown={onKey} />
 
-<DrillFrame title="Spot the new character" eyebrow={targets.length ? `${level.name} · new character ${idx + 1} of ${targets.length}` : level.name}>
+<DrillFrame title="Spot the new character" eyebrow={targets.length ? `${level.name} · new character ${idx + 1} of ${targets.length}` : level.name} running={stage !== 'ready' && stage !== 'done'}>
   {#if !targets.length}
     <p class="lead">{level.name} doesn't add any new characters, so there is nothing to spot here.</p>
   {:else if stage === 'ready'}
     <p class="lead">A new character from this lesson plays three times on its own first.</p>
     <p class="muted lead">Then it plays mixed in with other characters. Tap whenever you hear it, and its name is revealed once you catch most of them.</p>
-  {:else if stage === 'intro'}
+  {:else if stage === 'intro' || stage === 'playing'}
     <Display label="Receiving" tone="rx" live>
-      <p class="big">Listen for this sound.</p>
-      <p class="muted">It plays three times on its own.</p>
+      <p class="big">{stage === 'intro' ? 'Listen for this sound.' : 'Tap whenever you hear it.'}</p>
+      <p class="muted">{stage === 'intro' ? 'It plays three times on its own. Then tap the pad each time it comes up among the others.' : 'It is mixed in with other characters now.'}</p>
     </Display>
-  {:else if stage === 'playing'}
-    <p class="muted">Tap whenever you hear it.</p>
-    <button type="button" class="tap" onpointerdown={tap}>Tap<span class="muted">Space</span></button>
+    <button type="button" class="tap" aria-disabled={stage === 'intro'} onpointerdown={tap}>Tap<span class="muted">{stage === 'intro' ? 'Wait for the mix' : 'Space'}</span></button>
   {:else if stage === 'scored'}
     <p class="big">You caught {hits} of {occurrences}{extra ? `, with ${extra} extra ${extra === 1 ? 'tap' : 'taps'}` : ''}.</p>
     <p class="muted">Catch at least 8 in 10 (with 2 or fewer extra taps) to hear its name. Press Again to hear the target sound first.</p>
@@ -164,6 +175,8 @@
       <Button kind="primary" href="#/practice">Back to Practice</Button>
     {:else if stage === 'ready'}
       <Button kind="primary" onclick={play} hint="Enter">Play</Button>
+    {:else if stage === 'intro' || stage === 'playing'}
+      <Button kind="quiet" onclick={stop} hint="Esc">Stop</Button>
     {:else if stage === 'scored'}
       <Button kind="primary" onclick={play} hint="Enter">Again</Button>
     {:else if stage === 'revealed'}
@@ -194,6 +207,12 @@
     justify-content: center;
     gap: var(--s-1);
     touch-action: manipulation;
+  }
+
+  .tap[aria-disabled='true'] {
+    border-style: dashed;
+    color: var(--muted);
+    cursor: default;
   }
 
   .tap span {

@@ -9,6 +9,8 @@
   --surface: #16191c;
   --surface-2: #1c2024;
   --line: #2a2f35;
+  /* The edge of something you press: a key, a pad. */
+  --line-strong: #636c75;
   --ink: #e9e6df;
   --muted: #9ba1a8;
   --signal: #f2a93b;
@@ -93,6 +95,7 @@
   --surface: #fff;
   --surface-2: #eeeeeb;
   --line: #dcdcd7;
+  --line-strong: #8d8d86;
   --ink: #17181a;
   --muted: #5b5f66;
   --signal: #985a00;
@@ -116,6 +119,7 @@
     --surface: #fff;
     --surface-2: #eeeeeb;
     --line: #dcdcd7;
+    --line-strong: #8d8d86;
     --ink: #17181a;
     --muted: #5b5f66;
     --signal: #985a00;
@@ -143,6 +147,7 @@
   --surface: #fff;
   --surface-2: #eceae4;
   --line: #d9d5cc;
+  --line-strong: #8d887c;
   --ink: #1a1b1d;
   --muted: #5e636a;
   --signal: #9a5b00;
@@ -158,6 +163,13 @@
   --scrim: rgb(26 27 29 / 35%);
 
   color-scheme: light;
+}
+
+/* A phone running a drill has no tab bar (see drillFocus): only the home bar is left at the bottom. */
+@media (max-width: 760px) and (min-height: 501px) {
+  :root[data-focus] {
+    --tabbar: var(--safe-bottom);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

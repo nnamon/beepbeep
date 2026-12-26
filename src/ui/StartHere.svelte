@@ -1,8 +1,10 @@
 <script lang="ts">
-  // For someone who has just opened BeepBeep: where to read how it works, and
-  // the one choice that matters on the first day, how to send. Kept small, so
-  // Today and its Start button stay in view under it.
+  // For someone who has just opened BeepBeep: the first step is only listening,
+  // so Start needs nothing from them. A test tone checks the sound, and how
+  // they will send can wait. Kept small, so Today and its Start stay in view.
   import Segmented from './Segmented.svelte';
+  import Button from './Button.svelte';
+  import { playCw } from '../lib/train/session';
   import { href } from '../lib/state/router.svelte';
   import { settings } from '../lib/state/settings.svelte';
   import type { InputSource } from '../lib/audio/live';
@@ -22,10 +24,12 @@
 <section class="start" aria-labelledby="start-h">
   <h2 id="start-h">Start here</h2>
   <p class="first">
-    <span class="first-text">Read the <a href={href('guide')}>guide</a>, choose how you will send, then press Start.</span>
+    <span class="first-text">Press Start to learn your first sounds by ear. You don't need a Morse key yet. The <a href={href('guide')}>guide</a> explains the rest.</span>
     <button type="button" class="dismiss" onclick={() => (settings.guideSeen = true)}>Dismiss</button>
   </p>
   <div class="send">
+    <Button onclick={() => playCw('V', { plain: true })}>Play a test sound</Button>
+    <span class="label">Later, send with</span>
     <Segmented label="How you will send" bind:value={settings.input} options={inputs} />
     <p class="muted how">{how[settings.input] ?? how.straight}</p>
   </div>
@@ -64,6 +68,7 @@
   .send {
     grid-column: 1 / -1;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--s-half) var(--s-2);
   }
@@ -73,6 +78,7 @@
   }
 
   .how {
+    flex: 1 1 280px;
     font-size: var(--size-s);
   }
 

@@ -3,6 +3,7 @@
   // tall as the phone's own. Physical keyboards work too.
   import { onMount } from 'svelte';
   import { displayToken } from '../lib/morse/code';
+  import { settings } from '../lib/state/settings.svelte';
   import { forControl, inField } from '../lib/util/keys';
 
   let {
@@ -21,6 +22,10 @@
     showSpace?: boolean;
     disabled?: boolean;
   } = $props();
+
+  /** On a computer with a mouse the drawn keys stay away until asked for: its own keyboard types the answers. */
+  const desk = typeof matchMedia === 'function' && matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const drawn = $derived(!desk || settings.screenKeys);
 
   let layer: 'abc' | '123' = $state('abc');
 
@@ -75,8 +80,8 @@
   });
 </script>
 
-<div class="kb" class:disabled role="group" aria-label="Answer keyboard">
-  {#each rows as row, ri (ri)}
+<div class="kb" class:disabled class:bare={!drawn} role="group" aria-label="Answer keyboard">
+  {#if drawn}{#each rows as row, ri (ri)}
     <div class="row" class:offset={layer === 'abc' && ri === 1}>
       {#if ri === 2}
         <button type="button" class="key fn" aria-disabled={disabled || undefined} onclick={() => (layer = layer === 'abc' ? '123' : 'abc')}>
@@ -93,12 +98,18 @@
         <button type="button" class="key fn" aria-disabled={disabled || undefined} onclick={() => press('DEL')} aria-label="Delete">Del</button>
       {/if}
     </div>
-  {/each}
-  {#if showSpace || showDone}
+  {/each}{/if}
+  {#if (drawn && showSpace) || showDone}
     <div class="row">
-      {#if showSpace}<button type="button" class="key space" aria-disabled={disabled || undefined} onclick={() => press(' ')}>space</button>{/if}
-      {#if showDone}<button type="button" class="key done" class:go aria-disabled={disabled || undefined} onclick={() => press('DONE')}>{done}</button>{/if}
+      {#if drawn && showSpace}<button type="button" class="key space" aria-disabled={disabled || undefined} onclick={() => press(' ')}>space</button>{/if}
+      {#if showDone}<button type="button" class="key done" class:go aria-disabled={disabled || undefined} onclick={() => press('DONE')}>{done}{#if !drawn}<span class="cap" aria-hidden="true">Enter</span>{/if}</button>{/if}
     </div>
+  {/if}
+  {#if desk}
+    <p class="desk">
+      {#if !drawn}<span>Type your answer on your keyboard.</span>{/if}
+      <button type="button" onclick={() => (settings.screenKeys = !settings.screenKeys)}>{drawn ? 'Hide' : 'Show'} on-screen keyboard</button>
+    </p>
   {/if}
 </div>
 
@@ -118,6 +129,26 @@
     opacity: 0.5;
   }
 
+  .desk {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0 var(--s-2);
+    color: var(--muted);
+    font-size: var(--size-s);
+  }
+
+  .desk button {
+    min-height: var(--target-min);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-size: inherit;
+    text-decoration: underline;
+  }
+
   .row {
     display: flex;
     gap: 5px;
@@ -131,8 +162,9 @@
   .key {
     flex: 1 1 0;
     min-width: 0;
-    height: var(--target);
-    border: var(--hairline) solid var(--line);
+    height: clamp(var(--target), 6.6dvh, 56px);
+    border: var(--hairline) solid var(--line-strong);
+    border-bottom-width: 2px;
     border-radius: var(--radius);
     background: var(--surface);
     color: var(--ink);
@@ -170,6 +202,38 @@
     border-color: var(--muted);
     font-weight: var(--weight-strong);
     font-size: var(--size-m);
+  }
+
+  /* The key to press, drawn as on every other button. */
+  .cap {
+    margin-left: var(--s-half);
+    padding: 0 5px;
+    border: var(--hairline) solid currentcolor;
+    border-bottom-width: 2px;
+    border-radius: 3px;
+    font-size: var(--size-xs);
+    font-weight: var(--weight-regular);
+    line-height: 1.5;
+  }
+
+  /* Without the drawn keys: the button, and beside it how to answer, in line with the buttons below. */
+  .bare {
+    flex-flow: row wrap;
+    align-items: center;
+    gap: var(--s-1) var(--s-3);
+    max-width: none;
+  }
+
+  .bare .done {
+    flex: none;
+    height: var(--target);
+    min-width: 160px;
+    padding: 0 var(--s-2);
+    border-bottom-width: var(--hairline);
+  }
+
+  .bare .desk {
+    justify-content: flex-start;
   }
 
   .done.go,

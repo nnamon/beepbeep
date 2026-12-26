@@ -1,15 +1,16 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { route, href } from '../lib/state/router.svelte';
+  import { go, route, href } from '../lib/state/router.svelte';
   import { settings } from '../lib/state/settings.svelte';
   import { currentLevel, trackLevels } from '../lib/train/session';
   import { CHUNKS, COMMON_WORDS, QSO_WORDS, wordsFromKnown } from '../lib/train/words';
   import { getKv, setKv } from '../lib/state/db';
   import { customSetOf } from '../lib/state/records';
-  import { ALL_TOKENS, displayToken, isProsign } from '../lib/morse/code';
+  import { ALL_TOKENS, DIGIT_TOKENS, LETTER_TOKENS, displayToken, isProsign } from '../lib/morse/code';
   import Button from '../ui/Button.svelte';
   import Icon from '../ui/Icon.svelte';
   import PocketRound from './PocketRound.svelte';
+  import PocketListen from './PocketListen.svelte';
 
   const sub = $derived(route.path[1] ?? '');
   const stageId = $derived(route.path[2] ?? 'characters');
@@ -41,8 +42,22 @@
     { id: 'custom', name: 'Custom', count: custom.chars.length + custom.words.length, unit: 'chosen', note: 'Characters and words you choose' },
   ]);
 
+  /** The first lesson with enough characters for a round of these. */
+  function opensAt(id: string): string {
+    const list = id === 'chunks' ? CHUNKS : [...QSO_WORDS, ...COMMON_WORDS];
+    const l = levels.find((x) => wordsFromKnown(list, new Set(x.known)).length >= 2);
+    return l ? `available from ${l.name}` : 'needs a later lesson';
+  }
+
   function toggle(t: string) {
     custom.chars = custom.chars.includes(t) ? custom.chars.filter((c) => c !== t) : [...custom.chars, t];
+    void save();
+  }
+
+  const size = $derived(custom.chars.length + wordsText.split(/[\s,]+/).filter(Boolean).length);
+
+  function preset(chars: readonly string[]) {
+    custom.chars = [...chars];
     void save();
   }
 
@@ -54,13 +69,23 @@
 
 {#if sub === 'round'}
   {#key stageId}<PocketRound stage={stageId} customSet={custom} />{/key}
+{:else if sub === 'listen'}
+  <PocketListen />
 {:else if sub === 'custom'}
   <section class="custom">
     <div class="head">
+      <a class="back" href={href('pocket')} aria-label="Back to Pocket"><Icon name="back" size={18} /></a>
       <h1>Custom set</h1>
-      <Button kind="primary" href={href('pocket', 'round', 'custom')}>Start a round</Button>
+      <Button kind="primary" disabled={size < 2} onclick={() => go('pocket', 'round', 'custom')}>Start a round</Button>
     </div>
+    <p class="muted" role="status">{size < 2 ? 'Choose at least 2 characters or words to start a round.' : `${size} in the set. It is saved on this device.`}</p>
     <h3>Characters</h3>
+    <div class="presets">
+      <Button onclick={() => preset(level.known)}>Your lesson's characters</Button>
+      <Button onclick={() => preset(LETTER_TOKENS)}>Letters</Button>
+      <Button onclick={() => preset(DIGIT_TOKENS)}>Numbers</Button>
+      <Button kind="quiet" disabled={!custom.chars.length} onclick={() => preset([])}>Clear characters</Button>
+    </div>
     <div class="grid" role="group" aria-label="Characters in the set">
       {#each ALL_TOKENS.filter((t) => t !== '<HH>' && t !== '_' && t !== '!' && t !== '"' && t !== ';') as t (t)}
         <button
@@ -78,7 +103,7 @@
         class="mono"
         rows="4"
         bind:value={wordsText}
-        onchange={save}
+        oninput={save}
         autocapitalize="characters"
         spellcheck="false"
         placeholder="CQ TNX FB 73"
@@ -110,12 +135,18 @@
     </div>
     <h2>Other rounds</h2>
     <ul class="stages">
+      <li>
+        <a href={href('pocket', 'listen')}>
+          <span class="name">Listen only</span>
+          <span class="muted">Each character plays, then a voice names it. There is nothing to press.</span>
+        </a>
+      </li>
       {#each ROUNDS.slice(1) as s (s.id)}
         <li>
           <a href={href('pocket', 'round', s.id)}>
             <span class="name">{s.name}</span>
             <span class="muted">{s.note}</span>
-            {#if s.count !== null}<span class="muted count">{s.count < 2 && s.id !== 'custom' ? 'needs a later lesson' : `${s.count} ${s.unit}`}</span>{/if}
+            {#if s.count !== null}<span class="muted count">{s.count < 2 && s.id !== 'custom' ? opensAt(s.id) : `${s.count} ${s.unit}`}</span>{/if}
           </a>
         </li>
       {/each}
@@ -141,6 +172,27 @@
     justify-content: space-between;
     gap: var(--s-2);
     flex-wrap: wrap;
+  }
+
+  .back {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    align-self: center;
+    min-width: var(--target);
+    min-height: var(--target);
+    margin-left: calc(-1 * var(--s-2));
+    color: var(--muted);
+  }
+
+  .back + h1 {
+    flex: 1;
+  }
+
+  .presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-1);
   }
 
   .first {

@@ -77,6 +77,8 @@
     gap: var(--s-2);
     min-height: var(--s-4);
     padding: 0 var(--s-2);
+    border-bottom: var(--hairline) solid var(--line);
+    background: var(--surface);
     color: var(--muted);
     font-size: var(--size-s);
   }
@@ -115,7 +117,7 @@
     justify-content: center;
     gap: var(--s-1);
     min-width: 0;
-    padding: var(--s-1) var(--s-2) var(--s-3);
+    padding: var(--s-2);
     text-align: center;
   }
 
@@ -126,7 +128,7 @@
   }
 
   .tall .face {
-    min-height: 168px;
+    min-height: 200px;
   }
 
   .foot {

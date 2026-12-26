@@ -8,6 +8,7 @@
   import Readout from '../../ui/Readout.svelte';
   import Button from '../../ui/Button.svelte';
   import Segmented from '../../ui/Segmented.svelte';
+  import Select from '../../ui/Select.svelte';
   import RhythmView from '../../ui/RhythmView.svelte';
   import { engine } from '../../lib/audio/engine';
   import { confusions } from '../../lib/state/db';
@@ -45,6 +46,13 @@
     if (!linked) chosen = idOf(choices[0]);
   });
 
+  /** Any two characters of the lesson, chosen by name. */
+  function choosePair(a: string, b: string) {
+    const same = choices.find((p) => p.includes(a) && p.includes(b));
+    if (!same) choices = [[a, b], ...choices].slice(0, 6) as [string, string][];
+    chosen = idOf(same ?? [a, b]);
+  }
+
   let stage = $state<'ready' | 'playing' | 'missed' | 'done'>('ready');
   let n = $state(0);
   let item = $state('');
@@ -56,6 +64,8 @@
   let sameRun = 0;
   /** Bumped for each question and on leaving: anything still waiting from before stops. */
   let turn = 0;
+  /** Bumped for each press of a pad after a miss, so only the newest plays on. */
+  let hearing = 0;
 
   async function start() {
     if (stage === 'playing' || stage === 'missed') return;
@@ -112,10 +122,19 @@
       if (me === turn) await next();
       return;
     }
-    await (await playCw(item, { plain: true })).done;
-    await wait(300);
-    if (me !== turn) return;
-    await playCw(got, { plain: true });
+    await hear(item, got);
+  }
+
+  /** After a miss: one of the two again, or one after the other, as often as you like. */
+  async function hear(...both: string[]) {
+    const me = turn;
+    const mine = ++hearing;
+    engine.stopAll();
+    for (const [k, t] of both.entries()) {
+      if (k) await wait(300);
+      if (me !== turn || mine !== hearing) return;
+      await (await playCw(t, { plain: true })).done;
+    }
   }
 
   function finish() {
@@ -180,12 +199,22 @@
 
 <svelte:window onkeydown={onKey} />
 
-<DrillFrame title="Tell two apart" eyebrow={level.name} count={stage === 'playing' || stage === 'missed' ? `${n} / ${ROUND}` : ''} progress={stage === 'playing' || stage === 'missed' ? log.length / ROUND : null}>
+<DrillFrame title="Tell two apart" eyebrow={level.name} count={stage === 'playing' || stage === 'missed' ? `${n} / ${ROUND}` : ''}
+  running={stage === 'playing' || stage === 'missed'}
+  answers={stage !== 'ready' ? log.map((l) => (strict() && stage !== 'done' ? 'in' : l.want === l.got ? 'ok' : 'miss')) : undefined}
+  total={ROUND}
+>
   {#if stage === 'ready'}
     <p class="lead">
       Two characters play at random across {ROUND} prompts. Press whichever one you heard.
       {strict() ? 'Your score appears at the end.' : 'If you miss one, both play back to back so you can hear the difference.'}
     </p>
+    {#if level.known.length > 2}
+      <div class="any">
+        <Select label="First character" value={pair[0]} options={level.known.filter((c) => c !== pair[1]).map((c) => ({ value: c, label: displayToken(c) }))} onchange={(v) => choosePair(v, pair[1])} />
+        <Select label="Second character" value={pair[1]} options={level.known.filter((c) => c !== pair[0]).map((c) => ({ value: c, label: displayToken(c) }))} onchange={(v) => choosePair(pair[0], v)} />
+      </div>
+    {/if}
     {#if choices.length > 1}<Segmented label="Characters" bind:value={chosen} options={choices.map((p) => ({ value: idOf(p), label: `${displayToken(p[0])} and ${displayToken(p[1])}` }))} />{/if}
     <div class="pads preview">
       {#each pair as t, k (t)}
@@ -219,8 +248,8 @@
           class="pad mono"
           class:it={(stage === 'missed' || (right && !strict())) && t === item}
           class:not={stage === 'missed' && t !== item}
-          disabled={stage === 'missed'}
-          onclick={() => choose(t)}
+          aria-label={stage === 'missed' ? `Hear ${displayToken(t)} again` : undefined}
+          onclick={() => (stage === 'missed' ? hear(t) : choose(t))}
           ><span class:prosign={isProsign(t)}>{displayToken(t)}</span>{#if stage === 'missed'}<span class="bars"
               ><RhythmView rows={[{ label: '', marks: rows[k].marks, tone: t === item ? 'ok' : 'miss' }]} labelWidth={0} fixedSpan={span} /></span
             >{:else}<span class="key" aria-hidden="true">{k ? '→' : '←'}</span>{/if}</button
@@ -236,7 +265,7 @@
       <Button kind={againKind()} onclick={start} hint="Enter">Another round</Button>
       <Button onclick={() => (stage = 'ready')}>Choose another pair</Button>
     {:else}
-      {#if stage === 'missed'}<Button kind="primary" onclick={next} hint="Enter">Next</Button>{:else}<Button onclick={play}>Replay</Button>{/if}
+      {#if stage === 'missed'}<Button kind="primary" onclick={next} hint="Enter">Next</Button><Button onclick={() => hear(item, log[log.length - 1].got)}>Play both</Button>{:else}<Button onclick={play}>Replay</Button>{/if}
       <Button kind="quiet" onclick={finish} hint="Esc">Stop</Button>
     {/if}
   {/snippet}
@@ -245,6 +274,12 @@
 <style>
   .lead {
     max-width: var(--reading);
+  }
+
+  .any {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 160px));
+    gap: var(--s-2);
   }
 
   .says {
@@ -284,17 +319,12 @@
     border-color: var(--line);
   }
 
-  .pad:hover:not(:disabled) {
+  .pad:hover {
     border-color: var(--ink);
   }
 
-  .pad:active:not(:disabled) {
+  .pad:active {
     background: var(--surface-2);
-  }
-
-  .pad:disabled {
-    cursor: default;
-    color: var(--ink);
   }
 
   .pad.it {

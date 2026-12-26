@@ -78,7 +78,9 @@
   <div class="plot" onclick={press}>
     <canvas bind:this={canvas} aria-hidden="true"></canvas>
     {#each signals as s (s.id)}
-      <span class="mark" class:on={s.id === followed} class:quiet={quiet(s)} class:keying={s.keying} style:left="{pct(s.pitch)}%" aria-hidden="true"></span>
+      <span class="mark" class:on={s.id === followed} class:quiet={quiet(s)} class:keying={s.keying} style:left="{pct(s.pitch)}%" aria-hidden="true"
+        >{#if s.id === followed}<span class="tag num" class:left={pct(s.pitch) > 82}>{Math.round(s.pitch)}</span>{/if}</span
+      >
     {/each}
   </div>
   <div class="ticks" aria-hidden="true">
@@ -145,6 +147,23 @@
     background: var(--ink);
   }
 
+  /* The pitch you follow, beside its line. */
+  .tag {
+    position: absolute;
+    top: 0;
+    left: 8px;
+    padding: 0 3px;
+    background: var(--well);
+    color: var(--ink);
+    font-size: var(--size-xs);
+    line-height: 1.3;
+  }
+
+  .tag.left {
+    right: 8px;
+    left: auto;
+  }
+
   .mark.quiet {
     opacity: 0.4;
   }
@@ -157,13 +176,27 @@
     color: var(--muted);
   }
 
+  .ticks span {
+    position: absolute;
+    transform: translateX(-50%);
+    white-space: nowrap;
+  }
+
   @media (max-width: 760px) and (min-height: 501px) {
     .plot {
       height: var(--target-min);
     }
 
+    /* The figures sit inside the plot, so the text below keeps its room. */
     .ticks {
-      display: none;
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      height: 15px;
+      border-top: 0;
+      line-height: 15px;
+      pointer-events: none;
     }
   }
 
@@ -171,11 +204,5 @@
     .scope {
       display: none;
     }
-  }
-
-  .ticks span {
-    position: absolute;
-    transform: translateX(-50%);
-    white-space: nowrap;
   }
 </style>

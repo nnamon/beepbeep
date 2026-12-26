@@ -124,7 +124,7 @@ test('not in a class: stages, no carousel start, no class wording', async ({ pag
   await expect(page.getByText('BC1 · REA')).toBeVisible();
   await page.getByRole('button', { name: 'Next lesson' }).click();
   await expect(page.getByText('BC1 · TIN')).toBeVisible();
-  await expect(page.getByText('Characters known').locator('..')).toContainText('6');
+  await expect(page.getByText('Characters introduced so far').locator('..')).toContainText('6');
   // Turning it on in Settings brings the class controls back.
   await page.goto('./#/settings');
   await page.getByText('In an LICW class').click();

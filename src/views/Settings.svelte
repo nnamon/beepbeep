@@ -12,7 +12,7 @@
   import { voices } from '../lib/audio/speech';
   import { clearAll, exportAll, importAll, readExport } from '../lib/state/db';
   import type { TrackId } from '../lib/train/courses';
-  import { courseSpeedsInUse } from '../lib/train/session';
+  import { courseSpeedsInUse, playCw } from '../lib/train/session';
   import { reloadFresh } from '../lib/state/update';
 
   let voiceList = $state<SpeechSynthesisVoice[]>([]);
@@ -313,6 +313,7 @@
     </div>
     <Toggle bind:checked={settings.humanFist} label="Human fists" detail="Generated Morse includes natural timing variation, like hand sending." />
     <Toggle bind:checked={settings.chirp} label="Chirp and drift" detail="Generated signals add pitch shift at key-down and slow frequency drift." />
+    <div><Button onclick={() => { engine.stopAll(); void playCw('CQ CQ DE 9V1NE K'); }}>Hear these conditions</Button></div>
   </div>
 
   <div class="group">

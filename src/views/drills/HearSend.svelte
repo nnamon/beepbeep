@@ -6,6 +6,9 @@
   import { onDestroy } from 'svelte';
   import DrillFrame from '../../ui/DrillFrame.svelte';
   import Display from '../../ui/Display.svelte';
+  import Compare from '../../ui/Compare.svelte';
+  import KeyTape from '../../ui/KeyTape.svelte';
+  import { displayToken } from '../../lib/morse/code';
   import Button from '../../ui/Button.svelte';
   import Segmented from '../../ui/Segmented.svelte';
   import TokenText, { type Tok } from '../../ui/TokenText.svelte';
@@ -98,7 +101,7 @@
         ],
       };
       phase = 'shown';
-      await wait(ok ? 700 : 1600);
+      await wait(ok ? 700 : 2600);
     }
     finish();
   }
@@ -173,7 +176,9 @@
   title="Hear it, send it"
   eyebrow={course ? `${currentLevel().name} · ${speedFor(0)} wpm` : `${currentLevel().name} · ${settings.comfortWpm} and ${settings.comfortWpm + 4} wpm, alternating sets`}
   count={running ? `${Math.min(i + 1, total)} / ${total}` : ''}
-  progress={running ? results.length / total : null}
+  {running}
+  answers={running || done ? results.map((r) => (strict() && running ? 'in' : r.ok ? 'ok' : 'miss')) : undefined}
+  {total}
 >
   {#if !running && !done}
     <div class="intro">
@@ -190,16 +195,18 @@
       {#if phase === 'listen'}
         <Display label="Receiving" tone="rx" live meta="{speedFor(i)} wpm"><p class="cue rx">Listen</p></Display>
       {:else if phase === 'send'}
-        <Display label="Your key" tone="tx" live meta="{speedFor(i)} wpm"><p class="cue tx">Send</p></Display>
+        {#snippet tape()}<KeyTape live={() => listening} />{/snippet}
+        <Display foot={strict() ? undefined : tape} label="Your key" tone="tx" live meta="{speedFor(i)} wpm"><p class="cue tx">Send</p></Display>
       {:else if lastResult}
         {#if strict()}
           <Display><p class="cue muted">Next</p></Display>
         {:else}
           {#snippet rhythm()}<RhythmView rows={lastResult!.rows} />{/snippet}
           <Display foot={lastResult.ok ? undefined : rhythm} label="Received" tone={lastResult.ok ? 'ok' : 'miss'}>
-            {#if lastResult.got}<TokenText tokens={toks(lastResult.got).map((t) => ({ ...t, state: lastResult!.ok ? ('ok' as const) : ('miss' as const) }))} size="display" graded />{:else}<p class="muted">Nothing decoded.</p>{/if}
-            {#if !lastResult.ok}
-              <div class="was"><span class="label">It was</span><TokenText tokens={toks(lastResult.want)} size="l" /></div>
+            {#if lastResult.got}<Compare want={lastResult.want} got={lastResult.got} how="sent" />
+            {:else}
+              <p>Nothing was decoded.</p>
+              <p class="muted">It was <span class="mono">{toks(lastResult.want).map((t) => displayToken(t.t)).join('')}</span></p>
             {/if}
           </Display>
         {/if}
@@ -281,12 +288,6 @@
 
   .wrong {
     color: var(--fault);
-  }
-
-  .was {
-    display: flex;
-    align-items: baseline;
-    gap: var(--s-1);
   }
 
   .big {

@@ -10,15 +10,27 @@ A new look
 - Colours now mean the same thing everywhere. Blue is what you receive, amber is your sending and the button to press next, green is right or on target, and red is a miss or off target.
 - In Live decoder and Send drill, a moving tape draws each dit and dah as you key it. LICW strict mode doesn't show it.
 - Your timing (gaps, dah length, dit to inner gap) now shows on scales. The shaded part is the range that gets no timing note, and it follows the Timing notes setting.
-- After a miss in Copy drill you see which characters were wrong, and the rhythm of what was sent.
+- On a phone, a running drill, Pocket round or QSO gets the whole screen. The header and tab bar come back when it ends, and Back or Stop leads out at any time.
+- On a computer, drills no longer draw a keyboard on the screen, because you type on your own. Show on-screen keyboard brings it back.
+
+Marking
+
+- Your answer and what was sent now line up letter by letter, in Copy drill, Send drill, Sprint, Hear it, send it and Pocket. A letter you left out shows as an empty box, and one sentence names the first mistake.
+- The bar at the top of a round shows which prompts were right and which were missed. In LICW strict mode it only counts them until the round ends.
+- After a Copy drill round you can practise only the characters you missed, or open Tell two apart with the pair you mixed up. Pocket offers the pair too.
+- Send drill has Send it again, which keeps the same text. Sprint has Replay and Finish now.
 
 Practice
 
 - Today has a Start button that opens the first step. A line above each drill shows which step you are on and, when the step is done, opens the next one. The line is still there if you reload.
 - The lesson panel shows the new characters with their rhythms, which light up as they play, and every character in the course, with the ones you know marked. LICW strict mode doesn't show rhythms.
 - All lessons lists every lesson in your course with how well you copied its new characters in the last 30 days. On the LICW track it also lists the later stages, BC3 to OverLearn. Choose one to switch to it.
-- Tell two apart is a new drill. Two characters play at random and you press the one you heard. If you miss, both play again. Today suggests it when you keep mixing up a pair.
-- If you haven't practised yet, a small Start here box asks how you will send and links to the guide.
+- Tell two apart is a new drill. Two characters play at random and you press the one you heard. If you miss, both play again, and you can press either one to hear it as often as you like. Choose any two characters of your lesson. Today suggests it when you keep mixing up a pair.
+- If you haven't practised yet, a small Start here box says how to begin and plays a test sound. New users now send with the touch key on a phone and the space bar on a computer, unless they choose the microphone. Your own setting doesn't change.
+- Copy drill and Send drill can use your own text, pasted or from a .txt file.
+- You can change your speeds on the lesson panel. On the LICW track, one switch chooses between the LICW exercises and the list of all drills.
+- Spot the new character shows its Tap pad from the start and has a Stop button. Head copy has one too.
+- Head copy, Sound surfing and the LICW exercises show how much is left.
 - Finish now ends a Copy drill or Pocket round early and saves your answers. A round ended early doesn't open the next lesson.
 - The list of drills shows when you last did each one. Comfort session and Stretch session moved there from Today.
 
@@ -27,7 +39,15 @@ Progress
 - What to work on lists your weakest characters, the pair you mix up most and your sending timing, each with a button that opens a drill.
 - A new chart shows the minutes you spent copying and sending each day. The other charts now show one point per day.
 - Accuracy by character uses 5 colours, from red to green, with a key.
-- Your lesson, characters known, and comfort and stretch speeds moved to a strip near the top.
+- Your lesson, characters known, and comfort and stretch speeds are in a strip under What to work on.
+- Press a character's tile to see how you copy and send it, hear it, and practise it beside the one you mix it up with. The weakest come first.
+- On a phone, each contact in the QSO log is a block of its own, so nothing scrolls sideways.
+
+Pocket
+
+- Listen only is a new round. Each character plays, then a voice names it. There is nothing to press.
+- A new character shows its name (such as question mark) and how many times it has played, and you can skip to the questions.
+- Custom set has buttons for your lesson's characters, letters and numbers, and says when it needs more to start.
 
 Radio
 
@@ -41,7 +61,11 @@ Radio
 
 Other screens
 
-- In a QSO, the station's text is on the left and yours is on the right.
+- In a QSO, the station's text is on the left and yours is on the right, with the newest at the top. A tape draws your keying, and a bar shows how long you can pause before your turn ends.
+- Learn QSOs has Use practice details, for trying the lessons before you have a callsign.
+- The character reference can show only your lesson's characters, or the ones that are easily confused.
+- Settings has Hear these conditions, which plays a short call with the noise, fading and interference you chose.
+- The Guide has links to its sections at the top.
 - Settings has a list of its sections that stays in view as you scroll.
 - On phones, the signal bar shows only on screens that listen.
 - Much of the app's text has been rewritten to be shorter and plainer.

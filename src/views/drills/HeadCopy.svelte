@@ -43,6 +43,24 @@
     return `GE OM TNX FER CALL = NAME HR IS ${b.name} ${b.name} = QTH IS ${b.qth} ${b.state} = RIG IS ${b.rig} ES ANT IS ${b.ant} = WX HR ${b.wx} = ${ask.text} K`;
   }
 
+  /** Bumped on each start and stop, so an earlier one can't ask its questions. */
+  let run = 0;
+  /** How much has played, 0 to 1: a steady bar, so you know how long is left. */
+  let gone = $state(0);
+  let clock: ReturnType<typeof setInterval> | null = null;
+  function timeline(pb: { startTime: number; duration: number }) {
+    if (clock) clearInterval(clock);
+    clock = setInterval(() => (gone = Math.max(0, Math.min(1, (engine.now - pb.startTime) / pb.duration))), 250);
+  }
+
+  function stop() {
+    run++;
+    if (clock) clearInterval(clock);
+    engine.stopAll();
+    void keepAwake(false);
+    stage = 'ready';
+  }
+
   async function start() {
     if (stage === 'playing') return;
     id = makeIdentity(rng);
@@ -50,11 +68,17 @@
     notes = '';
     answers = { name: '', qth: '', rig: '', ant: '', wx: '', ask: '' };
     stage = 'playing';
+    gone = 0;
     startedAt = Date.now();
     void keepAwake(true);
     const sp = receiveSpeeds();
+    const me = ++run;
     const pb = await playCw(text, { charWpm: sp.charWpm, effectiveWpm: Math.max(sp.effectiveWpm, sp.charWpm - 4) });
+    if (me !== run) return;
+    timeline(pb);
     await pb.done;
+    if (me !== run) return;
+    if (clock) clearInterval(clock);
     if (stage === 'playing') stage = 'questions';
     void keepAwake(false);
   }
@@ -97,6 +121,8 @@
   }
 
   onDestroy(() => {
+    run++;
+    if (clock) clearInterval(clock);
     signal.receiving = false;
     engine.stopAll();
     void keepAwake(false);
@@ -117,12 +143,14 @@
   eyebrow={receiveSpeeds().charWpm === Math.max(receiveSpeeds().effectiveWpm, receiveSpeeds().charWpm - 4)
     ? `${receiveSpeeds().charWpm} wpm`
     : `${receiveSpeeds().charWpm} wpm, ${Math.max(receiveSpeeds().effectiveWpm, receiveSpeeds().charWpm - 4)} overall`}
+  running={stage === 'playing' || stage === 'questions'}
+  progress={stage === 'playing' ? gone : null}
 >
   {#if stage === 'ready'}
     <div class="intro">
       <p class="muted">
-        A station sends a short over from a QSO (a contact between two stations) with nothing shown on screen. Listen
-        through to the end, then answer six questions about what was sent.
+        A station tells you about itself, as it would in a QSO (a contact between two stations), with nothing shown on
+        screen. Listen to the end, then answer 6 questions about what it sent.
       </p>
       <Toggle bind:checked={notesAllowed} label="Allow notes" detail="Jot down up to three words while listening." />
     </div>
@@ -175,6 +203,7 @@
   {/if}
 
   {#snippet footer()}
+    {#if stage === 'playing'}<Button onclick={stop} hint="Esc">Stop</Button>{/if}
     {#if stage === 'ready' || stage === 'done'}
       <Button kind={stage === 'done' ? againKind() : 'primary'} onclick={start}>{stage === 'done' ? 'Another one' : 'Play'}</Button>
     {/if}
@@ -184,7 +213,10 @@
 
 <svelte:window
   onkeydown={(e) => {
-    if (e.key === 'Enter' && (stage === 'ready' || stage === 'done') && !forControl(e)) {
+    if (e.key === 'Escape' && stage === 'playing') {
+      e.preventDefault();
+      stop();
+    } else if (e.key === 'Enter' && (stage === 'ready' || stage === 'done') && !forControl(e)) {
       e.preventDefault();
       void start();
     }

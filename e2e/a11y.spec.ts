@@ -38,7 +38,7 @@ test('choice buttons work like radio buttons from the keyboard', async ({ page }
   const radios = group.getByRole('radio');
   const checked = group.getByRole('radio', { checked: true });
   // One stop in the tab order: the chosen option.
-  expect(await radios.evaluateAll((rs) => rs.map((r) => (r as HTMLElement).tabIndex))).toEqual([-1, 0, -1, -1]);
+  expect(await radios.evaluateAll((rs) => rs.map((r) => (r as HTMLElement).tabIndex))).toEqual([-1, 0, -1, -1, -1]);
   await expect(checked).toHaveAccessibleName('Groups');
   await checked.focus();
   await page.keyboard.press('ArrowRight');
@@ -46,19 +46,21 @@ test('choice buttons work like radio buttons from the keyboard', async ({ page }
   await expect(group.getByRole('radio', { name: 'Words' })).toBeChecked();
   await page.keyboard.press('ArrowDown');
   await expect(group.getByRole('radio', { name: 'Short phrases' })).toBeChecked();
+  await page.keyboard.press('ArrowDown');
+  await expect(group.getByRole('radio', { name: 'Your text' })).toBeChecked();
   // Wraps round at the ends.
   await page.keyboard.press('ArrowRight');
   await expect(group.getByRole('radio', { name: 'Characters' })).toBeChecked();
   await expect(group.getByRole('radio', { name: 'Characters' })).toBeFocused();
   await page.keyboard.press('ArrowLeft');
-  await expect(group.getByRole('radio', { name: 'Short phrases' })).toBeChecked();
+  await expect(group.getByRole('radio', { name: 'Your text' })).toBeChecked();
   await page.keyboard.press('Home');
   await expect(group.getByRole('radio', { name: 'Characters' })).toBeChecked();
   await page.keyboard.press('End');
-  await expect(group.getByRole('radio', { name: 'Short phrases' })).toBeChecked();
-  expect(await radios.evaluateAll((rs) => rs.map((r) => (r as HTMLElement).tabIndex))).toEqual([-1, -1, -1, 0]);
+  await expect(group.getByRole('radio', { name: 'Your text' })).toBeChecked();
+  expect(await radios.evaluateAll((rs) => rs.map((r) => (r as HTMLElement).tabIndex))).toEqual([-1, -1, -1, -1, 0]);
   await page.keyboard.press('ArrowUp');
-  await expect(group.getByRole('radio', { name: 'Words' })).toBeChecked();
+  await expect(group.getByRole('radio', { name: 'Short phrases' })).toBeChecked();
   // Tab leaves the group instead of walking through each option.
   await page.keyboard.press('Tab');
   await expect(page.locator('main [role="radio"]:focus')).toHaveCount(0);
@@ -147,21 +149,21 @@ test('notices are announced', async ({ page }) => {
 });
 
 test('Pocket: the answer after a miss is announced', async ({ page }) => {
-  await open(page, 'pocket/round/characters', { level: { koch: 'koch-20', licw: 'licw-bc1-REA' } });
+  await open(page, 'pocket/round/characters', { screenKeys: true, level: { koch: 'koch-20', licw: 'licw-bc1-REA' } });
   await page.getByRole('button', { name: 'Start the round' }).click();
   const kb = page.getByRole('group', { name: 'Answer keyboard' });
   await expect(kb).not.toHaveClass(/disabled/, { timeout: 20_000 });
   const live = await page.locator('main [aria-live="polite"]').elementHandles();
   expect(live.length, 'a live region is there before the answer').toBeGreaterThan(0);
   await kb.getByRole('button', { name: 'Q', exact: true }).click();
-  await expect(page.getByText(/^You typed Q/)).toBeVisible();
+  await expect(page.getByText(/^You typed Q instead/)).toBeVisible();
   const texts = await Promise.all(live.map((h) => h.evaluate((e) => e.isConnected && (e as HTMLElement).innerText)));
   expect(texts.some((t) => t && /It was/.test(t) && /You typed Q/.test(t))).toBe(true);
 });
 
 test('Sprint: each result is announced', async ({ page }) => {
   // A lesson with digits, so callsigns can be made from it.
-  await open(page, 'practice/sprint', { track: 'koch', level: { koch: 'koch-44', licw: 'licw-bc1-REA' } });
+  await open(page, 'practice/sprint', { screenKeys: true, track: 'koch', level: { koch: 'koch-44', licw: 'licw-bc1-REA' } });
   await page.getByRole('button', { name: /^Start/ }).click();
   const kb = page.getByRole('group', { name: 'Answer keyboard' });
   await expect(kb).toBeVisible();
@@ -169,9 +171,9 @@ test('Sprint: each result is announced', async ({ page }) => {
   expect(live.length, 'a live region is there before the result').toBeGreaterThan(0);
   await kb.getByRole('button', { name: 'Q', exact: true }).click();
   await kb.getByRole('button', { name: 'Done', exact: true }).click();
-  await expect(page.getByText(/^Typed Q/)).toBeVisible();
+  await expect(page.locator('.display .under').first()).toBeVisible();
   const texts = await Promise.all(live.map((h) => h.evaluate((e) => e.isConnected && (e as HTMLElement).innerText)));
-  expect(texts.some((t) => t && /Typed Q/.test(t))).toBe(true);
+  expect(texts.some((t) => t && /You typed Q/.test(t))).toBe(true);
 });
 
 test('Practice: the pointer to the guide reads as one line of text', async ({ page }) => {
@@ -191,8 +193,8 @@ test('Practice: the pointer to the guide reads as one line of text', async ({ pa
         return { text: n.textContent!.trim(), top: Math.round(r.top), bottom: Math.round(r.bottom), left: r.left, right: r.right };
       });
   });
-  // "Read the", "guide", ", choose how you will send…": one line, a space apart.
-  expect(parts.map((x) => x.text)).toEqual(['Read the', 'guide', expect.stringMatching(/^, choose how you will send/)]);
+  // "Press Start…", "guide", "explains the rest.": one line, a space apart.
+  expect(parts.map((x) => x.text)).toEqual([expect.stringMatching(/^Press Start/), 'guide', 'explains the rest.']);
   for (let i = 1; i < 3; i++) {
     expect(Math.abs(parts[i].top - parts[0].top), `"${parts[i].text}" on the first line`).toBeLessThanOrEqual(2);
     expect(parts[i].left - parts[i - 1].right, `space before "${parts[i].text}"`).toBeLessThan(9);

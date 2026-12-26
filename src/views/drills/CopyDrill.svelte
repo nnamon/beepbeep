@@ -6,29 +6,36 @@
   import { onDestroy } from 'svelte';
   import DrillFrame from '../../ui/DrillFrame.svelte';
   import Display from '../../ui/Display.svelte';
+  import Compare from '../../ui/Compare.svelte';
   import Readout from '../../ui/Readout.svelte';
   import RhythmView from '../../ui/RhythmView.svelte';
   import { buildSchedule } from '../../lib/morse/schedule';
   import Button from '../../ui/Button.svelte';
   import Segmented from '../../ui/Segmented.svelte';
+  import TextPicker from '../../ui/TextPicker.svelte';
+  import type { SavedText } from '../../lib/state/texts';
+  import { cardsFromText } from '../../lib/train/cards';
   import Keyboard from '../../ui/Keyboard.svelte';
   import TokenText, { type Tok } from '../../ui/TokenText.svelte';
   import { engine } from '../../lib/audio/engine';
   import { settings, strict } from '../../lib/state/settings.svelte';
   import { signal } from '../../lib/state/signal.svelte';
   import { advanceThreshold, answer, currentLevel, lessonOpenedBy, maybeTaper, playCw, receiveSpeeds, saveSession, stats } from '../../lib/train/session';
-  import { route } from '../../lib/state/router.svelte';
+  import { href, route } from '../../lib/state/router.svelte';
   import { pickNext, type ItemStat } from '../../lib/train/srs';
   import { compareRound } from '../../lib/train/scoring';
   import { speedShort } from '../../lib/train/classes';
   import { wordsFromKnown, QSO_WORDS, COMMON_WORDS } from '../../lib/train/words';
+  import { displayToken } from '../../lib/morse/code';
+  import { listed } from '../../lib/util/list';
+  import { encodePart } from '../../lib/util/path';
   import { textTokens, align } from '../../lib/util/text';
   import { mulberry32, pick, randomSeed } from '../../lib/util/random';
   import { keepAwake } from '../../lib/util/wakelock';
   import { forControl } from '../../lib/util/keys';
 
   const ROUND = 20;
-  type Material = 'chars' | 'groups' | 'words' | 'context';
+  type Material = 'chars' | 'groups' | 'words' | 'context' | 'text';
   // Presets from links: /practice/copy/<material> or /practice/copy/comfort|stretch.
   const preset = route.path[2] ?? '';
   const session: 'comfort' | 'stretch' | null = preset === 'comfort' || preset === 'stretch' ? preset : null;
@@ -50,14 +57,26 @@
   const startedAt = Date.now();
   signal.receiving = true;
 
+  /** A round of only the characters missed in the last one. It counts as practice and opens no lesson. */
+  let only = $state<string[] | null>(null);
+
   // Follows "Next lesson": the next round uses the new lesson's characters.
   const level = $derived(currentLevel());
-  const known = $derived(level.known);
+  const known = $derived(only ?? level.known);
 
   // Words and short phrases need at least 5 words made of your lesson's characters.
   const fewWords = $derived(wordsFromKnown([...QSO_WORDS, ...COMMON_WORDS], new Set(known)).length < 5);
 
+  // Your own text, a word at a time in its order, round again if it is shorter than a round.
+  let texts = $state<SavedText[]>([]);
+  const textId = $derived(settings.exercisePrefs.copy?.text ?? null);
+  const ownWords = $derived.by(() => {
+    const t = texts.find((x) => x.id === textId) ?? texts[0];
+    return t ? cardsFromText(t.text, false).map((c) => c.cw).filter(Boolean) : [];
+  });
+
   function makeItem(): string {
+    if (material === 'text' && !only) return ownWords[i % ownWords.length];
     const pool = wordsFromKnown([...QSO_WORDS, ...COMMON_WORDS], new Set(known));
     if (material === 'words' && pool.length >= 5) return pick(rng, pool);
     // Context: two or three known words together, so characters land in meaning.
@@ -77,6 +96,7 @@
   }
 
   async function start() {
+    if (material === 'text' && !only && !ownWords.length) return;
     if (stage === 'playing' || stage === 'typing' || stage === 'shown') return;
     const me = ++run;
     stage = 'playing';
@@ -177,7 +197,7 @@
       stretch: session === 'stretch',
       comfort: session === 'comfort',
     });
-    if (!session && log.length >= ROUND) tapered = maybeTaper(r.accuracy);
+    if (!session && log.length >= ROUND && !only && material !== 'text') tapered = maybeTaper(r.accuracy);
   }
 
   /** Ends the round with the answers so far: they are saved, but a part of a round opens no lesson. */
@@ -199,10 +219,17 @@
     return compareRound(log);
   }
 
+  /** Another round: the whole lesson again, or only what was missed. */
+  function again(chars: string[] | null = null) {
+    only = chars;
+    void start();
+  }
+
   const threshold = advanceThreshold();
 
   function levelUp() {
     if (nextLevel) settings.level[settings.track] = nextLevel.id;
+    only = null;
     stage = 'ready';
   }
 
@@ -213,7 +240,6 @@
     void keepAwake(false);
   });
 
-  const toks = (s: string, state?: Tok['state']): Tok[] => textTokens(s).map((t) => ({ t, state }));
   function marked(want: string, got: string): Tok[] {
     return align(textTokens(want), textTokens(got))
       .filter((o) => o.op !== 'ins')
@@ -221,7 +247,24 @@
   }
   const result = $derived(stage === 'done' ? summary() : null);
   const whole = $derived(log.length >= ROUND);
-  const nextLevel = $derived(result && whole ? lessonOpenedBy(result.accuracy) : null);
+  /** The characters missed in this round, most often first, up to 5. */
+  const missed = $derived.by(() => {
+    if (!result) return [];
+    const m = new Map<string, number>();
+    for (const l of log) for (const o of align(textTokens(l.want), textTokens(l.got))) if (o.op !== 'ins' && o.op !== 'match' && o.want !== ' ') m.set(o.want, (m.get(o.want) ?? 0) + 1);
+    return [...m.entries()].sort((a, b) => b[1] - a[1]).map(([c]) => c).slice(0, 5);
+  });
+  /** The two most often taken for each other, for Tell two apart. */
+  const mixed = $derived.by(() => {
+    const m = new Map<string, number>();
+    for (const c of result?.confusions ?? []) {
+      const id = [c.want, c.got].sort().join(' ');
+      if (level.known.includes(c.want) && level.known.includes(c.got)) m.set(id, (m.get(id) ?? 0) + 1);
+    }
+    const top = [...m.entries()].sort((a, b) => b[1] - a[1])[0];
+    return top ? top[0].split(' ') : null;
+  });
+  const nextLevel = $derived(result && whole && !only && material !== 'text' ? lessonOpenedBy(result.accuracy) : null);
   const speedOverride = session ? { charWpm: settings[`${session}Wpm`], effectiveWpm: settings[`${session}Wpm`] } : null;
   const speeds = $derived(speedOverride ?? receiveSpeeds());
   /** The one just answered: right or not, and its rhythm, drawn only once the answer is in. */
@@ -231,9 +274,11 @@
 
 <DrillFrame
   title={session === 'stretch' ? 'Stretch session' : session === 'comfort' ? 'Comfort session' : 'Copy drill'}
-  eyebrow="{level.name} · {speedShort(speeds.charWpm, speeds.effectiveWpm)}"
+  eyebrow="{level.name}{only ? ` · only ${only.map(displayToken).join(' ')}` : ''} · {speedShort(speeds.charWpm, speeds.effectiveWpm)}"
   count={stage !== 'ready' && stage !== 'done' ? `${Math.min(i + 1, ROUND)} / ${ROUND}` : ''}
-  progress={stage !== 'ready' && stage !== 'done' ? log.length / ROUND : null}
+  running={stage !== 'ready' && stage !== 'done'}
+  answers={stage !== 'ready' ? log.map((l) => (strict() && stage !== 'done' ? 'in' : l.want === l.got ? 'ok' : 'miss')) : undefined}
+  total={ROUND}
 >
   {#if stage === 'ready'}
     <div class="intro">
@@ -253,12 +298,16 @@
           { value: 'groups', label: 'Groups' },
           { value: 'words', label: 'Words' },
           { value: 'context', label: 'Short phrases' },
+          { value: 'text', label: 'Your text' },
         ]}
       />
-      <p class="muted">
+      {#if material === 'text'}
+        <TextPicker bind:texts value={textId} onchange={(id) => (settings.exercisePrefs.copy = { ...settings.exercisePrefs.copy, text: id })} />
+        <p class="muted">Copy {ROUND} words from your text, in order. This round doesn't count towards the next lesson.</p>
+      {:else}<p class="muted">
         Copy {ROUND} prompts drawn from the {known.length} characters you know. Replays don't affect your score, and
         {strict() ? 'your answers appear at the end.' : 'the answer appears after each one.'}
-      </p>
+      </p>{/if}
       {#if fewWords && (material === 'words' || material === 'context')}
         <p class="muted">Your lesson doesn't have enough characters to make 5 words yet, so this round plays character groups instead.</p>
       {/if}
@@ -273,7 +322,8 @@
           { label: 'Mixed up', value: result.confusions.length },
         ]}
       />
-      {#if !whole}<p class="muted">You stopped at {log.length} of {ROUND}. Your answers are saved, though you need a full round to move on to the next lesson.</p>{/if}
+      {#if !whole}<p class="muted">You stopped at {log.length} of {ROUND}. Your answers are saved, though you need a full round to move on to the next lesson.</p>
+      {:else if only}<p class="muted">This round used only {listed(only.map(displayToken))}, so it doesn't count towards the next lesson.</p>{/if}
       {#if result.confusions.length}
         <p class="muted">
           Mixed up:
@@ -304,10 +354,7 @@
     <div class="answer" aria-live="polite">
       {#if stage === 'shown'}
         <Display label={gotIt ? 'Right' : 'Missed'} tone={gotIt ? 'ok' : 'miss'} meta="{speeds.charWpm} wpm">
-          <TokenText tokens={marked(item, typed.join(''))} size={item.length > 7 ? 'xl' : 'display'} graded />
-          {#if !gotIt}
-            <div class="pair"><span class="muted">You typed {typed.length ? '' : 'nothing'}</span>{#if typed.length}<TokenText tokens={toks(typed.join(''))} size="l" />{/if}</div>
-          {/if}
+          <Compare want={item} got={typed.join('')} />
           {#snippet foot()}<RhythmView rows={[{ label: '', marks: itemMarks, tone: 'rx' }]} labelWidth={0} height={14} />{/snippet}
         </Display>
       {:else}
@@ -321,9 +368,11 @@
 
   {#snippet footer()}
     {#if stage === 'ready'}
-      <Button kind="primary" onclick={start} hint="Enter">Start</Button>
+      <Button kind="primary" onclick={start} hint="Enter" disabled={material === 'text' && !ownWords.length}>Start</Button>
     {:else if stage === 'done'}
-      <Button kind={againKind()} onclick={start}>Another round</Button>
+      <Button kind={againKind()} onclick={() => again()}>Another round</Button>
+      {#if missed.length > 1}<Button onclick={() => again(missed)}>Practise {listed(missed.map(displayToken))}</Button>{/if}
+      {#if mixed}<Button href={href('practice', 'pair', encodePart(mixed[0]), encodePart(mixed[1]))}>Tell {displayToken(mixed[0])} and {displayToken(mixed[1])} apart</Button>{/if}
       {#if nextLevel && !session}<Button onclick={levelUp}>Next lesson</Button>{/if}
     {:else}
       <Button onclick={replay} disabled={stage === 'playing'}>Replay</Button>
@@ -370,13 +419,6 @@
     margin-left: 0.1em;
     vertical-align: -0.06em;
     background: var(--signal);
-  }
-
-  .pair {
-    display: flex;
-    align-items: baseline;
-    gap: var(--s-1);
-    min-height: var(--s-3);
   }
 
   .done {

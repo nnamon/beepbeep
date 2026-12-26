@@ -34,8 +34,8 @@ export default defineConfig({
     reuseExistingServer: true,
   },
   projects: [
-    { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 860 } }, testMatch: /(screens|visual|a11y|classes|qsolearn|qso|storage|drills|shell|update|vband|guided|states)\.spec/ },
-    { name: 'phone', use: { ...devices['iPhone 13'] }, testMatch: /(screens|touch|ios|calibrate|classes|layout|qsolearn|qso|tokentext|update|newbuild|radioworklet|radiowebkit|guided|states)\.spec/ },
+    { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 860 } }, testMatch: /(screens|visual|a11y|classes|qsolearn|qso|storage|drills|shell|update|vband|guided|states|focus)\.spec/ },
+    { name: 'phone', use: { ...devices['iPhone 13'] }, testMatch: /(screens|touch|ios|calibrate|classes|layout|qsolearn|qso|tokentext|update|newbuild|radioworklet|radiowebkit|guided|states|focus)\.spec/ },
     { name: 'pixel', use: { ...devices['Pixel 7'] }, testMatch: /screens\.spec/ },
     // Small Android phones: 360 px is the narrowest common width.
     { name: 'small', use: { ...devices['Pixel 7'], viewport: { width: 360, height: 740 } }, testMatch: /(screens|states|tokentext)\.spec/ },

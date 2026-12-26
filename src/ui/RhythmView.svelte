@@ -24,7 +24,8 @@
 
   const span = $derived(
     fixedSpan ??
-      Math.max(0.05, ...rows.map((r) => (r.marks.length ? r.marks[r.marks.length - 1].end - r.marks[0].start : 0))),
+      // Never so close up that one dah fills the row: a lone T is still drawn as a dah.
+      Math.max(0.05, ...rows.flatMap((r) => (r.marks.length ? [r.marks[r.marks.length - 1].end - r.marks[0].start, ...r.marks.map((m) => (m.end - m.start) * 5)] : [0]))),
   );
   const W = 1000;
   const x = (r: RhythmRow, t: number) => ((t - (r.marks[0]?.start ?? 0)) / span) * W;
@@ -90,7 +91,7 @@
   svg {
     width: 100%;
     display: block;
-    overflow: visible;
+    overflow: hidden;
   }
 
   .filled {

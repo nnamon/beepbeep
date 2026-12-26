@@ -9,7 +9,7 @@
   import Button from '../../ui/Button.svelte';
   import Segmented from '../../ui/Segmented.svelte';
   import Keyboard from '../../ui/Keyboard.svelte';
-  import TokenText from '../../ui/TokenText.svelte';
+  import Compare from '../../ui/Compare.svelte';
   import { engine } from '../../lib/audio/engine';
   import { signal } from '../../lib/state/signal.svelte';
   import { strict } from '../../lib/state/settings.svelte';
@@ -70,6 +70,10 @@
     if (n >= ROUND) return finish();
     item = pick(rng, pool);
     typed = [];
+    await play(me);
+  }
+
+  async function play(me: number) {
     stage = 'playing';
     endPerf = Infinity;
     const pb = await playCw(item, { charWpm: wpm, effectiveWpm: wpm });
@@ -101,6 +105,21 @@
     else stage = 'shown';
   }
 
+  /** Plays it again at the speed it came in. While it is still to be answered, the answer waits for the end. */
+  async function replay() {
+    engine.stopAll();
+    if (stage === 'shown' && last) return void playCw(last.item, { charWpm: last.wpm, effectiveWpm: last.wpm });
+    await play(turn);
+  }
+
+  /** Ends the round with the answers so far. */
+  function finishEarly() {
+    if (!log.length || stage === 'ready' || stage === 'done') return;
+    turn++;
+    engine.stopAll();
+    finish();
+  }
+
   function finish() {
     stage = 'done';
     void keepAwake(false);
@@ -125,7 +144,11 @@
   const last = $derived(log[log.length - 1]);
 </script>
 
-<DrillFrame title="Callsign and word sprint" eyebrow={material === 'callsigns' ? 'Callsigns' : 'Words'} count={stage !== 'ready' && stage !== 'done' ? `${Math.min(n + 1, ROUND)} / ${ROUND}` : ''} progress={stage !== 'ready' && stage !== 'done' ? log.length / ROUND : null}>
+<DrillFrame title="Callsign and word sprint" eyebrow={material === 'callsigns' ? 'Callsigns' : 'Words'} count={stage !== 'ready' && stage !== 'done' ? `${Math.min(n + 1, ROUND)} / ${ROUND}` : ''}
+  running={stage !== 'ready' && stage !== 'done'}
+  answers={stage !== 'ready' ? log.map((l) => (strict() && stage !== 'done' ? 'in' : l.ok ? 'ok' : 'miss')) : undefined}
+  total={ROUND}
+>
   {#if stage === 'ready'}
     <Segmented label="Material" bind:value={material} options={[{ value: 'callsigns', label: 'Callsigns' }, { value: 'words', label: 'Words' }]} />
     <p class="muted">Copy {ROUND} {material} starting at {receiveSpeeds().charWpm} wpm. Each right answer raises the speed by 2 wpm, and each miss drops it by 2 wpm.</p>
@@ -149,8 +172,8 @@
     <div class="row" aria-live="polite">
       {#if stage === 'shown' && last}
         <Display label={last.ok ? 'Right' : 'Missed'} tone={last.ok ? 'ok' : 'miss'} meta="{last.wpm} wpm">
-          <TokenText tokens={textTokens(last.item).map((t) => ({ t, state: last.ok ? 'ok' : 'miss' }))} size={last.item.length > 7 ? 'xl' : 'display'} graded />
-          <span class="muted">{last.ok ? 'Copied' : `Typed ${last.got || 'nothing'}`}</span>
+          <Compare want={last.item} got={last.got} />
+          <p class="muted">{n >= ROUND ? 'That was the last one.' : wpm === last.wpm ? `The next one stays at ${wpm} wpm.` : `The next one plays at ${wpm} wpm.`}</p>
         </Display>
       {:else}
         <Display label={stage === 'playing' ? 'Listen' : 'Type what you heard'} tone="rx" live={stage === 'playing'} meta="{wpm} wpm">
@@ -162,7 +185,10 @@
   {/if}
 
   {#snippet footer()}
-    {#if stage === 'ready' || stage === 'done'}
+    {#if stage !== 'ready' && stage !== 'done'}
+      <Button onclick={replay} disabled={stage === 'playing'}>Replay</Button>
+      {#if log.length}<Button kind="quiet" onclick={finishEarly} hint="Esc">Finish now</Button>{/if}
+    {:else}
       <Button kind={stage === 'done' ? againKind() : 'primary'} onclick={start}>{stage === 'done' ? 'Again' : 'Start'}</Button>
     {/if}
   {/snippet}
@@ -170,7 +196,10 @@
 
 <svelte:window
   onkeydown={(e) => {
-    if (e.key === 'Enter' && (stage === 'ready' || stage === 'done') && !forControl(e)) {
+    if (e.key === 'Escape' && log.length && stage !== 'ready' && stage !== 'done') {
+      e.preventDefault();
+      finishEarly();
+    } else if (e.key === 'Enter' && (stage === 'ready' || stage === 'done') && !forControl(e)) {
       e.preventDefault();
       void start();
     }

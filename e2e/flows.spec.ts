@@ -48,8 +48,9 @@ test('send drill: key the prompt, see it received', async ({ page }) => {
   await key(page, prompt);
   await page.getByRole('button', { name: /Done/ }).click();
   await expect(page.getByText('Received')).toBeVisible();
-  const received = (await page.locator('.block').first().locator('p').first().innerText()).trim();
-  expect(received.replace(/\s+/g, ' ')).toBe(prompt.replace(/\s+/g, ' '));
+  // Every letter is marked right, and nothing is missing or extra.
+  await expect(page.locator('.display .col.ok')).toHaveCount(prompt.replace(/\s+/g, '').length);
+  await expect(page.locator('.display .col:not(.ok)')).toHaveCount(0);
   await page.screenshot({ path: 'test-results/screens/flow-send-review.png', fullPage: true });
 });
 

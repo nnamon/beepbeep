@@ -5,9 +5,14 @@
   import { onDestroy } from 'svelte';
   import DrillFrame from '../../ui/DrillFrame.svelte';
   import Display from '../../ui/Display.svelte';
+  import Compare from '../../ui/Compare.svelte';
+  import { displayToken } from '../../lib/morse/code';
   import KeyTape from '../../ui/KeyTape.svelte';
   import Button from '../../ui/Button.svelte';
   import Segmented from '../../ui/Segmented.svelte';
+  import TextPicker from '../../ui/TextPicker.svelte';
+  import type { SavedText } from '../../lib/state/texts';
+  import { cardsFromText } from '../../lib/train/cards';
   import TokenText, { type Tok } from '../../ui/TokenText.svelte';
   import RhythmView, { type RhythmRow } from '../../ui/RhythmView.svelte';
   import FistPanel from '../../ui/FistPanel.svelte';
@@ -24,7 +29,7 @@
   import { analyseFist, type FistReport } from '../../lib/train/fist';
   import { compareCopy, describeIssue, oneNote, spacingIssues, type SendIssue } from '../../lib/train/scoring';
   import { buildSchedule } from '../../lib/morse/schedule';
-  import { textTokens, align } from '../../lib/util/text';
+  import { textTokens } from '../../lib/util/text';
   import { mulberry32, randomSeed } from '../../lib/util/random';
   import { keepAwake } from '../../lib/util/wakelock';
   import { forControl } from '../../lib/util/keys';
@@ -40,12 +45,13 @@
 
   type Stage = 'ready' | 'sending' | 'review';
 
-  let material = $state<Material | 'station'>('words');
+  let material = $state<Material | 'station' | 'text'>('words');
   let stage = $state<Stage>('ready');
   let prompt = $state('');
   let liveTokens = $state<Tok[]>([]);
   let received = $state('');
-  let receivedTokens = $state<Tok[]>([]);
+  /** The marks of each character that could not be read, in order: press one to hear it. */
+  let unknownMarks = $state.raw<{ start: number; end: number }[][]>([]);
   let issues = $state<SendIssue[]>([]);
   let report = $state<FistReport | null>(null);
   let note = $state('');
@@ -63,7 +69,25 @@
   const rng = mulberry32(randomSeed());
   const startedAt = Date.now();
 
+  // Your own text, line by line in its order; a long line comes in parts of 5 words.
+  let texts = $state<SavedText[]>([]);
+  const textId = $derived(settings.exercisePrefs.send?.text ?? null);
+  const ownLines = $derived.by(() => {
+    const t = texts.find((x) => x.id === textId) ?? texts[0];
+    if (!t) return [];
+    return cardsFromText(t.text, true).flatMap((c) => {
+      const w = c.cw.split(' ').filter(Boolean);
+      return Array.from({ length: Math.ceil(w.length / 5) }, (_, k) => w.slice(k * 5, k * 5 + 5).join(' '));
+    });
+  });
+  let line = 0;
+
   function nextPrompt() {
+    if (material === 'text') {
+      fellBack = false;
+      prompt = ownLines[line++ % ownLines.length];
+      return;
+    }
     const own = material === 'station' ? stationLine(rng, settings.you) : null;
     if (own) {
       prompt = own;
@@ -86,6 +110,7 @@
   let gone = false;
 
   async function begin(fresh = true) {
+    if (material === 'text' && !ownLines.length) return;
     if (starting || (stage === 'sending' && fresh)) return;
     starting = true;
     try {
@@ -122,7 +147,7 @@
         lastKey = performance.now();
         signal.wpm = live?.decoder.wpm ?? 0;
         if (!down && live) {
-          const r = live.recentRhythm(30);
+          const r = live.recentRhythm(20);
           liveRows = r.standard.length
             ? [{ label: 'yours', marks: r.yours, tone: 'tx' }, { label: 'standard', marks: r.standard, style: 'outline' }]
             : [{ label: 'yours', marks: r.yours, tone: 'tx' }];
@@ -175,25 +200,10 @@
     note = oneNote(report, issues, settings.sendTolerance);
     void recordSend(prompt, received, issues, chars);
     void keepSend(received, live.marks);
-    receivedTokens = markReceived(prompt, received);
+    unknownMarks = chars.filter((c) => !c.token).map((c) => c.marks.map((x) => ({ start: x.start, end: x.end })));
     rhythm = buildRhythm();
     if (received.trim()) n++;
     stage = 'review';
-  }
-
-  function markReceived(want: string, got: string): Tok[] {
-    const unknownChars = chars.filter((c) => !c.token);
-    const ops = align(textTokens(want), textTokens(got));
-    const out: Tok[] = [];
-    for (const o of ops) {
-      if (o.op === 'del') continue;
-      if (o.got === '\u2047') {
-        const c = unknownChars.shift();
-        const m = c ? c.marks.map((x) => ({ start: x.start, end: x.end })) : [];
-        out.push({ t: o.got, state: 'unknown', onclick: () => (inspecting = m) });
-      } else out.push({ t: o.got, state: o.op === 'match' ? 'ok' : 'miss' });
-    }
-    return out;
   }
 
   function buildRhythm(): RhythmRow[] {
@@ -269,7 +279,8 @@
       e.preventDefault();
       if (stage === 'sending') finish();
       else void begin();
-    } else if (stage === 'review' && (e.key === 'r' || e.key === 'R')) void replayMine();
+    } else if (stage === 'review' && (e.key === 'a' || e.key === 'A')) void begin(false);
+    else if (stage === 'review' && (e.key === 'r' || e.key === 'R')) void replayMine();
     else if (stage === 'review' && (e.key === 's' || e.key === 'S')) void hearStandard();
   }
 </script>
@@ -280,6 +291,7 @@
   title="Send drill"
   eyebrow={currentLevel().name}
   count={n ? `${n} sent` : ''}
+  running={stage !== 'ready'}
 >
   {#if stage === 'ready'}
     <div class="intro">
@@ -292,11 +304,13 @@
           { value: 'callsigns', label: 'Callsigns' },
           { value: 'phrases', label: 'Phrases' },
           { value: 'station', label: 'My station' },
+          { value: 'text', label: 'Your text' },
         ]}
       />
       {#if material === 'station' && !settings.you.call.trim()}
         <p class="muted">Add your callsign under Your station in <a href={href('settings')}>Settings</a> to practise your own details. Until then, this plays general phrases.</p>
       {/if}
+      {#if material === 'text'}<TextPicker bind:texts value={textId} perLine onchange={(id) => ((settings.exercisePrefs.send = { ...settings.exercisePrefs.send, text: id }), (line = 0))} />{/if}
       <p class="muted">Key the text shown on screen. Press Done, or pause for {settings.overTimeout} seconds, to see how it decoded.</p>
       <InputHelp />
     </div>
@@ -318,9 +332,10 @@
   {:else}
     <div class="block">
       <Display label="Received" tone={received === prompt ? 'ok' : 'miss'} meta={report ? `${report.wpm.toFixed(0)} wpm` : ''}>
-        {#if receivedTokens.length}<TokenText tokens={receivedTokens} size={received.length > 12 ? 'xl' : 'display'} graded />{:else}<p class="muted">Nothing decoded.</p>{/if}
-        {#if received !== prompt}
-          <div class="was"><span class="label">Intended</span><TokenText tokens={textTokens(prompt).map((t) => ({ t }))} size="l" /></div>
+        {#if received.trim()}<Compare want={prompt} got={received} how="sent" onunknown={(k) => (inspecting = unknownMarks[k] ?? [])} />
+        {:else}
+          <p>Nothing was decoded.</p>
+          <p class="muted">The text was <span class="mono">{textTokens(prompt).map(displayToken).join('')}</span></p>
         {/if}
       </Display>
       {#each [...new Set(issues.map(describeIssue))] as text (text)}<p class="issue muted">{text}</p>{/each}
@@ -340,11 +355,12 @@
 
   {#snippet footer()}
     {#if stage === 'ready'}
-      <Button kind="primary" onclick={() => begin()} hint="Enter">Start</Button>
+      <Button kind="primary" onclick={() => begin()} hint="Enter" disabled={material === 'text' && !ownLines.length}>Start</Button>
     {:else if stage === 'sending'}
       <Button kind="primary" onclick={finish} hint="Enter">Done</Button>
     {:else}
       <Button kind="primary" onclick={() => begin()} hint="Enter">Next</Button>
+      <Button onclick={() => begin(false)} hint="A">Send it again</Button>
       <Button onclick={replayMine} hint="R">Replay mine</Button>
       <Button onclick={hearStandard} hint="S">Play standard</Button>
     {/if}
@@ -352,12 +368,6 @@
 </DrillFrame>
 
 <style>
-  .was {
-    display: flex;
-    align-items: baseline;
-    gap: var(--s-1);
-  }
-
   .intro {
     display: flex;
     flex-direction: column;

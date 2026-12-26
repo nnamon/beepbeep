@@ -4,6 +4,18 @@
 // the app's safe-area tokens to each phone's.
 import { test, expect, type Locator, type Page } from '@playwright/test';
 
+// Where the bottom of the usable screen is: the top of the tab bar, or, while a drill has the
+// whole screen and the tab bar is away, the top of the home bar.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    (window as unknown as { barTop: () => number }).barTop = () => {
+      const bar = document.querySelector('.tabbar')!;
+      if (bar.getClientRects().length) return bar.getBoundingClientRect().top;
+      return innerHeight - parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-bottom') || '0');
+    };
+  });
+});
+
 const SCREENS: { name: string; route: string; start: (p: Page) => Promise<void> }[] = [
   { name: 'Pocket round', route: 'pocket/round/characters', start: (p) => p.getByRole('button', { name: 'Start the round' }).click() },
   { name: 'Copy drill', route: 'practice/copy/groups', start: (p) => p.getByRole('button', { name: /Start/ }).click() },
@@ -31,10 +43,10 @@ for (const phone of PHONES) for (const s of SCREENS) {
     const kb = page.getByRole('group', { name: 'Answer keyboard' });
     await expect(kb).toBeVisible({ timeout: 15_000 });
     // Measured once it has settled: no transition or sound-gate banner moving it.
-    await expect.poll(() => kb.evaluate((el) => el.getBoundingClientRect().bottom <= document.querySelector('.tabbar')!.getBoundingClientRect().top), { timeout: 5000 }).toBe(true);
+    await expect.poll(() => kb.evaluate((el) => el.getBoundingClientRect().bottom <= (window as unknown as { barTop: () => number }).barTop()), { timeout: 5000 }).toBe(true);
     const m = await page.evaluate(() => {
       const kb = document.querySelector('[aria-label="Answer keyboard"]')!.getBoundingClientRect();
-      const bar = document.querySelector('.tabbar')!.getBoundingClientRect();
+      const bar = { top: (window as unknown as { barTop: () => number }).barTop() };
       return { kbTop: Math.round(kb.top), kbBottom: Math.round(kb.bottom), barTop: Math.round(bar.top), scrollY: window.scrollY, vh: innerHeight };
     });
     await page.screenshot({ path: `test-results/screens/layout-${info.project.name}-${phone.name.replace(/[ ,]+/g, '-')}-${s.name.replace(/ /g, '-')}.png` });
@@ -55,7 +67,7 @@ for (const phone of PHONES) {
     // Radio plays nothing and its Start tap starts the audio: no Turn sound on banner pushing it down.
     await expect(page.getByRole('heading', { level: 1, name: 'Radio' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Turn sound on' })).toHaveCount(0);
-    const bar = () => page.evaluate(() => document.querySelector('.tabbar')!.getBoundingClientRect().top);
+    const bar = () => page.evaluate(() => (window as unknown as { barTop: () => number }).barTop());
     const start = (await page.getByRole('button', { name: 'Start' }).boundingBox())!;
     expect(start.y + start.height, 'Start above the tab bar').toBeLessThanOrEqual(await bar());
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
@@ -117,7 +129,7 @@ for (const phone of REVEAL_PHONES) for (const stage of ['characters', 'words', '
     }
     const next = page.getByRole('button', { name: /^Next/ });
     await expect(next).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByText(/^You typed/)).toBeVisible();
+    await expect(page.locator('.round .under').first()).toBeVisible();
     await expect(gate, 'sound is on, so the banner is gone').toBeHidden();
     await page.waitForTimeout(300);
     const m = await page.evaluate(() => {
@@ -136,7 +148,7 @@ for (const phone of REVEAL_PHONES) for (const stage of ['characters', 'words', '
         }
       }
       const nextBtn = [...document.querySelectorAll('button')].find((b) => /^Next/.test(b.textContent!.trim()))!.getBoundingClientRect();
-      const bar = document.querySelector('.tabbar')!.getBoundingClientRect();
+      const bar = { top: (window as unknown as { barTop: () => number }).barTop() };
       return { parts: parts.length, hidden, nextBottom: Math.round(nextBtn.bottom), barTop: Math.round(bar.top), scrollY };
     });
     expect(m.parts, 'It was, the answer and You typed').toBeGreaterThanOrEqual(3);

@@ -17,11 +17,15 @@
   import { go, href } from '../lib/state/router.svelte';
   import { advanceThreshold, answer, currentLevel, lessonOpenedBy, playCw, receiveSpeeds, saveSession, stats, wait } from '../lib/train/session';
   import type { Level } from '../lib/train/courses';
+  import Compare from '../ui/Compare.svelte';
+  import RoundBar from '../ui/RoundBar.svelte';
+  import { drillFocus } from '../lib/state/focus.svelte';
+  import { encodePart } from '../lib/util/path';
   import { pickNext, type ItemStat } from '../lib/train/srs';
   import { items, type Material } from '../lib/train/generate';
   import { CHUNKS, COMMON_WORDS, QSO_WORDS, usesOnly, wordsFromKnown } from '../lib/train/words';
   import { buildSchedule } from '../lib/morse/schedule';
-  import { displayToken } from '../lib/morse/code';
+  import { displayToken, signName } from '../lib/morse/code';
   import { textTokens } from '../lib/util/text';
   import { mulberry32, pick, randomSeed } from '../lib/util/random';
   import { keepAwake } from '../lib/util/wakelock';
@@ -42,12 +46,14 @@
   let opened = $state<Level | null>(null);
   const single = $derived(stage === 'characters' || (stage === 'custom' && !customSet.words.length));
   signal.receiving = true;
+  $effect(() => (phase !== 'ready' && phase !== 'wrap' && phase !== 'empty' ? drillFocus() : undefined));
 
   let phase = $state<'ready' | 'loading' | 'learn' | 'quiz' | 'reveal' | 'wrap' | 'empty'>('ready');
   let n = $state(0);
   let item = $state('');
   let typed = $state<string[]>([]);
   let learnItem = $state('');
+  let learnPlay = $state(0);
   let last = $state<{ item: string; got: string; ok: boolean; rows: RhythmRow[] } | null>(null);
   let log = $state<{ item: string; got: string; ok: boolean; ms: number; replays: number }[]>([]);
   let replays = 0;
@@ -115,15 +121,23 @@
 
   // Each new character: its name, then its sound three times. On the LICW
   // track with the pauses of the LICW Familiarity exercise.
+  /** You have heard enough: the questions start now. */
+  function skipLearn() {
+    turn++;
+    void next();
+  }
+
   async function learn(fresh: string[], me: number) {
     phase = 'learn';
     const licw = settings.track === 'licw';
     for (const c of fresh) {
       learnItem = c;
+      learnPlay = 0;
       await say(c);
       if (licw) await wait(1500);
       for (let k = 0; k < 3; k++) {
         if (me !== turn) return;
+        learnPlay = k + 1;
         const pb = await playCw(c, { plain: true });
         await pb.done;
         await wait(licw ? 2000 : 450);
@@ -155,6 +169,11 @@
   }
 
   async function replay() {
+    // After a miss it plays again on its own; the answer is already in.
+    if (phase === 'reveal') {
+      engine.stopAll();
+      return void (await playCw(item, { plain: true }));
+    }
     replays++;
     engine.stopAll();
     await play();
@@ -271,6 +290,8 @@
     for (const l of log) if (!l.ok && l.got) c.set(`${l.item}>${l.got}`, (c.get(`${l.item}>${l.got}`) ?? 0) + 1);
     return [...c.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
   });
+  /** The pair mixed up most, if both are characters of this lesson: Tell two apart practises it. */
+  const mixed = $derived(pairs.map(([p]) => p.split('>')).find((p) => p.every((c) => level.known.includes(c))) ?? null);
   const right = $derived(log.filter((l) => l.ok).length);
   const avgMs = $derived(log.length ? log.reduce((a, l) => a + l.ms, 0) / log.length : 0);
   const replayed = $derived(log.filter((l) => l.replays > 0));
@@ -307,7 +328,7 @@
     {#if log.length && (phase === 'quiz' || phase === 'reveal')}<button type="button" class="finish" onclick={finishEarly}>Finish now</button>{/if}
     <span class="num muted">{Math.min(n + (phase === 'quiz' ? 1 : 0), ROUND)} / {ROUND}</span>
   </div>
-  <div class="bar" aria-hidden="true"><span style:width="{(n / ROUND) * 100}%"></span></div>
+  <RoundBar answers={log.map((l) => (strict() && phase !== 'wrap' ? 'in' : l.ok ? 'ok' : 'miss'))} total={ROUND} />
 
   {#if phase === 'ready'}
     <div class="center well">
@@ -325,9 +346,14 @@
     {/if}
   {:else if phase === 'learn'}
     <div class="center well rx">
-      <span class="label">New</span>
-      {#if learnItem}<TokenText tokens={[{ t: learnItem }]} size="display" />{/if}
+      <span class="label">New character</span>
+      {#if learnItem}
+        <TokenText tokens={[{ t: learnItem }]} size="display" />
+        {#if signName(learnItem)}<p>{signName(learnItem)}</p>{/if}
+        <p class="muted">{learnPlay ? `Playing ${learnPlay} of 3` : 'Listen'}</p>
+      {/if}
     </div>
+    <div class="actions"><Button onclick={skipLearn}>Skip to the questions</Button></div>
   {:else if phase === 'wrap'}
     <Readout
       big
@@ -364,17 +390,17 @@
     <div class="actions">
       {#if opened}<Button kind="primary" onclick={nextLesson}>Next lesson</Button>{/if}
       <Button kind={opened ? 'secondary' : againKind()} onclick={begin}>{opened ? `Stay on ${level.name}` : 'Another round'}</Button>
+      {#if mixed}<Button href={href('practice', 'pair', encodePart(mixed[0]), encodePart(mixed[1]))}>Tell {displayToken(mixed[0])} and {displayToken(mixed[1])} apart</Button>{/if}
       <Button href={href('pocket')}>All rounds</Button>
     </div>
   {:else}
     <div class="center well {phase === 'reveal' && last && !strict() ? (last.ok ? 'ok' : 'miss') : 'rx'}" aria-live="polite">
-      <button type="button" class="play" onclick={replay} aria-label="Play again" disabled={phase !== 'quiz'}>
+      <button type="button" class="play" onclick={replay} aria-label="Play again" disabled={phase !== 'quiz' && !(phase === 'reveal' && last && !last.ok)}>
         <Icon name="play" size={40} />
       </button>
       {#if phase === 'reveal' && last && !strict()}
-        <span class="label">It was</span>
-        <TokenText tokens={textTokens(last.item).map((t) => ({ t, state: last!.ok ? 'ok' : 'miss' }))} size={last.item.length > 7 ? 'xl' : 'display'} graded />
-        {#if !last.ok}<span class="muted">You typed {last.got || 'nothing'}</span>{/if}
+        <span class="label">{last.ok ? 'Right' : 'It was'}</span>
+        <Compare want={last.item} got={last.got} />
         {#if last.rows.length && !strict()}<div class="rhythm"><RhythmView rows={last.rows} labelWidth={90} /></div>{/if}
       {:else}
         <span class="muted">Tap to replay</span>
@@ -395,6 +421,7 @@
     display: flex;
     flex-direction: column;
     gap: var(--s-2);
+    width: 100%;
     max-width: 560px;
     margin: 0 auto;
 
@@ -426,17 +453,6 @@
     color: var(--muted);
     font-size: var(--size-s);
     text-decoration: underline;
-  }
-
-  .bar {
-    height: 3px;
-    background: var(--line);
-  }
-
-  .bar span {
-    display: block;
-    height: 3px;
-    background: var(--ok);
   }
 
   .center {

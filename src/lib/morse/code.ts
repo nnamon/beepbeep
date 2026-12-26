@@ -120,3 +120,13 @@ export const LETTER_TOKENS = Object.keys(LETTERS);
 export const DIGIT_TOKENS = Object.keys(DIGITS);
 export const PUNCTUATION_TOKENS = Object.keys(PUNCTUATION);
 export const PROSIGN_TOKENS = Object.keys(PROSIGNS);
+
+const SIGN_NAMES: Record<string, string> = {
+  '.': 'full stop (period)', ',': 'comma', '?': 'question mark', "'": 'apostrophe', '/': 'slash', '-': 'hyphen',
+  '(': 'open bracket', ')': 'close bracket', ':': 'colon', '@': 'at sign',
+  '<AR>': 'end of message', '<SK>': 'end of contact', '<BT>': 'break between parts', '<KN>': 'over, to one station only',
+  '<BK>': 'break, straight back to you', '<AS>': 'wait',
+};
+
+/** What a punctuation mark or prosign is called, or means. Empty for letters and digits, which name themselves. */
+export const signName = (token: string): string => SIGN_NAMES[PROSIGN_ALIASES[token] && token !== '(' ? PROSIGN_ALIASES[token] : token] ?? '';

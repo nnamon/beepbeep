@@ -1,3 +1,8 @@
+<script module lang="ts">
+  /** On the LICW track: which list Practice shows under Today. Kept until the page reloads. */
+  const catalogue = $state<{ show: 'licw' | 'drills' }>({ show: 'licw' });
+</script>
+
 <script lang="ts">
   import { route, href } from '../lib/state/router.svelte';
   import { settings, strict } from '../lib/state/settings.svelte';
@@ -5,10 +10,11 @@
   import { CLASSES, EXERCISE_GROUPS, classById, groupOf, type ClassId } from '../lib/train/classes';
   import Select from '../ui/Select.svelte';
   import Exercise from './drills/Exercise.svelte';
-  import { currentLevel, laterStage, receiveSpeeds, trackLevels } from '../lib/train/session';
+  import { courseSpeedsInUse, currentLevel, laterStage, receiveSpeeds, trackLevels } from '../lib/train/session';
   import type { Step } from '../lib/train/today';
   import { doneBySession, isDone, lastDone, licwStage, nextStep, practised, setRunning, steps, toggle } from '../lib/state/today.svelte';
   import Segmented from '../ui/Segmented.svelte';
+  import Slider from '../ui/Slider.svelte';
   import Button from '../ui/Button.svelte';
   import CharTiles from '../ui/CharTiles.svelte';
   import CourseStrip from '../ui/CourseStrip.svelte';
@@ -26,6 +32,9 @@
   import IfrDrill from './drills/IfrDrill.svelte';
   import HeadCopy from './drills/HeadCopy.svelte';
   import Sprint from './drills/Sprint.svelte';
+
+  /** The sliders on the lesson card are out. */
+  let speedsOpen = $state(false);
 
   const mode = $derived(route.path[1] ?? '');
   const level = $derived(currentLevel());
@@ -234,11 +243,30 @@
       {:else}
         <CourseStrip />
         <Readout items={[{ label: 'Receive speed', value: speeds.charWpm, unit: 'wpm' }, { label: 'Overall', value: speeds.effectiveWpm, unit: 'wpm' }, { label: 'Your sending', value: settings.sendWpm, unit: 'wpm' }]} />
+        {#if speedsOpen}
+          <div class="speeds" id="lesson-speeds">
+            {#if courseSpeedsInUse()}
+              <p class="muted">This lesson sets the receive speeds. To choose your own, turn off lesson speeds in <a href={href('settings')}>Settings</a>.</p>
+            {:else}
+              <Slider label="Character speed" bind:value={settings.charWpm} min={5} max={45} unit="wpm" onchange={() => (settings.effectiveWpm = Math.min(settings.effectiveWpm, settings.charWpm))} />
+              <Slider label="Overall speed" bind:value={settings.effectiveWpm} min={3} max={settings.charWpm} unit="wpm" />
+            {/if}
+            <Slider label="Your sending speed" bind:value={settings.sendWpm} min={5} max={45} unit="wpm" />
+          </div>
+        {/if}
       {/if}
-      {#if !strict()}<a class="ref" href={href('reference')}>Character reference</a>{/if}
+      <div class="more">
+        {#if !strict()}<a class="ref" href={href('reference')}>Character reference</a>{/if}
+        {#if !later}<button type="button" class="ref" aria-expanded={speedsOpen} aria-controls="lesson-speeds" onclick={() => (speedsOpen = !speedsOpen)}>{speedsOpen ? 'Close speeds' : 'Change speeds'}</button>{/if}
+      </div>
     </section>
 
     {#if settings.track === 'licw'}
+      <div class="wide shelf">
+        <Segmented label="Show" bind:value={catalogue.show} options={[{ value: 'licw', label: 'LICW exercises' }, { value: 'drills', label: 'All drills' }]} />
+      </div>
+    {/if}
+    {#if settings.track === 'licw' && catalogue.show === 'licw'}
       <section class="bc" aria-labelledby="bc-h">
         <div class="bc-head">
           <h2 id="bc-h">LICW exercises</h2>
@@ -269,6 +297,7 @@
       </section>
     {/if}
 
+    {#if settings.track !== 'licw' || catalogue.show === 'drills'}
     <section class="drills" aria-labelledby="all-h">
       <h2 id="all-h">All drills</h2>
       <div class="index">
@@ -295,6 +324,7 @@
         {/each}
       </div>
     </section>
+    {/if}
   </div>
 {/if}
 
@@ -339,6 +369,14 @@
     gap: var(--s-1);
     flex-wrap: wrap;
     margin-top: var(--s-1);
+  }
+
+  .shelf {
+    padding-top: var(--s-3);
+  }
+
+  .shelf + :is(.bc, .drills) {
+    padding-top: 0;
   }
 
   .bc,
@@ -455,8 +493,23 @@
     font-size: var(--size-s);
   }
 
-  .ref {
-    align-self: flex-start;
+  .more {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 var(--s-3);
+  }
+
+  button.ref {
+    padding: 0;
+    border: 0;
+    background: none;
+    text-decoration: underline;
+  }
+
+  .speeds {
+    display: flex;
+    flex-direction: column;
   }
 
   .line {
@@ -471,8 +524,10 @@
     background: var(--line);
   }
 
+  /* The step to do next is outlined, so nothing looks done before it is. */
   .line .now {
-    background: var(--signal);
+    border: var(--hairline) solid var(--signal);
+    background: none;
   }
 
   .line .full {

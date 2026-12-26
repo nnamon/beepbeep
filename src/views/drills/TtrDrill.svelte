@@ -133,7 +133,9 @@
   title="Time to recognise (TTR)"
   eyebrow="{level.name} · {receiveSpeeds().charWpm} wpm characters"
   count={running ? `${n + 1} / ${MAX}` : ''}
-  progress={running ? n / MAX : null}
+  {running}
+  answers={running || results.length ? results.map((r) => (strict() && running ? 'in' : r.outcome === 'before' ? 'ok' : 'miss')) : undefined}
+  total={MAX}
 >
   <div class="row">
     <div class="delay">

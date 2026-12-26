@@ -85,6 +85,8 @@ export interface Settings {
   autoTaper: boolean;
   /** App audio goes to headphones: the mic stays open while the app sends, for break-in. */
   headphones: boolean;
+  /** On a computer: draw the answer keys under the drill as well. */
+  screenKeys: boolean;
   /** Learn QSOs: how much of what to send is shown, and whether you key or type it. */
   qsoHelp: 'text' | 'outline' | 'none';
   qsoInput: 'key' | 'type';
@@ -133,6 +135,7 @@ const DEFAULTS: Settings = {
   chirp: false,
   autoTaper: false,
   headphones: false,
+  screenKeys: false,
   stationMix: 'auto',
   qsoHelp: 'text',
   qsoInput: 'key',
@@ -225,10 +228,21 @@ function normalize(raw: unknown): Settings {
   return out;
 }
 
+/**
+ * How a new user sends: with what the device has. A phone or tablet has its
+ * screen, a computer the space bar. The microphone is one press away for those
+ * with a key of their own, and nobody is asked for it before they choose it.
+ */
+function firstInput(): InputSource {
+  if (typeof matchMedia !== 'function') return DEFAULTS.input;
+  return matchMedia('(pointer: coarse)').matches ? 'touch' : matchMedia('(pointer: fine)').matches ? 'straight' : DEFAULTS.input;
+}
+
 function load(): Settings {
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) return normalize(JSON.parse(raw));
+    return { ...structuredClone(DEFAULTS), input: firstInput() };
   } catch {
     /* storage unavailable or unreadable: use defaults */
   }
@@ -264,7 +278,7 @@ $effect.root(() => {
 });
 
 export function resetSettings() {
-  Object.assign(settings, structuredClone(DEFAULTS));
+  Object.assign(settings, structuredClone(DEFAULTS), { input: firstInput() });
 }
 
 /** Strict mode only applies on the LICW track. */

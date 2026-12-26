@@ -134,7 +134,7 @@
 
   function rhythmRows(): RhythmRow[] {
     if (!live) return [];
-    const r = live.recentRhythm(30);
+    const r = live.recentRhythm(20);
     return r.standard.length
       ? [{ label: 'yours', marks: r.yours, tone: 'tx' }, { label: 'standard', marks: r.standard, style: 'outline' }]
       : [{ label: 'yours', marks: r.yours, tone: 'tx' }];
@@ -194,7 +194,7 @@
 
 {#snippet tape()}<KeyTape live={() => live} />{/snippet}
 
-<DrillFrame title="Live decoder" eyebrow={strict() ? 'Decoded after you pause' : 'Decoded as you key'}>
+<DrillFrame title="Live decoder" eyebrow={strict() ? 'Decoded after you pause' : 'Decoded as you key'} {running}>
   <Display foot={running && !strict() ? tape : undefined} label={running ? (strict() ? 'Listening to your key' : 'Decoded') : 'Not started'} tone={running ? 'tx' : ''} live={running} meta={running && report ? `${report.wpm.toFixed(0)} wpm` : ''} align="start">
   <div class="screen" aria-live="polite">
     {#if shown.length}

@@ -42,6 +42,9 @@
 
 <script lang="ts">
   import { onDestroy } from 'svelte';
+  import Icon from '../ui/Icon.svelte';
+  import { listed } from '../lib/util/list';
+  import { drillFocus } from '../lib/state/focus.svelte';
   import { holdReload } from '../lib/state/update';
   import Button from '../ui/Button.svelte';
   import Segmented from '../ui/Segmented.svelte';
@@ -49,6 +52,7 @@
   import Toggle from '../ui/Toggle.svelte';
   import TokenText, { type Tok } from '../ui/TokenText.svelte';
   import InputHelp from '../ui/InputHelp.svelte';
+  import KeyTape from '../ui/KeyTape.svelte';
   import { engine, type Playback } from '../lib/audio/engine';
   import { LiveDecoder } from '../lib/audio/live';
   import { settings, strict, effectiveMix } from '../lib/state/settings.svelte';
@@ -101,11 +105,14 @@
   // A QSO in progress lives only in this page's memory, on screen or kept while
   // you are elsewhere: an app update must not reload it away until it ends.
   $effect(() => holdReload('qso', !!bot && (stage === 'running' || stage === 'copying' || stage === 'paused')));
+  $effect(() => (stage === 'running' || stage === 'copying' || stage === 'paused' ? drillFocus() : undefined));
   let lines = $state<Line[]>([]);
   let overTokens = $state<Tok[]>([]);
   let copied = $state<Record<FieldKey, string>>({ call: '', rst: '', name: '', qth: '', state: '', skcc: '', serial: '' });
   let results = $state<Result[]>([]);
   let elapsed = $state(0);
+  /** How much of the pause that ends your turn is left, 1 to 0, once you have stopped keying. */
+  let handover = $state<number | null>(null);
   let sendNote = $state('');
   let sendReport = $state.raw<FistReport | null>(null);
   let received = $state<number | null>(null);
@@ -263,7 +270,7 @@
       return;
     }
     if (watch) clearInterval(watch);
-    watch = setInterval(tick, 200);
+    watch = setInterval(tick, 100);
   }
 
   /**
@@ -280,6 +287,9 @@
     elapsed = Math.round((Date.now() - started - away) / 1000);
     if (stage !== 'running' || turn !== 'you' || !overTokens.length || !lastKey) return;
     const quiet = performance.now() - lastKey;
+    const limit = armed && armedKey === lastKey ? pauseMs(armed) : settings.overTimeout * 1000;
+    // Shown once you have clearly stopped, not between words.
+    handover = !signal.keyDown && quiet > Math.min(700, limit / 2) ? Math.max(0, 1 - quiet / limit) : null;
     if (armed && armedKey === lastKey && quiet > pauseMs(armed)) void endOver();
     else if (quiet > settings.overTimeout * 1000) void endOver();
   }
@@ -291,6 +301,7 @@
   function yourTurn() {
     if (gone) return;
     turn = 'you';
+    handover = null;
     overTokens = [];
     armed = null;
     lastKey = 0;
@@ -626,7 +637,6 @@
   const mins = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
   const lasted = (s: number) => (s < 60 ? plural(s, 'second') : `${plural(Math.floor(s / 60), 'minute')} ${plural(s % 60, 'second')}`);
-  const listed = (parts: string[]) => (parts.length <= 2 ? parts.join(' and ') : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`);
   // The station changes what it has copied as the QSO goes on: read again after each transmission.
   const working = $derived.by(() => {
     void lines.length;
@@ -715,6 +725,7 @@
     <!-- On a phone on its side the title, status and buttons share one row, so your sending stays above the touch key. -->
     <div class="top">
       <div class="head">
+        {#if stage !== 'ended'}<a class="back" href={href('practice')} aria-label="Back to Practice. This QSO waits for you."><Icon name="back" size={18} /></a>{/if}
         <h1>QSO · {formatName}</h1>
         <span class="num muted">{mins(elapsed)}</span>
       </div>
@@ -755,9 +766,12 @@
         <span class="label">You, decoded</span>
         <!-- On a short screen only the newest lines show. -->
         <div class="said">{#if overTokens.length}<TokenText tokens={overTokens} size="l" />{:else}<p class="muted">Nothing yet.</p>{/if}</div>
+        <KeyTape live={() => live} />
+        <div class="hand" aria-hidden="true"><span style:width="{(handover ?? 0) * 100}%"></span></div>
+        <p class="small muted hand-text">{handover === null ? 'Your turn ends when you stop sending.' : 'Ending your turn. Keep keying to go on.'}</p>
       </div>
     {:else if stage === 'copying'}
-      <p class="note">The contact is finished. Fill in anything you still need to log, then press Score (or use Replay last to hear their final over again).</p>
+      <p class="note">The contact is finished. Fill in anything you still need to log, then press Score (or use Replay last to hear what they sent last).</p>
     {:else if stage === 'paused'}
       <p class="note">
         This QSO paused while you were away. Press Carry on to resume at your turn{interrupted ? ' after their last transmission plays again' : ''},
@@ -803,7 +817,8 @@
         {/if}
         {#if transcriptOn || stage === 'ended'}
           <div class="log" class:empty={!lines.length}>
-            {#each lines as l, k (k)}
+            {#if stage !== 'ended' && lines.length > 1}<p class="small muted">Newest first</p>{/if}
+            {#each stage === 'ended' ? lines : [...lines].reverse() as l, k (k)}
               <div class="line" class:mine={l.from === 'you'}>
                 <span class="who mono muted">{l.from === 'you' ? 'You' : l.who}</span>
                 <TokenText tokens={toks(l.text)} size="m" />
@@ -974,8 +989,37 @@
   .head {
     display: flex;
     justify-content: space-between;
-    align-items: baseline;
+    align-items: center;
     gap: var(--s-2);
+  }
+
+  .head h1 {
+    flex: 1;
+  }
+
+  /* On a phone the tab bar is away while a QSO runs, so the way out is here. */
+  .back {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--target);
+    min-height: var(--target);
+    margin-left: calc(-1 * var(--s-2));
+    color: var(--muted);
+  }
+
+  @media (max-width: 760px) and (min-height: 501px) {
+    .back {
+      display: inline-flex;
+    }
+
+    .head h1 {
+      font-size: var(--size-l);
+    }
+
+    .top {
+      gap: var(--s-1);
+    }
   }
 
   .bar {
@@ -990,20 +1034,16 @@
     align-items: center;
     gap: var(--s-1);
     min-height: var(--target);
-    padding: 0 var(--s-2);
-    border: var(--hairline) solid var(--line);
-    border-radius: var(--radius);
+    font-size: var(--size-l);
     font-weight: var(--weight-strong);
   }
 
   .status.you {
-    border: 1.5px solid var(--signal);
-    background: var(--signal-soft);
+    color: var(--signal);
   }
 
   .status.them {
-    border: 1.5px solid var(--rx);
-    background: var(--rx-soft);
+    color: var(--rx);
   }
 
   .dot {
@@ -1030,6 +1070,17 @@
 
   .over > .label {
     color: var(--signal);
+  }
+
+  .hand {
+    height: 4px;
+    background: var(--line);
+  }
+
+  .hand span {
+    display: block;
+    height: 100%;
+    background: var(--signal);
   }
 
   .note {
@@ -1217,6 +1268,12 @@
 
     .said .muted {
       line-height: calc(1.4 * var(--size-l));
+    }
+
+    .over > :global(.tape),
+    .hand,
+    .hand-text {
+      display: none;
     }
   }
 </style>

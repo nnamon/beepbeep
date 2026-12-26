@@ -1,6 +1,8 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import Icon from './Icon.svelte';
+  import RoundBar, { type Answered } from './RoundBar.svelte';
+  import { drillFocus } from '../lib/state/focus.svelte';
   import { go, href } from '../lib/state/router.svelte';
 
   let {
@@ -8,6 +10,9 @@
     eyebrow = '',
     count = '',
     progress = null,
+    answers,
+    total = 0,
+    running = false,
     back = 'practice',
     side,
     children,
@@ -18,11 +23,18 @@
     count?: string;
     /** How far through the round, 0 to 1: a thin bar under the title. */
     progress?: number | null;
+    /** Or, for a round of prompts that are right or wrong, how each one went, out of `total`. */
+    answers?: Answered[];
+    total?: number;
+    /** Something is playing or being answered: on a phone it gets the whole screen. */
+    running?: boolean;
     back?: string;
     side?: Snippet;
     children: Snippet;
     footer?: Snippet;
   } = $props();
+
+  $effect(() => (running ? drillFocus() : undefined));
 </script>
 
 <!-- Esc leaves the drill (which ends it), unless the drill used Esc itself, e.g. to stop and show results. -->
@@ -46,7 +58,8 @@
     </div>
     {#if count}<span class="count num">{count}</span>{/if}
   </div>
-  {#if progress !== null}<div class="progress" aria-hidden="true"><span style:width="{Math.min(1, progress) * 100}%"></span></div>{/if}
+  {#if answers}<RoundBar {answers} {total} />
+  {:else if progress !== null}<div class="progress" aria-hidden="true"><span style:width="{Math.min(1, progress) * 100}%"></span></div>{/if}
   <div class="body" class:has-side={!!side}>
     <div class="main">{@render children()}</div>
     {#if side}<aside class="side">{@render side()}</aside>{/if}
@@ -176,6 +189,50 @@
 
     .footer :global(.btn) {
       flex: 1 1 auto;
+    }
+  }
+
+  /*
+   * A phone held upright: the drill, then its buttons, then anything at the side. The answer keys
+   * come last, at the bottom of the screen where the thumbs are, with Replay and Stop just above.
+   */
+  @media (max-width: 760px) and (min-height: 501px) {
+    .body {
+      display: contents;
+    }
+
+    .main {
+      order: 1;
+    }
+
+    .footer {
+      order: 2;
+    }
+
+    .side {
+      order: 3;
+    }
+
+    .drill:has(.main > :global(.kb)) {
+      flex: 1;
+      width: 100%;
+    }
+
+    .drill:has(.main > :global(.kb)) .main {
+      display: contents;
+    }
+
+    .drill:has(.main > :global(.kb)) .main > :global(*) {
+      order: 1;
+    }
+
+    .drill:has(.main > :global(.kb)) .main > :global(.kb) {
+      order: 4;
+      position: sticky;
+      bottom: calc(var(--tabbar) + var(--s-1));
+      z-index: 5;
+      margin-top: auto;
+      background: var(--bg);
     }
   }
 

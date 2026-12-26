@@ -8,6 +8,21 @@
     settings.guideSeen = true;
   });
 
+  const PARTS = [
+    { id: 'start', name: 'Where to start' },
+    { id: 'places', name: 'Where things are' },
+    { id: 'lessons', name: 'Lessons' },
+    { id: 'inputs', name: 'Inputs' },
+    { id: 'keys', name: 'Keys' },
+  ];
+
+  /** The address holds the screen's name after the #, so these move the page themselves. */
+  function jump(id: string) {
+    const h = document.getElementById(`guide-${id}`);
+    h?.scrollIntoView({ block: 'start' });
+    h?.focus({ preventScroll: true });
+  }
+
   const START = [
     { when: 'No key with you', go: 'Pocket', to: ['pocket'], what: 'Practise by ear using the on-screen keyboard.' },
     { when: 'No key, but you want to send', go: 'Touch key', to: ['setup'], what: 'Pick Touch key as your input. A keying pad appears at the bottom of the screen during sending drills.' },
@@ -43,9 +58,12 @@
 
 <section class="guide">
   <h1>Guide</h1>
+  <nav class="jump" aria-label="On this page">
+    {#each PARTS as p (p.id)}<button type="button" onclick={() => jump(p.id)}>{p.name}</button>{/each}
+  </nav>
 
   <div class="block">
-    <h2>Where to start</h2>
+    <h2 id="guide-start" tabindex="-1">Where to start</h2>
     <table>
       <thead><tr><th>If</th><th>Go to</th><th>Then</th></tr></thead>
       <tbody>
@@ -57,7 +75,7 @@
   </div>
 
   <div class="block">
-    <h2>Where things are</h2>
+    <h2 id="guide-places" tabindex="-1">Where things are</h2>
     <dl class="areas">
       {#each AREAS as a (a.name)}
         <div><dt><a href={href(...a.to)}>{a.name}</a></dt><dd>{a.what}</dd></div>
@@ -66,7 +84,7 @@
   </div>
 
   <div class="block">
-    <h2>Lessons</h2>
+    <h2 id="guide-lessons" tabindex="-1">Lessons</h2>
     <ul>
       <li>Pressing Start on Practice opens the first step of today's checklist. As you finish each step, a button above the drill takes you to the next one.</li>
       <li>Your current lesson controls which characters appear in drills and Pocket. Move between lessons with the arrows on Practice or Pocket, or open All lessons to pick one directly.</li>
@@ -78,7 +96,7 @@
   </div>
 
   <div class="block">
-    <h2>Inputs</h2>
+    <h2 id="guide-inputs" tabindex="-1">Inputs</h2>
     <table>
       <thead><tr><th>Input</th><th>How to key</th><th>Use when</th></tr></thead>
       <tbody>
@@ -91,7 +109,7 @@
   </div>
 
   <div class="block">
-    <h2>Keys</h2>
+    <h2 id="guide-keys" tabindex="-1">Keys</h2>
     <ul>
       <li><span class="mono">Enter</span> starts a drill. <span class="mono">Esc</span> stops a running drill (or finishes early in Copy drill), and leaves it otherwise.</li>
       <li>On Radio, <span class="mono">Enter</span> starts listening, <span class="mono">Esc</span> stops it, and the arrow keys move through the signal list.</li>
@@ -116,6 +134,26 @@
     flex-direction: column;
     gap: var(--s-4);
     max-width: 840px;
+  }
+
+  .jump {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--s-3);
+  }
+
+  .jump button {
+    min-height: var(--target-min);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  h2:focus {
+    outline: none;
   }
 
   .block {
@@ -194,8 +232,34 @@
       gap: 0;
     }
 
+    /* Each row of a table reads downwards: the case, then where to go, then what to do. */
+    thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    tr,
+    td {
+      display: block;
+    }
+
+    tr {
+      padding: var(--s-1) 0;
+      border-bottom: var(--hairline) solid var(--line);
+    }
+
+    td,
     td:nth-child(2) {
+      padding: 0;
+      border: 0;
       white-space: normal;
+    }
+
+    td:first-child {
+      font-weight: var(--weight-strong);
     }
   }
 </style>

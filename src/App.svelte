@@ -153,7 +153,7 @@
     <a class="mark" href={href('practice')}><Logo /><span class="word">BeepBeep</span></a>
     <!-- The version opens its history: what changed in each version. -->
     <a class="ver num" href={href('changes')} title="Version history"
-      ><span>v{__APP_VERSION__}</span><span class="sep">{' · '}</span><span>{__APP_BUILD__}</span><span class="visually-hidden">, version history</span></a
+      ><span>v{__APP_VERSION__}</span><span class="sep">{' · '}</span><span class="sep">{__APP_BUILD__}</span><span class="visually-hidden">, version history</span></a
     >
     <nav class="nav" aria-label="Main">
       {#each tabs as t (t.id)}
@@ -236,7 +236,7 @@
     transform: translateY(calc(-100% - var(--s-4) - var(--safe-top)));
   }
 
-  .skip:focus {
+  .skip:focus-visible {
     transform: none;
   }
 
@@ -510,6 +510,33 @@
       color: var(--ink);
       font-weight: var(--weight-strong);
       border-top-color: var(--signal);
+    }
+
+    /* A round, an exercise or a QSO is running: it gets the whole screen. Its own Back and Stop lead out. */
+    :global(:root[data-focus]) .shell {
+      padding-top: var(--safe-top);
+    }
+
+    :global(:root[data-focus]) :is(.tabbar, .head > :not(.cue-slot)),
+    :global(:root[data-focus]) .head:not(:has(:global(.cue))) {
+      display: none;
+    }
+
+    /* The visual cue light stays, on a row of its own. */
+    :global(:root[data-focus]) .head {
+      padding-top: 0;
+      padding-bottom: 0;
+      border-bottom: 0;
+    }
+
+    :global(:root[data-focus]) .main {
+      display: flex;
+      flex-direction: column;
+      padding-top: var(--s-1);
+    }
+
+    :global(:root[data-focus]) .shell:not(.keying) .main {
+      padding-bottom: calc(var(--s-1) + var(--safe-bottom));
     }
   }
 

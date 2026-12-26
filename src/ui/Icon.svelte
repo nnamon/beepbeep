@@ -32,8 +32,10 @@
     <path d="M15 9.5V6.5a3 3 0 0 0-5.8-1.1M9 9v2.5a3 3 0 0 0 4.6 2.5" />
     <path d="M5.5 11.5a6.5 6.5 0 0 0 10.7 5M18.5 11.5c0 .8-.1 1.5-.4 2.2M12 18v2.5M4 4l16 16" />
   {:else if name === 'settings'}
-    <circle cx="12" cy="12" r="2.75" />
-    <path d="M12 3.5v2.2M12 18.3v2.2M20.5 12h-2.2M5.7 12H3.5M18 6l-1.6 1.6M7.6 16.4 6 18M18 18l-1.6-1.6M7.6 7.6 6 6" />
+    <!-- Two sliders: the settings are mostly speeds and levels. -->
+    <path d="M4 8h9M18.5 8H20M4 16h1.5M11 16h9" />
+    <circle cx="15.75" cy="8" r="2.75" />
+    <circle cx="8.25" cy="16" r="2.75" />
   {:else if name === 'close'}
     <path d="M6 6l12 12M18 6 6 18" />
   {:else if name === 'back'}

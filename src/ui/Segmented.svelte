@@ -40,7 +40,7 @@
   }
 </script>
 
-<div class="seg" role="radiogroup" aria-label={label} bind:this={group}>
+<div class="seg" class:many={options.length > 3} role="radiogroup" aria-label={label} bind:this={group}>
   {#each options as o (o.value)}
     <button
       type="button"
@@ -87,5 +87,23 @@
     color: var(--ink);
     font-weight: var(--weight-strong);
     box-shadow: inset 0 -2px 0 var(--ink);
+  }
+
+  /* Many choices on a phone: each row is filled, so no row looks cut short. */
+  @media (max-width: 600px) {
+    .many {
+      width: 100%;
+    }
+
+    .many button {
+      flex: 1 1 auto;
+      padding: 0 var(--s-1);
+      border: var(--hairline) solid var(--line);
+    }
+
+    .many .on {
+      border-color: var(--ink);
+      box-shadow: none;
+    }
   }
 </style>

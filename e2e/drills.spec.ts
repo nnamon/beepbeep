@@ -160,7 +160,7 @@ test('Pocket on the LICW track: a new character is named, then played three time
   await settings(page, { ...BASE, voice: 'builtin', track: 'licw', level: { koch: 'koch-1', licw: 'licw-bc1-REA' } });
   await page.goto('./#/pocket/round/characters');
   await page.getByRole('button', { name: 'Start the round' }).click();
-  await expect(page.getByText('New', { exact: true })).toBeVisible();
+  await expect(page.getByText('New character', { exact: true })).toBeVisible();
   await expect(page.locator('.round .center').getByText('R', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Tap when it plays' })).toHaveCount(0);
   await expect.poll(async () => (await played(page)).length, { timeout: 20_000 }).toBeGreaterThanOrEqual(5);
@@ -322,11 +322,11 @@ test('Pocket words: Enter after a miss goes on without answering the next one', 
   await page.keyboard.press('Q');
   await page.keyboard.press('Q');
   await page.keyboard.press('Enter');
-  await expect(page.getByText(/^You typed QQ/)).toBeVisible();
+  await expect(page.locator('.round .under').first()).toBeVisible();
   await page.keyboard.press('Enter');
   await expect(page.getByText('2 / 20')).toBeVisible();
   await page.waitForTimeout(600);
-  await expect(page.getByText(/^You typed/)).toHaveCount(0);
+  await expect(page.locator('.round .under')).toHaveCount(0);
 });
 
 // ---- Space on a button reached with Tab, on the screens where Space is the straight key ----
