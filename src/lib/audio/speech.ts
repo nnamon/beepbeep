@@ -79,33 +79,39 @@ export function voices(): SpeechSynthesisVoice[] {
   return speechSynthesis.getVoices().filter((v) => v.lang.startsWith('en'));
 }
 
-/** Says a single token or a word. Resolves when done (or immediately if voice is off). */
-export async function say(tokenOrWord: string): Promise<void> {
-  if (settings.voice === 'off') return;
+/** Says a single token or a word. Resolves when done (or immediately if voice is off): true if a voice said it. */
+export async function say(tokenOrWord: string): Promise<boolean> {
+  if (settings.voice === 'off') return false;
   const me = epoch;
   if (settings.voice === 'recorded') {
     const blob = await voiceClip(tokenOrWord).catch(() => null);
-    if (me !== epoch) return;
-    if (blob) return playBlob(blob);
+    if (me !== epoch) return false;
+    if (blob) {
+      await playBlob(blob);
+      return true;
+    }
   }
   const name = settings.voice === 'system' ? null : clipName(tokenOrWord);
   if (name) {
     const buf = await builtin(name);
-    if (me !== epoch) return;
-    if (buf) return playClip(buf);
+    if (me !== epoch) return false;
+    if (buf) {
+      await playClip(buf);
+      return true;
+    }
   }
-  if (!speechAvailable()) return;
+  if (!speechAvailable()) return false;
   return new Promise((resolve) => {
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(spoken(tokenOrWord));
     const v = voices().find((x) => x.voiceURI === settings.voiceURI);
     if (v) u.voice = v;
     u.rate = 1.05;
-    u.onend = () => resolve();
-    u.onerror = () => resolve();
+    u.onend = () => resolve(true);
+    u.onerror = () => resolve(false);
     speechSynthesis.speak(u);
     // Some browsers never fire onend; don't hang the drill.
-    setTimeout(resolve, 2500);
+    setTimeout(() => resolve(true), 2500);
   });
 }
 

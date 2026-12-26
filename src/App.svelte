@@ -8,6 +8,7 @@
   import Logo from './ui/Logo.svelte';
   import SoundGate from './ui/SoundGate.svelte';
   import TodayBar from './ui/TodayBar.svelte';
+  import Shortcuts, { shortcuts } from './ui/Shortcuts.svelte';
   import Guide from './views/Guide.svelte';
   import Practice from './views/Practice.svelte';
   import Pocket from './views/Pocket.svelte';
@@ -38,6 +39,12 @@
 
   // Alt+Up / Alt+Down: receive speed. On touch screens the same is in Settings.
   function onKey(e: KeyboardEvent) {
+    // While a drill runs, ? is an answer.
+    if (e.key === '?' && !e.repeat && !inField(e) && document.documentElement.dataset.focus !== 'drill') {
+      e.preventDefault();
+      shortcuts.open = true;
+      return;
+    }
     if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') || inField(e)) return;
     e.preventDefault();
     // The LICW lesson's own speed is in use, so the setting would change nothing.
@@ -170,8 +177,9 @@
   </header>
   <!-- Radio plays nothing, and its Start tap starts the audio, so it needs no sound banner. -->
   {#if top !== 'radio'}<SoundGate />{/if}
-  <!-- On a phone the signal bar shows only where something listens; the other screens keep the room. -->
-  {#if listens(route.path)}<div class="signal-strip" class:radio={top === 'radio'}><SignalBar compact /></div>{/if}
+  <!-- On a phone the signal bar shows only where something listens; the other screens keep the room.
+       Radio has its own picture of the sound while it listens. -->
+  {#if listens(route.path) && !(top === 'radio' && signal.micOn)}<div class="signal-strip" class:radio={top === 'radio'}><SignalBar compact /></div>{/if}
   <TodayBar />
 
   <main class="main" id="main-content">
@@ -215,6 +223,7 @@
 <svelte:window onkeydown={onKey} />
 
 {#if showPad}<TouchKey />{/if}
+<Shortcuts />
 
 <style>
   /* The first stop for the keyboard on every screen. Off screen until it has focus. */
@@ -398,9 +407,9 @@
     -webkit-user-select: text;
   }
 
-  /* Room for the touch key pad (96 px plus its padding) under the content. */
+  /* Room for the touch key pad (up to 120 px plus its padding) under the content. */
   .shell.keying .main {
-    padding-bottom: calc(96px + var(--s-6) + var(--safe-bottom));
+    padding-bottom: calc(120px + var(--s-6) + var(--safe-bottom));
   }
 
   /* Narrower windows and phones on their side: tighter header, version over build. */

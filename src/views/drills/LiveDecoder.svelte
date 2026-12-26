@@ -142,8 +142,8 @@
     if (!live) return [];
     const r = live.recentRhythm(20);
     return r.standard.length
-      ? [{ label: 'yours', marks: r.yours, tone: 'tx' }, { label: 'standard', marks: r.standard, style: 'outline' }]
-      : [{ label: 'yours', marks: r.yours, tone: 'tx' }];
+      ? [{ label: 'Yours', marks: r.yours, tone: 'tx' }, { label: 'Standard', marks: r.standard, style: 'outline' }]
+      : [{ label: 'Yours', marks: r.yours, tone: 'tx' }];
   }
 
   function render(outs: DecoderOutput[]): Tok[] {

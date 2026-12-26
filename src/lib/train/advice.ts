@@ -13,6 +13,8 @@ export interface Advice {
   title: string;
   /** The figures behind it. */
   why: string;
+  /** One line for each character. */
+  lines?: string[];
   action: string;
   to: string[];
 }
@@ -22,6 +24,8 @@ export interface AdviceInput {
   chars: { t: string; n: number; accuracy: number }[];
   mixed: MixedPair[];
   fist: FistReport | null;
+  /** When that sending was. */
+  fistAt?: number;
   /** The Timing notes setting. */
   tolerance?: Tolerance;
   /** Practice in the last 7 days. */
@@ -55,8 +59,8 @@ export function advice(i: AdviceInput): Advice[] {
       id: 'pair',
       title: `Tell ${a} and ${b} apart`,
       why: top.dated
-        ? `You mixed these 2 up ${top.count} times in the last 30 days.`
-        : `You have mixed these 2 up ${top.count} times in all, most recently ${ago(top.last ?? Date.now())}.`,
+        ? `You mixed them up ${top.count} times in the last 30 days.`
+        : `You mixed them up ${top.count} times${top.last ? `, most recently ${ago(top.last)}` : ''}.`,
       action: 'Practise the pair',
       to: ['practice', 'pair', encodePart(top.want), encodePart(top.got)],
     });
@@ -64,19 +68,17 @@ export function advice(i: AdviceInput): Advice[] {
   const weak = i.chars.filter((c) => c.n >= ENOUGH && c.accuracy < WEAK).sort((a, b) => a.accuracy - b.accuracy).slice(0, 3);
   if (weak.length) {
     const names = list(weak.map((c) => displayToken(c.t)));
-    const pct = (c: { accuracy: number }) => `${Math.round(c.accuracy * 100)}%`;
-    // Each character beside its own figure.
-    const each = list(weak.map((c, k) => (k ? `${displayToken(c.t)} ${pct(c)}` : `${displayToken(c.t)} correctly ${pct(c)} of the time`)));
     out.push({
       id: 'weak',
       title: `Copy ${names}`,
-      why: `In the last 30 days you copied ${each}. ${weak.length > 1 ? 'This round plays only them.' : 'It comes up more often in this round.'}`,
+      why: `Your copying in the last 30 days. ${weak.length > 1 ? 'This round uses only these characters.' : 'It comes up more often in this round.'}`,
+      lines: weak.map((c) => `${displayToken(c.t)} · ${Math.round(c.accuracy * c.n)} of ${c.n} right`),
       action: `Practise ${names}`,
       to: ['practice', 'copy', 'only', ...weak.map((c) => encodePart(c.t))],
     });
   }
   const timing = i.fist && timingNote(i.fist, i.tolerance);
-  if (timing) out.push({ id: 'timing', title: 'Sending timing', why: timing, action: 'Open the Send drill', to: ['practice', 'send'] });
+  if (timing) out.push({ id: 'timing', title: 'Sending timing', why: i.fistAt && ago(i.fistAt) !== 'today' ? `${timing} Last practised ${ago(i.fistAt)}.` : timing, action: 'Open the Send drill', to: ['practice', 'send'] });
   // A week with little practice says nothing about the balance.
   if (i.week.seconds >= 20 * 60 && i.week.sending / i.week.seconds < 0.2) {
     out.push({

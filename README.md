@@ -45,14 +45,14 @@ Progress: focus areas, speed trends over time, and per-character copy accuracy.
 | Send | Live decoder, Send drill (decoded text first, then one timing note) |
 | Both | Hear it, send it; QSO simulator |
 | Receive | Copy drill (your lesson or your own text), Spot the new character, Tell two apart, Time to recognise (TTR), Sound surfing, Head copy, Callsign and word sprint |
-| Pocket | Phone audio quizzes: characters, chunks, words, callsigns, phrases, custom sets. Listen only plays characters and names them (by voice, or on screen if spoken answers are off; strict mode needs the voice), with nothing to answer |
+| Pocket | Phone audio quizzes: characters, chunks, words, callsigns, phrases, custom sets. Listen only plays characters and names them (by voice, or on screen if spoken answers are off; strict mode needs the voice, and Listen only stops if it can't play), with nothing to answer |
 | QSO | Learn QSOs: guided lessons on each part of a contact. BeepBeep checks the replies you type or key. QSO simulator: ragchew (chat), LICW QSO protocol, SKCC (Straight Key Century Club), K1USN SST, POTA and SOTA (parks and summits), contests and DX pileups |
 | Radio | Decode live Morse off a radio, up to 8 signals at the same time, with one followed in large text and the rest listed by pitch. Copy any signal or save a timestamped .txt transcript |
 | LICW exercises | Syllabus exercises for BC1 to BC3, INT 1 to 3, ADV 1 to 3, TTR+ and OverLearn: familiarity, recognition, TTR, VET and VST, groups, Speed Racing, CW-voice-CW and more, at each stage's speeds |
 
-Practice opens on today's checklist: steps in order for your lesson, which can include more rounds in a longer session. Start opens the first step, and a button above each drill opens the next one. A step ticks itself when its rounds are done. Rounds you stop early and rounds with your own text don't count.
+Practice opens on today's checklist: steps in order for your lesson, which can include more rounds in a longer session. Start opens the first step, and a button above each drill opens the next one. A step ticks itself when its rounds are done. Rounds you stop early, rounds with your own text and rounds on other characters than the step's don't count.
 
-BeepBeep supports two course tracks: classic Koch order (K M R S U…) and the LICW Beginners Carousel (BC1, BC2). Students in an LICW class can start the carousel at the lesson where they joined. LICW strict mode follows the LICW Method Guide: it hides rhythm drawings and the character reference, holds the written answers of scored copying rounds until the end (a voice can still name them), shows decoded sending only after you pause, and offers no paddles in BC lessons.
+BeepBeep supports two course tracks: classic Koch order (K M R S U…) and the LICW Beginners Carousel (BC1, BC2). Students in an LICW class can start the carousel at the lesson where they joined. LICW strict mode follows the LICW Method Guide: it hides rhythm drawings and the character reference, holds the written answers of scored copying rounds until the end (a voice can still name them), shows decoded sending only after you pause, and hides the paddle options in BC1 and BC2.
 
 The LICW exercises work for both class students and self-study. They run on generated material from your lesson or your own pasted text or `.txt` files, playing line by line or word by word. Morse Browser's `{cw|speech}` markup works too, so a line can send one thing and speak another. BeepBeep ships none of LICW's class texts.
 

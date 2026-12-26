@@ -113,8 +113,9 @@ test('Answer a CQ, typed, with mistakes and second tries', async ({ page }, info
   await expect(page.locator('.model .text')).toHaveText(new RegExp(`${call}\\s*DE\\s*K1XYZ\\s*K1XYZ\\s*K`));
   await page.getByLabel('Type what you would send').fill(`${call} de k1xyz k1xyz`);
   await page.getByRole('button', { name: 'Check' }).click();
-  await expect(page.getByText('Something is missing or wrong.')).toBeVisible();
-  await expect(page.getByText("End with K. It means 'over to you'.")).toBeVisible();
+  // What to put right leads, once.
+  await expect(page.locator('.result .big')).toHaveText("End with K. It means 'over to you'.");
+  await expect(page.getByText("End with K. It means 'over to you'.")).toHaveCount(1);
   await page.screenshot({ path: `test-results/screens/${info.project.name}-qso-learn-feedback.png`, fullPage: true });
   await page.getByRole('button', { name: 'Try again' }).click();
   await page.getByLabel('Type what you would send').fill(`${call} de k1xyz k1xyz k`);
@@ -366,7 +367,6 @@ test('the same slip twice gives feedback, not a frozen page', async ({ page }) =
   const call = (await page.locator('.model .text').innerText()).replace(/\s+/g, ' ').trim().split(' ')[0];
   await page.getByLabel('Type what you would send').fill(`${call} DE K1XYA K1XYA K`);
   await page.getByRole('button', { name: 'Check' }).click();
-  await expect(page.getByText('That is almost right.')).toBeVisible();
   await expect(page.getByText('Your call: you sent K1XYA; it is K1XYZ.')).toHaveCount(1);
   expect(errors).toEqual([]);
 });

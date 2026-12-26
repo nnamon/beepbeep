@@ -21,6 +21,8 @@ export interface Step {
   modes: string[];
   /** Only if there is time left. */
   optional?: boolean;
+  /** The characters it is about: a round counts only if it had all of them. */
+  chars?: string[];
   /** About this lesson's new characters: a round in another lesson does not count. */
   lesson?: boolean;
 }
@@ -39,6 +41,8 @@ export interface TodayInput {
   weakTokens?: string[];
   /** The two characters you mix up most: what was sent and what you typed. */
   mixed?: { want: string; got: string } | null;
+  /** On the last lesson there is no next one to offer. */
+  last?: boolean;
   /** Characters just added by the lesson (shown in titles). */
   added: string[];
   sessionMinutes: number;
@@ -47,6 +51,9 @@ export interface TodayInput {
 }
 
 const SPOT = 'Hear a new sound 3 times, then tap whenever it plays among other sounds.';
+
+const SEND = 'Hear a character or word, then key it straight back. 2 minutes in Send drill or Live decoder count as a round too.';
+const copyWhy = (pc: number, last?: boolean) => `Type what you hear.${last ? '' : ` If you score at least ${pc}% in a full round, BeepBeep suggests the next lesson.`}`;
 
 const ex = (stage: string, id: string) => ['practice', 'class', stage, id];
 const mode = (stage: string, id: string) => `class:${stage}/${id}`;
@@ -100,8 +107,8 @@ function bc(stage: 'bc1' | 'bc2', i: TodayInput): Draft[] {
     { id: 'recognition', title: 'Recognition', why: 'Say each character out loud before the voice names it.', minutes: 3, to: ex(stage, 'recognition'), modes: [mode(stage, 'recognition')] },
     { id: 'ttr', title: 'TTR (time to recognise)', why: 'Say each character before the voice, with a shorter delay.', minutes: 2, to: ex(stage, 'ttr'), modes: [mode(stage, 'ttr')] },
     { id: 'copy', title: copy[1], why: 'Write down what you hear. The exercise changes each day.', minutes: 3, to: ex(stage, copy[0]), modes: [mode(stage, copy[0])] },
-    { id: 'send', title: 'Hear it, send it', why: 'Hear a character or word, then key it straight back.', minutes: 4, each: 3, to: ['practice', 'hear-send'], modes: ['hear-send', 'send', 'live'] },
-    { id: 'check', title: 'Copy drill', why: 'Type what you hear. Scoring 80% or more in a full round opens the next lesson.', minutes: 3, to: ['practice', 'copy', 'groups'], modes: ['copy'] },
+    { id: 'send', title: 'Hear it, send it', why: SEND, minutes: 4, each: 3, to: ['practice', 'hear-send'], modes: ['hear-send', 'send', 'live'] },
+    { id: 'check', title: 'Copy drill', why: copyWhy(80, i.last), minutes: 3, to: ['practice', 'copy', 'groups'], modes: ['copy'] },
   ];
 }
 
@@ -110,10 +117,10 @@ function later(stage: ClassId, i: TodayInput): Draft[] {
   switch (stage) {
     case 'bc3':
       return [
-        { id: 'fam', title: 'Familiarity, QSO words', why: 'Hear common QSO words spoken and sent until each sounds like one word.', minutes: 3, to: ex(stage, 'fam-words'), modes: [mode(stage, 'fam-words')] },
+        { id: 'fam', title: 'Familiarity, QSO words', why: 'Listen to each word spoken and then sent in Morse.', minutes: 3, to: ex(stage, 'fam-words'), modes: [mode(stage, 'fam-words')] },
         { id: 'calls', title: 'Callsigns', why: 'Say each callsign before the voice spells it.', minutes: 3, to: ex(stage, 'callsigns'), modes: [mode(stage, 'callsigns')] },
         { id: 'contests', title: 'Contest exchanges', why: 'Say each contest exchange before the voice spells it.', minutes: 3, to: ex(stage, 'contests'), modes: [mode(stage, 'contests')] },
-        { id: 'send', title: 'A whole QSO, guided', why: 'Walk through a full QSO in Learn QSOs with each step checked.', minutes: 5, to: ['qso', 'learn', 'whole'], modes: ['qso-learn:whole', 'qso'] },
+        { id: 'send', title: 'A whole QSO, guided', why: 'Practise a QSO (a contact between two stations). BeepBeep checks each reply.', minutes: 5, to: ['qso', 'learn', 'whole'], modes: ['qso-learn:whole', 'qso'] },
         { id: 'copy', title: 'Copy, read back', why: 'Copy phrases on paper, then check against the voice read-back at the end.', minutes: 3, to: ex(stage, 'copy'), modes: [mode(stage, 'copy')], optional: true },
       ];
     case 'ttrplus':
@@ -162,11 +169,11 @@ function koch(i: TodayInput): Draft[] {
     ...(i.fresh.length
       ? [{ id: 'spot', title: `Spot the new character${i.fresh.length > 1 ? 's' : ''}: ${listed(i.fresh)}`, why: SPOT, minutes: 2, to: ['practice', 'familiarity'], modes: ['familiarity'], lesson: true }]
       : []),
-    { id: 'copy', title: 'Copy drill', why: 'Type what you hear. Scoring 90% or more in a full round opens the next lesson.', minutes: 5, each: 3, to: ['practice', 'copy', 'groups'], modes: ['copy'] },
+    { id: 'copy', title: 'Copy drill', why: copyWhy(90, i.last), minutes: 5, each: 3, to: ['practice', 'copy', 'groups'], modes: ['copy'] },
     { id: 'ttr', title: 'Time to recognise (TTR)', why: 'Type each character before the time runs out.', minutes: 3, to: ['practice', 'ttr'], modes: ['ttr'] },
-    { id: 'send', title: 'Hear it, send it', why: 'Hear a character or word, then key it straight back.', minutes: 4, each: 3, to: ['practice', 'hear-send'], modes: ['hear-send', 'send', 'live'] },
+    { id: 'send', title: 'Hear it, send it', why: SEND, minutes: 4, each: 3, to: ['practice', 'hear-send'], modes: ['hear-send', 'send', 'live'] },
     ...(i.weak.length
-      ? [{ id: 'weak', title: `Copy ${listed(i.weak)}`, why: i.weak.length > 1 ? 'You missed these characters most often in the last 30 days. The round plays only them.' : 'You missed this character most often in the last 30 days. It comes up more often in this round.', minutes: 3, to: ['practice', 'copy', 'only', ...(i.weakTokens ?? i.weak).map(encodePart)], modes: ['copy:only'], optional: true }]
+      ? [{ id: 'weak', title: `Copy ${listed(i.weak)}`, why: i.weak.length > 1 ? 'You copied these characters least accurately in the last 30 days. This round uses only these characters.' : `You copied ${i.weak[0]} least accurately in the last 30 days. It comes up more often in this round.`, minutes: 3, to: ['practice', 'copy', 'only', ...(i.weakTokens ?? i.weak).map(encodePart)], modes: ['copy:only'], chars: i.weakTokens ?? i.weak, optional: true }]
       : []),
     { id: 'more', title: 'Sound surfing', why: 'Copy a steady stream. If you miss a character, continue with the next one.', minutes: 3, to: ['practice', 'ifr'], modes: ['ifr'], optional: true },
   ];
@@ -180,10 +187,11 @@ function pairStep(i: TodayInput): Draft[] {
     {
       id: 'pair',
       title: `Tell two apart: ${displayToken(want)} and ${displayToken(got)}`,
-      why: 'You mix these 2 up most often. The round plays only them.',
+      why: `You mixed up ${displayToken(want)} and ${displayToken(got)}. This round uses just those 2 characters.`,
       minutes: 2,
       to: ['practice', 'pair', encodePart(want), encodePart(got)],
       modes: ['pair'],
+      chars: [want, got],
       optional: true,
     },
   ];
@@ -213,14 +221,16 @@ export interface Recorded {
   partial?: boolean;
   only?: boolean;
   own?: boolean;
+  chars?: string[];
 }
 
-/** How many of a step's rounds today's sessions make up. A round stopped early, of your own text, on another course, or for a new-character step in another lesson, is not one. */
-export function roundsDone(s: Pick<Step, 'modes' | 'lesson'>, today: readonly Recorded[], here: { track: string; level: string }): number {
+/** How many of a step's rounds today's sessions make up. A round stopped early, of your own text, on another course, or for a new-character step in another lesson, is not one. Nor is one on other characters than the step's. */
+export function roundsDone(s: Pick<Step, 'modes' | 'lesson' | 'chars'>, today: readonly Recorded[], here: { track: string; level: string }): number {
   let n = 0;
   for (const x of today) {
     const mode = x.mode === 'copy' && x.only ? 'copy:only' : x.mode;
     if (!s.modes.includes(mode) || x.partial || x.own) continue;
+    if (s.chars && x.chars && !s.chars.every((c) => x.chars!.includes(c))) continue;
     if (x.track !== undefined && x.track !== here.track) continue;
     if (s.lesson && x.level !== undefined && x.level !== here.level) continue;
     if (OPEN[mode] !== undefined) n += Math.floor((x.seconds ?? 0) / OPEN[mode]);

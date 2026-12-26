@@ -8,6 +8,7 @@
   import { href } from '../lib/state/router.svelte';
   import { onDestroy } from 'svelte';
   import Button from '../ui/Button.svelte';
+  import Icon from '../ui/Icon.svelte';
   import { engine } from '../lib/audio/engine';
   import { encodePart } from '../lib/util/path';
   import Segmented from '../ui/Segmented.svelte';
@@ -43,6 +44,11 @@
     engine.stopAll();
     if (two[two.length - 1] !== t) two = [...two.filter((x) => x !== t), t].slice(-2);
     void playCw(t, { charWpm: 20, plain: true });
+  }
+  function clear() {
+    run++;
+    engine.stopAll();
+    two = [];
   }
   async function hearBoth() {
     const mine = ++run;
@@ -80,6 +86,7 @@
 </script>
 
 <section class="ref">
+  <a class="back" href={href('practice')}><Icon name="back" size={18} /> Practice</a>
   <h1>Character reference</h1>
   {#if strict()}
     <p class="muted">The character reference is hidden in LICW strict mode. Turn strict mode off in <a href={href('settings')}>Settings</a> to view it.</p>
@@ -95,16 +102,19 @@
     <p class="muted small">Each rhythm is drawn to scale at 20 wpm. Press a character to hear it. Press two to compare them.</p>
     <Segmented label="Show" bind:value={show} options={[{ value: 'all', label: 'All' }, { value: 'lesson', label: 'Your lesson' }, { value: 'pairs', label: 'Easily confused' }]} />
     {#if show === 'pairs'}<p class="muted small">These sound alike or are the same pattern in reverse.</p>{/if}
+    {#if two.length}
     <div class="two">
       {#if two.length === 2}
         <p><span class="mono">{displayToken(two[0])}</span> and <span class="mono">{displayToken(two[1])}</span></p>
         <Button onclick={hearBoth}>Hear both</Button>
         {#if both}<Button href={href('practice', 'pair', encodePart(two[0]), encodePart(two[1]))}>Tell them apart</Button>
-        {:else}<p class="muted small">The drill for telling them apart needs both in your lesson.</p>{/if}
+        {:else}<p class="muted small">To practise telling these characters apart, choose 2 characters from your current lesson.</p>{/if}
       {:else}
-        <p class="muted">{two.length ? `You chose ${displayToken(two[0])}. Press another character to compare it with.` : 'No characters chosen yet.'}</p>
+        <p class="muted">You chose {displayToken(two[0])}. Press another character to compare them.</p>
       {/if}
+      <Button kind="quiet" onclick={clear}>Clear</Button>
     </div>
+    {/if}
     {#each groups as g (g.name)}
       <h2>{g.name}</h2>
       <ul class="grid">
@@ -174,6 +184,16 @@
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
     gap: 0 var(--s-3);
+  }
+
+  .back {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: 0.3em;
+    min-height: var(--target-min);
+    color: var(--muted);
+    text-decoration: none;
   }
 
   /* Stays in view while you look for the second character. */

@@ -12,42 +12,48 @@ A new look
 - Your timing (gaps, dah length and dit length) now shows on scales. The shaded part is the range that gets no timing note, and it follows the Timing notes setting.
 - On a phone held upright, the header and tabs move out of the way during a drill, a Pocket round or a QSO. They come back when it ends. Back or Stop leads out at any time.
 - On a computer with a mouse, the on-screen keyboard is hidden by default. Show on-screen keyboard brings it back. On larger screens, outside LICW strict mode, a list beside the Copy drill shows your answers so far.
-- On a phone, the answer keys now show only your lesson's characters, at least 44 pixels wide and high. All keys brings back the full keyboard, whose keys are narrower.
+- On a phone, large answer keys show the characters for your practice. All keys shows the full keyboard in alphabetical order. Every key is at least 44 pixels wide and high.
+- On a computer, a drill's choices and its Start button sit in one panel, and the longer results use the full width.
+- Keyboard shortcuts lists the keys you can use. Press ? while no drill is running, or open it from the Guide.
 
 Marking
 
 - When you review a longer answer, it lines up with what was sent, and gaps show where a character was missing. One sentence names the first mistake.
 - The bar at the top of a round shows which questions were right and which were missed. In LICW strict mode it only counts them until the round ends.
 - After a round with misses, Copy drill and Pocket can repeat only what you missed. Copy drill can also play a round of up to 5 characters you missed, or open Tell two apart with the pair you mixed up most.
-- Send drill has Send it again, which keeps the same text. It says how many characters matched, and draws the rhythm of the first word with a mistake. Sprint has Replay and Finish now.
+- Review misses, after a round of Sound surfing, Callsign and word sprint or Pocket, shows each miss beside what was sent. You can hear each one again, and in Copy drill and Head copy too.
+- An answer you type before the sound ends is now marked after the last sound. With words and groups, Copy drill waits for you to press Done, so you can correct a mistake.
+- Send drill has a Stop button, and Send it again, which keeps the same text. It says how many characters matched, and draws the rhythm of the first word with a mistake. Sprint has Replay and Finish now.
 - Fixed: in Copy drill, a short phrase typed correctly was marked wrong, because the space key did nothing.
 - Fixed: Copy drill and Sprint asked you to type while the sound was still playing, and showed the number of the next question beside your result.
-- Fixed: Hear it, send it stopped listening after 8 seconds, even if you were still sending. Once you start sending, it now waits until you pause or press Done. If you send nothing for 8 seconds, it shows the answer. After a miss it stays on the answer until you press Next or Send it again, and Hear it again replays it.
+- Fixed: Hear it, send it stopped listening after 8 seconds, even if you were still sending. Once you start sending, it now waits until you pause or press Done. Outside strict mode, if you send nothing for 8 seconds you see the answer. After a miss you can listen again, send it again or move on. In strict mode you see the results at the end.
 
 Practice
 
-- Today has a Start button that opens the first step. After a step, a button above the drill opens the next one. Reloading in the same tab keeps it there. A longer session length can give you more rounds of a step. A round you stop early, or play with your own text, doesn't tick a step.
+- Today has a Start button that opens the first step. After a step, a button above the drill opens the next one. Reloading in the same tab keeps it there. A longer session length can give you more rounds of a step. A round you stop early, play with your own text, or play with other characters than the step asks for doesn't tick a step.
 - Outside LICW strict mode, the lesson panel shows the new characters with their rhythms, which light up as they play. In the lessons that add characters, it also shows every character in the course, with the ones introduced so far marked.
 - All lessons lists every lesson in your course with how well you copied its new characters in the last 30 days. You can hear a lesson's characters without choosing it. On the LICW track it also lists the later stages, BC3 to OverLearn.
 - Tell two apart is a new drill. Two characters play at random and you press the one you heard. Outside strict mode, both play again after a miss, and you can press either one to hear it. Today suggests it when you keep mixing up a pair.
 - If you haven't practised yet, a small Start here box says how to begin and plays a test sound. New users now send with the touch key on a phone and the space bar on a computer, unless they choose the microphone. Your own setting doesn't change.
 - Copy drill and Send drill can use your own text, pasted or from a .txt file.
+- Hear this speed plays a word at the speeds you chose, wherever a drill lets you change them.
 - You can change your speeds where Copy drill, Time to recognise (TTR), Sound surfing and Head copy start, and on the lesson panel when the lesson doesn't set them.
 - Spot the new character shows its Tap pad from the start and has a Stop button. Head copy has one too, and shows the right answers after you check yours.
-- Finish now, or the Esc key, ends a Copy drill, Sprint or Pocket round early and records your result so far. A round ended early doesn't open the next lesson.
+- Finish now, or the Esc key, ends a Copy drill, Sprint or Pocket round early and records your result so far. A round ended early doesn't count towards the next lesson.
 - Practice time now starts when a round starts, and each round has its own time. Before, time spent on a drill's settings counted, and a second round counted the first one again.
 - The list of drills shows when you last did each one. Comfort session and Stretch session moved there from Today.
 
 Progress
 
 - What to work on lists your weakest characters, the pair you mix up most and your sending timing, each with a button that opens a drill.
-- A new chart shows your minutes of practice each day. In a QSO and in Hear it, send it, only the time you spent sending counts as sending. The other charts now show one point per day.
+- A new chart shows your minutes of practice each day. In a QSO and in Hear it, send it, sending time runs from your first key press to your last, so waiting doesn't count. The other charts now show one point per day.
 - Accuracy by character uses 5 colours, from red to green, with a key. Press a character to see how you copy and send it, hear it, and practise it beside the one you mix it up with.
+- Recent sessions lists the last 15 times you practised, with the time, your accuracy and your speed.
 - On a phone, the charts show one at a time, and each contact in the QSO log is a block of its own.
 
 Pocket
 
-- Listen only is a new round. Each character plays, then a voice names it, or its name shows if spoken answers are off. You don't need to answer. You can choose the pause before the name and how long it plays for. In LICW strict mode it needs spoken answers.
+- Listen only is a new round. Each character plays, then a voice names it, or its name shows if spoken answers are off. You don't need to answer. You can choose the pause before the name and how long it plays for. You can pause it. In LICW strict mode it needs spoken answers, and it stops and says so if the voice can't play.
 - A new character shows its name (such as question mark) and how many times it has played, and you can skip to the questions.
 - You can change your speeds before a Pocket round.
 - Custom set has buttons for your lesson's characters, letters and numbers. It counts different characters and words, and says when it needs more to start.
@@ -55,19 +61,22 @@ Pocket
 Radio
 
 - A live picture of the band shows a marker at each signal's pitch. Press a marker to follow that signal. When markers are close together, a list lets you choose.
-- You can choose the size of the text.
+- You can choose the size of the text. On a phone, Text size is beside the signal's pitch.
 - Radio is less likely to start a new signal with a stray E or T from another station's key clicks, or to show a fainter copy of a loud station at 2 or 3 times its pitch.
 - When Radio is reading 8 signals at once, a new signal can replace one that has been silent for more than 10 seconds.
 - If you leave Radio while the browser is still asking for the microphone, the microphone is now let go. If the microphone is unplugged, Radio says so.
 - The text box stays on the same signal while you scroll back to read.
-- Corrections to the 0.4.0 notes: Radio reads up to 8 signals at the same time, not every signal. Stations less than 25 Hz apart are read as one signal. A signal shows as quiet after 30 seconds, not 45.
+- Corrections to the 0.4.0 notes: Radio reads up to 8 signals at the same time, not every signal. BeepBeep treats signals less than 25 Hz apart as one signal. A signal shows as quiet after 30 seconds, not 45.
 
 Other screens
 
 - In a QSO, the station's text is on the left and yours is on the right, with the newest at the top while the QSO is running. Outside strict mode, a tape draws your keying and a bar shows how long you can pause before your turn ends.
+- At the end of a QSO you see the whole contact, even with Show transcript off. Your score now counts every part the station copied, including your signal report and, in a contest, your serial number.
 - Learn QSOs and the QSO simulator can use practice details, so you can try them before you have a callsign. Your station settings stay the same.
-- Setup lets you test your key before you calibrate.
-- In the character reference, press two characters to hear one after the other. It can show only your lesson's characters, or the ones that are easily confused. Hear any text plays whatever you type.
+- You can change your speeds in Learn QSOs.
+- An LICW exercise you have paused can repeat the line it stopped on.
+- Setup lets you test your key before you calibrate and hear the V you need to send. Press the picture of the sound to pin a pitch.
+- In the character reference, choose 2 characters and press Hear both to play them in order. It can show only your lesson's characters, or the ones that are easily confused. You can also type up to 60 characters. BeepBeep plays the ones it recognises.
 - Settings has Hear these conditions, which plays a short call with the noise, fading and interference you chose. A list of its sections stays in view.
 - The light that shows while Morse plays can now stay steady, so it doesn't give the rhythm away. If you had it on, it still flashes. In strict mode it is always steady, and your phone doesn't vibrate.
 - Before an import replaces your data, Settings says what is in the file and what is on this device, and offers to export what you have.

@@ -21,9 +21,9 @@ async function copyRound(page: Page, how: 'right' | 'wrong') {
     await expect(page.locator('.answer .label').first()).toHaveText(/Type|Listen/);
     await page.waitForTimeout(item.length * 250);
     await typeText(page, how === 'right' ? item : 'Q');
-    // A one-character item is submitted by its first key; longer ones need Enter.
-    if (item.replace(/ /g, '').length > 1) await page.keyboard.press('Enter');
-    await expect(page.getByText(/^(Right|Missed)$/)).toBeVisible();
+    // Only a round of single characters is marked at the first key; groups wait for Enter.
+    await page.keyboard.press('Enter');
+    await expect(page.getByText(/^(Right|Missed)$/)).toBeVisible({ timeout: 10_000 });
     await page.keyboard.press('Enter');
   }
   await expect(page.getByText('Characters right', { exact: true })).toBeVisible({ timeout: 10_000 });
@@ -34,11 +34,11 @@ test('Copy drill: Next lesson moves the drill on to the new lesson', async ({ pa
   await instrument(page);
   await settings(page, { ...BASE, track: 'koch', level: { koch: 'koch-1', licw: 'licw-bc1-REA' } });
   await page.goto('./#/practice/copy/groups');
-  await expect(page.locator('.intro p')).toContainText("your lesson\'s 2 characters");
+  await expect(page.locator('.intro')).toContainText("your lesson\'s 2 characters");
   await copyRound(page, 'right');
   await page.getByRole('button', { name: 'Next lesson' }).click();
   await expect(page.locator('.eyebrow')).toContainText('Lesson 2');
-  await expect(page.locator('.intro p')).toContainText("your lesson\'s 3 characters");
+  await expect(page.locator('.intro')).toContainText("your lesson\'s 3 characters");
 });
 
 test('Copy drill: Replay after the answer is shown does not take a second answer', async ({ page }) => {
@@ -167,8 +167,8 @@ test('Pocket in strict mode: no answer after each one; the misses are listed at 
     await page.keyboard.press('Q');
     await expect(page.getByText('It was')).toHaveCount(0);
   }
-  await expect(page.getByRole('heading', { name: 'Missed' })).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByText('you typed Q').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Review 20 misses' }).click({ timeout: 10_000 });
+  await expect(page.getByText(/You typed Q/).first()).toBeAttached();
 });
 
 test('Spot the new character: leaving just after Play plays nothing on the next screen', async ({ page }) => {
@@ -225,7 +225,7 @@ test('Sprint: callsigns use only the lesson\'s characters', async ({ page }) => 
   await page.goto('./#/practice/sprint');
   await page.getByRole('radio', { name: 'Callsigns' }).click();
   await page.getByRole('button', { name: /Start/ }).click();
-  await expect(page.getByText(/Lesson 1 doesn't have enough characters for callsigns yet/)).toBeVisible();
+  await expect(page.getByText('Your lesson needs more characters for this drill.')).toBeVisible();
 });
 
 test('Sprint: before the lesson has digits it opens on words, which play', async ({ page }) => {
@@ -450,7 +450,7 @@ for (const how of ['right', 'with a letter missed'] as const) {
     // Missing a letter puts a letter of the next word against the space.
     await typeText(page, how === 'right' ? item : item.replace(/(\S) /, ' '));
     await page.keyboard.press('Enter');
-    await expect(page.getByText(/^(Right|Missed)$/)).toHaveText(how === 'right' ? 'Right' : 'Missed');
+    await expect(page.getByText(/^(Right|Missed)$/)).toHaveText(how === 'right' ? 'Right' : 'Missed', { timeout: 15_000 });
     await expect.poll(() => itemKeys(page)).not.toEqual([]);
     const keys = await itemKeys(page);
     expect(keys.filter((k) => k.trim() !== k || k === 'rx:')).toEqual([]);

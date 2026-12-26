@@ -9,6 +9,7 @@
   import TokenText from '../../ui/TokenText.svelte';
   import { engine } from '../../lib/audio/engine';
   import { say } from '../../lib/audio/speech';
+  import { settings } from '../../lib/state/settings.svelte';
   import { signal } from '../../lib/state/signal.svelte';
   import { currentLevel, playCw, receiveSpeeds, saveSession, wait } from '../../lib/train/session';
   import { mulberry32, pick, randomSeed, shuffle } from '../../lib/util/random';
@@ -27,6 +28,8 @@
   let hits = $state(0);
   let occurrences = $state(0);
   let extra = $state(0);
+  /** Every attempt of the session, for both characters: what is saved, and shown at the end. */
+  let all = $state({ hits: 0, of: 0, extra: 0 });
   let taps: number[] = [];
   let startTime = 0;
   /** Which of the three it is on, while it plays alone. */
@@ -96,6 +99,7 @@
     occurrences = windows.length;
     hits = windows.filter((w) => w.hit).length;
     extra = falseTaps;
+    all = { hits: all.hits + hits, of: all.of + occurrences, extra: all.extra + falseTaps };
     if (hits >= NEED && falseTaps <= 2) {
       stage = 'revealed';
       void say(target);
@@ -125,7 +129,7 @@
       seconds: practice.seconds(),
       sending: false,
       items: rounds,
-      accuracy: occurrences ? hits / occurrences : null,
+      accuracy: all.of ? all.hits / all.of : null,
       wpm: receiveSpeeds().charWpm,
       effectiveWpm: receiveSpeeds().effectiveWpm,
     });
@@ -161,16 +165,16 @@
 
 <svelte:window onkeydown={onKey} />
 
-<DrillFrame title="Spot the new character" eyebrow={targets.length ? `${level.name} · new character ${idx + 1} of ${targets.length}` : level.name} running={stage !== 'ready' && stage !== 'done'}>
+<DrillFrame title="Spot the new character" eyebrow={targets.length ? `${level.name} · new character ${idx + 1} of ${targets.length}` : level.name} running={stage !== 'ready' && stage !== 'done'} setup={stage === 'ready' && targets.length > 0}>
   {#if !targets.length}
     <p class="lead">{level.name} doesn't add any new characters, so there is nothing to spot here.</p>
   {:else if stage === 'ready'}
     <p class="lead">Listen to the same sound 3 times. Then tap whenever you hear it among the other sounds.</p>
-    <p class="muted lead">It is one of your lesson's new characters. BeepBeep names it when you catch at least {NEED} of its {TIMES} sounds and make no more than 2 extra taps.</p>
+    <p class="muted lead">It is one of your lesson's new characters, and it plays {TIMES} times. Catch at least {NEED} of them and make no more than 2 extra taps to see its name.</p>
   {:else if stage === 'intro' || stage === 'playing'}
     <Display label="Receiving" tone="rx" live>
       <p class="big">{stage === 'intro' ? 'Listen for this sound.' : 'Tap whenever you hear it.'}</p>
-      <p class="muted">{stage === 'intro' ? `Playing ${Math.min(example, 3)} of 3` : 'It is mixed in with other characters now.'}</p>
+      <p class="muted">{stage === 'intro' ? `Playing ${Math.min(example, 3)} of 3` : 'Other characters are playing too.'}</p>
     </Display>
     <button type="button" class="tap" aria-disabled={stage === 'intro'} onpointerdown={tap}>Tap<span class="muted">{stage === 'intro' ? 'Listen first' : 'Space'}</span></button>
   {:else if stage === 'scored'}
@@ -183,6 +187,7 @@
     </Display>
   {:else}
     <p class="big">You spotted {targets.length === 1 ? 'the new character' : `all ${targets.length} new characters`}.</p>
+    <p>You caught {all.hits} of {all.of} sounds.{all.extra ? ` You tapped ${all.extra} extra ${all.extra === 1 ? 'time' : 'times'}.` : ''}</p>
   {/if}
 
   {#snippet footer()}
@@ -191,12 +196,13 @@
     {:else if stage === 'ready'}
       <Button kind="primary" onclick={play} hint="Enter">Play</Button>
     {:else if stage === 'intro' || stage === 'playing'}
-      <Button kind="quiet" onclick={stop} hint="Esc">Stop</Button>
+      <Button onclick={stop} hint="Esc">Stop</Button>
     {:else if stage === 'scored'}
       <Button kind="primary" onclick={play} hint="Enter">Again</Button>
     {:else if stage === 'revealed'}
       <Button kind="primary" onclick={nextTarget} hint="Enter">{idx < targets.length - 1 ? 'Next character' : 'Finish'}</Button>
-      <Button onclick={() => say(target)}>Say it again</Button>
+      {#if settings.voice !== 'off'}<Button onclick={() => say(target)}>Say it again</Button>{/if}
+      <Button onclick={() => (engine.stopAll(), void playCw(target, { charWpm: receiveSpeeds().charWpm, effectiveWpm: receiveSpeeds().effectiveWpm, plain: true }))}>Hear the Morse again</Button>
     {:else if stage === 'done'}
       <Button kind="primary" href="#/practice/copy">Copy drill</Button>
       <Button href="#/practice/ttr">Time to recognise (TTR)</Button>

@@ -35,7 +35,7 @@ describe('advice', () => {
   const none = { mixed: [], fist: null, week: { seconds: 0, sending: 0 } };
   it('puts each character beside its own figure', () => {
     const [a] = advice({ ...none, chars: [{ t: 'O', n: 10, accuracy: 0.4 }, { t: 'U', n: 10, accuracy: 0.3 }, { t: 'J', n: 10, accuracy: 0.5 }] });
-    expect(a.why).toBe('In the last 30 days you copied U correctly 30% of the time, O 40% and J 50%. This round plays only them.');
+    expect(a.lines).toEqual(['U · 3 of 10 right', 'O · 4 of 10 right', 'J · 5 of 10 right']);
   });
   it('one weak character: the round it opens favours that character', () => {
     const [a] = advice({ ...none, chars: [{ t: 'U', n: 10, accuracy: 0.3 }] });

@@ -266,6 +266,9 @@ test('Practice: tapping the guide link on a phone opens the Guide', async ({ pag
   for (const width of [360, 375, 390]) {
     await page.setViewportSize({ width, height: 740 });
     await page.goto('./#/practice');
+    await page.locator('.today').waitFor();
+    const gate = page.getByRole('button', { name: 'Turn sound on' });
+    if (await gate.isVisible()) await gate.click();
     const box = (await page.locator('section.start a').boundingBox())!;
     const hit = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('a, button')?.textContent?.trim(), [box.x + box.width / 2, box.y + box.height / 2]);
     expect(hit, `${width} px`).toBe('Guide');
@@ -383,7 +386,10 @@ for (const width of [390, 360]) for (const t of TARGETS) {
     await page.goto(`./#/${t.route}`);
     await page.waitForTimeout(300);
     const small: string[] = [];
+    const gate = page.getByRole('button', { name: 'Turn sound on' });
     for (const loc of t.targets(page)) {
+      // Start here comes once the sound is on; the button that turns it on is measured first.
+      if (t.route === 'practice' && !(await loc.isVisible()) && (await gate.isVisible())) await gate.click();
       await expect(loc).toBeVisible();
       const a = await hitArea(page, loc);
       if (a.w < 43.95 || a.h < 43.95) small.push(`${await loc.evaluate((e) => (e as HTMLElement).innerText.trim().slice(0, 30) || e.getAttribute('aria-label') || e.tagName)}: ${a.w} x ${a.h}`);

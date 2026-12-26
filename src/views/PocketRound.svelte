@@ -17,6 +17,7 @@
   import { go, href } from '../lib/state/router.svelte';
   import { advanceThreshold, answer, currentLevel, lessonOpenedBy, playCw, receiveSpeeds, saveSession, stats, trackLevels, wait } from '../lib/train/session';
   import type { Level } from '../lib/train/courses';
+  import Misses from '../ui/Misses.svelte';
   import Compare from '../ui/Compare.svelte';
   import Typed from '../ui/Typed.svelte';
   import RoundBar from '../ui/RoundBar.svelte';
@@ -79,6 +80,9 @@
   let recent: string[] = [];
   let endPerf = 0;
   let firstKey = 0;
+  /** The answer is in, but the question is still playing: it is checked after the last tone. */
+  let early = false;
+  let playing = 0;
   /**
    * Bumped for each new question, each new round and on leaving. Anything
    * still waiting from an earlier question (a reveal, the next question)
@@ -208,10 +212,31 @@
     await play();
   }
 
+  /** After a miss: what was sent, then what you typed. Next stops it. */
+  async function playBoth() {
+    if (!last) return;
+    const me = turn;
+    const mine = ++playing;
+    engine.stopAll();
+    for (const [k, t] of [last.item, last.got].entries()) {
+      if (k) await wait(250);
+      if (me !== turn || mine !== playing) return;
+      await (await playCw(t, { plain: true })).done;
+    }
+  }
+
   async function play() {
+    const me = turn;
+    const mine = ++playing;
+    early = false;
+    if (single) typed = [];
     endPerf = Infinity;
     const pb = await playCw(item);
+    if (me !== turn || mine !== playing) return;
     endPerf = performance.now() + (pb.startTime - engine.now + pb.duration - 0.2) * 1000;
+    await wait(Math.max(0, endPerf - performance.now()));
+    if (me !== turn || mine !== playing) return;
+    if (early) return submit();
     await pb.done;
   }
 
@@ -221,14 +246,23 @@
       return;
     }
     if (phase !== 'quiz') return;
-    if (k === 'DEL') return void typed.pop();
-    // Enter with nothing typed before the question has played is a stray press, not an answer.
-    if (k === 'DONE') return void (typed.length || performance.now() >= endPerf ? submit() : undefined);
+    const over = performance.now() >= endPerf;
+    if (k === 'DONE') {
+      // Enter with nothing typed before the question has played is a stray press, not an answer.
+      if (over) void submit();
+      else if (typed.length) early = true;
+      return;
+    }
     if (k === ' ' && single) return;
+    // Typing on after Done takes the Done back.
+    early = false;
+    if (k === 'DEL') return void typed.pop();
     // Time from the end of the last play; an answer before it ends counts as instant.
-    if (!firstKey) firstKey = Math.max(1, performance.now() - endPerf);
-    typed.push(k);
-    if (single) void submit();
+    if (!firstKey || single) firstKey = Math.max(1, performance.now() - endPerf);
+    if (!single) return void typed.push(k);
+    typed = [k];
+    if (over) void submit();
+    else early = true;
   }
 
   async function submit() {
@@ -398,10 +432,11 @@
       {#if learnItem}
         <TokenText tokens={[{ t: learnItem }]} size="display" />
         {#if signName(learnItem)}<p>{signName(learnItem)}</p>{/if}
+        {#if !strict()}<div class="rhythm"><RhythmView rows={[{ label: '', marks: buildSchedule(learnItem, { charWpm: receiveSpeeds().charWpm, leadIn: 0, tail: 0 }).marks, tone: 'rx' }]} labelWidth={0} unit={1.2 / receiveSpeeds().charWpm} center /></div>{/if}
         <p class="muted">{learnPlay ? `Playing ${learnPlay} of 3` : 'Listen'}</p>
       {/if}
     </div>
-    <div class="actions"><Button onclick={skipLearn}>Skip to the questions</Button></div>
+    <div class="actions skip"><Button onclick={skipLearn}>Skip to the questions</Button></div>
   {:else if phase === 'wrap'}
     <Readout
       big
@@ -412,17 +447,12 @@
       ]}
     />
     {#if opened}
-      <p class="opened">You scored {Math.round(threshold * 100)}% or more. Move on to {opened.name} to add <span class="mono">{opened.added.map(displayToken).join(' ')}</span>.</p>
+      <p class="opened">You got {right} of {log.length} right. {opened.name} adds <span class="mono">{opened.added.map(displayToken).join(' ')}</span>.</p>
     {:else if stage === 'characters'}
-      <p class="muted">{repeat ? "This round asked the questions you missed. It doesn't count towards the next lesson." : atEnd ? 'You have reached the last lesson. You can practise these characters again.' : `${log.length < ROUND ? `You answered ${log.length} of ${ROUND} questions. ` : ''}A full round with at least ${Math.round(threshold * 100)}% right opens the next lesson.`}</p>
+      <p class="muted">{repeat ? "You repeated the questions you missed. This round doesn't count towards the next lesson." : atEnd ? 'You have reached the last lesson. You can practise these characters again.' : `${log.length < ROUND ? `You answered ${log.length} of ${ROUND} questions. ` : ''}If you score at least ${Math.round(threshold * 100)}% in a full round, BeepBeep suggests the next lesson.`}</p>
     {/if}
     {#if missed.length}
-      <h3>Missed</h3>
-      <ul class="missed">
-        {#each missed as l, k (k)}
-          <li><span class="mono">{shownAs(l.item)}</span>, <span class="muted">you typed {shownAs(l.got) || 'nothing'}</span></li>
-        {/each}
-      </ul>
+      <Misses misses={missed.map((l) => ({ want: l.item, got: l.got, charWpm: receiveSpeeds().charWpm, effectiveWpm: receiveSpeeds().effectiveWpm }))} />
     {/if}
     {#if replayed.length}
       <p class="muted">Replayed: <span class="mono">{[...new Set(replayed.map((l) => shownAs(l.item)))].join(' ')}</span></p>
@@ -458,7 +488,10 @@
     </div>
     <div class="kb">
       {#if phase === 'reveal' && last && !last.ok}
-        <Button kind="primary" wide onclick={next} hint="Enter">Next</Button>
+        <div class="after">
+          {#if single && last.got}<Button onclick={playBoth}>Play both</Button>{/if}
+          <Button kind="primary" wide onclick={next} hint="Enter">Next</Button>
+        </div>
       {/if}
       <Keyboard {onkey} showSpace={stage === 'phrases' || (stage === 'custom' && !single)} showDone={!single} showDel={!single} go={typed.length > 0} disabled={phase !== 'quiz'} keys={stage === 'custom' ? (single ? customSet.chars : customKeys) : level.known} also={stage === 'custom' ? distinct : []} />
     </div>
@@ -466,6 +499,17 @@
 </section>
 
 <style>
+  .after {
+    display: flex;
+    gap: var(--s-1);
+  }
+
+  @media (max-width: 600px) {
+    .skip :global(.btn) {
+      width: 100%;
+    }
+  }
+
   .round {
     display: flex;
     flex-direction: column;
@@ -588,18 +632,12 @@
     padding-left: var(--s-1);
   }
 
-  .pairs,
-  .missed {
+  .pairs {
     list-style: none;
     padding: 0;
     margin: 0;
   }
 
-  .missed {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s-half) var(--s-3);
-  }
 
   .actions {
     display: flex;
@@ -621,7 +659,7 @@
      * After a miss the keys are off until Next, and on most phones they would cover the answer.
      * Next takes their place at the bottom, and the keys come back with the next one.
      */
-    .kb:has(> :global(.btn)) > :global(.kb) {
+    .kb:has(> .after) > :global(.kb) {
       display: none;
     }
   }

@@ -176,7 +176,7 @@ test('a later LICW stage stands in for the lesson, and your carousel lesson is k
   await expect(page.locator('.eyebrow')).toContainText('Stage INT 2');
   await page.goto('./#/practice');
   await page.getByLabel('Stage').selectOption('bc1');
-  await expect(page.getByText('BC1 · HOF')).toBeVisible();
+  await expect(page.locator('.stepper')).toContainText('BC1 · HOF');
 });
 
 test('strict mode keeps the straight key to BC lessons only', async ({ page }) => {

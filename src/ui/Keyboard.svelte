@@ -71,6 +71,15 @@
   const more = $derived([...new Set(also.flatMap((t) => tokenize(t)))].filter((t) => t !== ' ' && !HAVE.has(t)));
   const rows = $derived(layer === 'abc' ? ABC : [...NUM, ...(more.length ? [more] : [])]);
 
+  /** Ten keys of 44 px side by side need this much. With less, the full keyboard has 7 to a row. */
+  const TEN = 467;
+  let width = $state(typeof innerWidth === 'number' ? innerWidth : TEN);
+  const narrow = $derived(width < TEN);
+  /** Seven to a row, letters in order, so each one is where you would look for it. */
+  const all = $derived(layer === 'abc' ? ABC.flat().sort() : rows.flat());
+  /** Only the switch between the two keyboards is left at the bottom: a link, well apart from the answers. */
+  const alone = $derived(few && !showDel && !showSpace && !showDone);
+
   function press(k: string) {
     if (disabled) return;
     onkey(k);
@@ -110,12 +119,14 @@
   });
 </script>
 
-<div class="kb" class:disabled class:bare={!drawn} role="group" aria-label="Answer keyboard">
-  {#if drawn && short && keys}
-    <div class="lesson" class:pads={keys.length <= 4} style:grid-template-columns="repeat({across}, minmax(0, 1fr))">
-      {#each large as k (k)}
+<div class="kb" class:disabled class:bare={!drawn} bind:clientWidth={width} role="group" aria-label="Answer keyboard">
+  {#if drawn && ((short && keys) || narrow)}
+    {@const list = short && keys ? large : all}
+    <div class="lesson" class:full={!short} class:pads={short && keys && keys.length <= 4} style:grid-template-columns="repeat({short ? across : 7}, minmax(0, 1fr))">
+      {#each list as k (k)}
         <button type="button" class="key" aria-disabled={disabled || undefined} onclick={() => press(k)} aria-label={k.startsWith('<') ? `prosign ${displayToken(k)}` : k}>
           <span class="mono" class:prosign={k.startsWith('<')}>{displayToken(k)}</span>
+          {#if !short && ALIAS[k]}<span class="alias">{ALIAS[k]}</span>{/if}
         </button>
       {/each}
     </div>
@@ -137,11 +148,11 @@
       {/if}
     </div>
   {/each}{/if}
-  {#if (drawn && (showSpace || few)) || showDone}
+  {#if (drawn && (showSpace || few || narrow)) || showDone}
     <div class="row">
-      {#if few}<button type="button" class="key fn" onclick={() => (settings.lessonKeys = !settings.lessonKeys)}>{short ? 'All keys' : 'Large keys'}</button>{/if}
-      {#if short && split}<button type="button" class="key fn" onclick={() => (layer = layer === 'abc' ? '123' : 'abc')}>{layer === 'abc' ? '123' : 'ABC'}</button>{/if}
-      {#if short && showDel}<button type="button" class="key fn" aria-disabled={disabled || undefined} onclick={() => press('DEL')} aria-label="Delete">Del</button>{/if}
+      {#if few}<button type="button" class={alone ? 'swap' : 'key fn'} onclick={() => (settings.lessonKeys = !settings.lessonKeys)}>{short ? 'All keys' : 'Large keys'}</button>{/if}
+      {#if drawn && (short ? split : narrow)}<button type="button" class="key fn" onclick={() => (layer = layer === 'abc' ? '123' : 'abc')}>{layer === 'abc' ? '123' : 'ABC'}</button>{/if}
+      {#if drawn && (short || narrow) && showDel}<button type="button" class="key fn" aria-disabled={disabled || undefined} onclick={() => press('DEL')} aria-label="Delete">Del</button>{/if}
       {#if drawn && showSpace}<button type="button" class="key space" aria-disabled={disabled || undefined} onclick={() => press(' ')}>space</button>{/if}
       {#if showDone}<button type="button" class="key done" class:go aria-disabled={disabled || undefined} onclick={() => press('DONE')}>{done}{#if !drawn}<span class="cap" aria-hidden="true">Enter</span>{/if}</button>{/if}
     </div>
@@ -199,6 +210,24 @@
   .lesson {
     display: grid;
     gap: 6px;
+  }
+
+  .full {
+    gap: 4px;
+  }
+
+  .full .key {
+    height: var(--target);
+  }
+
+  .swap {
+    min-height: var(--target);
+    padding: 0 var(--s-2);
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font-size: var(--size-s);
+    text-decoration: underline;
   }
 
   /* Two to four: pads a thumb can't miss. */

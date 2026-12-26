@@ -112,7 +112,7 @@ test.describe('desktop', () => {
       // Letters run a little close, as they often do: the review names it.
       await key(page, prompt, 18, 2.2);
       await page.getByRole('button', { name: /Done/ }).click();
-      await expect(page.getByText('Received', { exact: true })).toBeVisible();
+      await expect(page.getByText('BeepBeep read', { exact: true })).toBeVisible();
       await page.waitForTimeout(400);
       await shot(page, 'send-drill', theme);
     });

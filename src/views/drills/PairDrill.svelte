@@ -4,7 +4,7 @@
   // strict mode the answers show at the end.
   import { againKind } from '../../lib/state/today.svelte';
   import { onDestroy, onMount } from 'svelte';
-  import DrillFrame from '../../ui/DrillFrame.svelte';
+  import DrillFrame, { upright } from '../../ui/DrillFrame.svelte';
   import Readout from '../../ui/Readout.svelte';
   import Icon from '../../ui/Icon.svelte';
   import Button from '../../ui/Button.svelte';
@@ -67,6 +67,8 @@
   let endPerf = 0;
   const practice = practiceClock();
   let sameRun = 0;
+  /** Bumped for each press before the last tone, and on Replay: only the newest press counts. */
+  let held = 0;
   /** Bumped for each question and on leaving: anything still waiting from before stops. */
   let turn = 0;
   /** Bumped for each press of a pad after a miss, so only the newest plays on. */
@@ -104,6 +106,7 @@
   }
 
   async function play() {
+    held++;
     engine.stopAll();
     endPerf = Infinity;
     const pb = await playCw(item);
@@ -115,6 +118,12 @@
     if (stage !== 'playing' || right || !endPerf || !Number.isFinite(endPerf)) return;
     const me = turn;
     const ms = Math.max(1, performance.now() - endPerf);
+    // Pressed while it was still sounding: the answer shows after the last tone. Replay takes the press back.
+    if (performance.now() < endPerf) {
+      const mine = ++held;
+      await wait(endPerf - performance.now());
+      if (me !== turn || mine !== held || right || stage !== 'playing') return;
+    }
     log.push({ want: item, got, ms });
     practice.touch();
     const ok = got === item;
@@ -153,6 +162,7 @@
       mode: 'pair',
       seconds: practice.seconds(),
       partial: log.length < ROUND,
+      chars: [...pair],
       sending: false,
       items: log.length,
       accuracy: log.filter((l) => l.want === l.got).length / log.length,
@@ -216,6 +226,9 @@
   review={stage === 'missed'}
   side={stage === 'ready' ? speed : undefined}
   sideFirst
+  setup={stage === 'ready'}
+  dock={stage === 'playing' || stage === 'missed'}
+  leave={upright.current && (stage === 'playing' || stage === 'missed') ? { label: 'Stop', onclick: finish } : undefined}
 >
   {#if stage === 'ready'}
     <p class="lead">
@@ -279,7 +292,7 @@
       <Button onclick={() => (stage = 'ready')}>Choose another pair</Button>
     {:else}
       {#if stage === 'missed'}<Button kind="primary" onclick={next} hint="Enter">Next</Button><Button onclick={() => hear(item, log[log.length - 1].got)}>Play both</Button>{:else}<Button onclick={play}>Replay</Button>{/if}
-      <Button kind="quiet" onclick={finish} hint="Esc">Stop</Button>
+      {#if !upright.current}<Button kind="quiet" onclick={finish} hint="Esc">Stop</Button>{/if}
     {/if}
   {/snippet}
 </DrillFrame>

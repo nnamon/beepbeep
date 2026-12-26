@@ -38,11 +38,11 @@ test('in a class, Practice lists the class exercises for your carousel group', a
   await expect(section.getByRole('link', { name: /Familiarity/ })).toBeVisible();
   await expect(section.getByRole('link', { name: /^VET/ })).toBeVisible();
   // Joined at TIN, on PSG: TIN and PSG known.
-  await expect(page.getByText('BC1 · PSG')).toBeVisible();
+  await expect(page.locator('.stepper')).toContainText('BC1 · PSG');
   await shot(page, 'list', info.project.name);
   // Picking BC2 moves you onto its carousel.
   await section.getByLabel('Stage').selectOption('bc2');
-  await expect(page.getByText('BC2 · KMY')).toBeVisible();
+  await expect(page.locator('.stepper')).toContainText('BC2 · KMY');
   await expect(section.getByLabel('Lesson you joined at')).toHaveValue('KMY');
   await section.getByLabel('Stage').selectOption('int2');
   await expect(section.getByRole('link', { name: /Speed Racing, words/ })).toBeVisible();
@@ -121,9 +121,9 @@ test('not in a class: stages, no carousel start, no class wording', async ({ pag
   await expect(section.getByLabel('Stage')).toHaveValue('bc1');
   await expect(section.getByLabel('Lesson you joined at')).toHaveCount(0);
   await expect(section.getByText(/your class/)).toHaveCount(0);
-  await expect(page.getByText('BC1 · REA')).toBeVisible();
+  await expect(page.locator('.stepper')).toContainText('BC1 · REA');
   await page.getByRole('button', { name: 'Next lesson' }).click();
-  await expect(page.getByText('BC1 · TIN')).toBeVisible();
+  await expect(page.locator('.stepper')).toContainText('BC1 · TIN');
   await expect(page.getByText('Characters introduced so far').locator('..')).toContainText('6');
   // Turning it on in Settings brings the class controls back.
   await page.goto('./#/settings');

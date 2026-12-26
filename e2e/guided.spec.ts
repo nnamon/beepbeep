@@ -159,11 +159,18 @@ test('Tell two apart in LICW strict mode: no rhythm, and no answer until the end
   await expect(page.locator('.it')).toHaveCount(0);
 });
 
+/** On an iPhone the bar that turns sound on comes before Start here. */
+async function soundOn(page: Page) {
+  await expect(page.locator('.today')).toBeVisible();
+  const gate = page.getByRole('button', { name: 'Turn sound on' });
+  if (await gate.isVisible()) await gate.click();
+}
+
 test('choosing a lesson makes it the one the drills use', async ({ page }) => {
   await settings(page, koch(1));
   await page.goto('./#/practice');
   await page.getByRole('link', { name: 'All lessons' }).click();
-  await expect(page.getByRole('button', { name: /^Lesson 1\b.*your lesson/i })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Lesson 1\b.*current lesson/i })).toBeVisible();
   await noViolations(page);
   await page.getByRole('button', { name: /^Lesson 12\b/ }).click();
   await expect(page).toHaveURL(/#\/practice$/);
@@ -181,6 +188,7 @@ test('a lesson chosen on the LICW track leaves a later stage for the carousel', 
 
 test('Start here: Dismiss takes it away for good', async ({ page }) => {
   await page.goto('./#/practice');
+  await soundOn(page);
   const start = page.locator('section', { has: page.getByRole('heading', { name: 'Start here' }) });
   await noViolations(page);
   await start.getByRole('button', { name: 'Dismiss' }).click();
@@ -276,6 +284,7 @@ test('the lesson panel shows the whole course on a phone too', async ({ page }) 
 test('Start here is only for someone who has not practised yet', async ({ page }) => {
   await settings(page, koch(5, { guideSeen: false }));
   await page.goto('./#/practice');
+  await soundOn(page);
   const start = page.getByRole('heading', { name: 'Start here' });
   await expect(start).toBeVisible();
   await seed(page);

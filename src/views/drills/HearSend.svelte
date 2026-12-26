@@ -23,7 +23,7 @@
   import { items } from '../../lib/train/generate';
   import { buildSchedule } from '../../lib/morse/schedule';
   import { textTokens } from '../../lib/util/text';
-  import { compareCopy } from '../../lib/train/scoring';
+  import { compareCopy, keyedMs } from '../../lib/train/scoring';
   import { mulberry32, randomSeed } from '../../lib/util/random';
   import { keepAwake } from '../../lib/util/wakelock';
   import { forControl } from '../../lib/util/keys';
@@ -57,8 +57,11 @@
   const course = $derived(courseSpeedsInUse());
   const speedFor = (n: number) => (course ? receiveSpeeds().charWpm : settings.comfortWpm + (Math.floor(n / SET) % 2 === 1 ? 4 : 0));
   const total = SET * 2;
-  /** How long you had the key, in ms. */
+  /** How long you spent keying, in ms: from the first press of each answer to the last, never the waiting. */
   let keyed = 0;
+  /** How long it waits for the first press, and the whole seconds left of the last 3. */
+  const PATIENCE = 8000;
+  let left = $state(0);
   /** Set on leaving: a start still waiting for the microphone gives up. */
   let gone = false;
 
@@ -87,7 +90,7 @@
       const wpm = speedFor(i);
       current = material === 'characters'
         ? items(rng, 'characters', known, 1)[0]
-        : (items(rng, 'words', known.size >= 26 ? null : known, 1)[0] ?? items(rng, 'groups', known, 1)[0]);
+        : (items(rng, 'words', known, 1)[0] ?? items(rng, 'groups', known, 1)[0]);
       phase = 'listen';
       const pb = await engine.playText(current, { charWpm: wpm, pitch: settings.pitch });
       await pb.done;
@@ -96,9 +99,8 @@
       let first = true;
       do {
       phase = 'send';
-      const since = performance.now();
       const got = await listen(wpm);
-      keyed += performance.now() - since;
+      keyed += got.keyed;
       if (stopFlag) break;
       practice.touch();
       const r = compareCopy(current, got.text);
@@ -115,8 +117,8 @@
         got: got.text,
         ok,
         rows: [
-          { label: 'yours', marks: got.marks, tone: 'tx' },
-          { label: 'standard', marks: std.marks, style: 'outline' },
+          { label: 'Yours', marks: got.marks, tone: 'tx' },
+          { label: 'Standard', marks: std.marks, style: 'outline' },
         ],
       };
       phase = 'shown';
@@ -135,7 +137,8 @@
   }
 
   /** Listens until a pause after your sending. If nothing is sent for 8 seconds it stops waiting. Once you start, only a pause or Done ends it. */
-  async function listen(wpm: number): Promise<{ text: string; marks: { start: number; end: number }[]; chars: DecodedChar[] }> {
+  async function listen(wpm: number): Promise<{ text: string; marks: { start: number; end: number }[]; chars: DecodedChar[]; keyed: number }> {
+    let from = 0;
     let last = 0;
     finished = false;
     const began = performance.now();
@@ -143,18 +146,29 @@
       source: sendInput(),
       charWpm: wpm,
       pitch: settings.pitch,
-      onKey: () => (last = performance.now()),
+      onKey: () => {
+        last = performance.now();
+        from ||= last;
+        left = 0;
+      },
     });
     await live.start();
     listening = live;
     await waitUntil(
-      () => stopFlag || finished || (last > 0 ? performance.now() - last > gapMs(wpm) : performance.now() - began > 8000),
+      () => {
+        if (stopFlag || finished) return true;
+        if (last) return performance.now() - last > gapMs(wpm);
+        const wait = PATIENCE - (performance.now() - began);
+        left = wait <= 3000 ? Math.max(0, Math.ceil(wait / 1000)) : 0;
+        return wait <= 0;
+      },
     );
+    left = 0;
     live.flush();
     await live.settle();
     live.stop();
     listening = null;
-    return { text: live.text, marks: live.marks, chars: live.chars };
+    return { text: live.text, marks: live.marks, chars: live.chars, keyed: keyedMs(from, last) };
   }
 
   const gapMs = (wpm: number) => Math.max(1100, (1.2 / wpm) * 10 * 1000);
@@ -207,19 +221,20 @@
 
 <DrillFrame
   title="Hear it, send it"
-  eyebrow={course ? `${currentLevel().name} · ${speedFor(0)} wpm` : `${currentLevel().name} · ${settings.comfortWpm} and ${settings.comfortWpm + 4} wpm`}
+  eyebrow={course ? `${currentLevel().name} · ${speedFor(0)} wpm` : `${currentLevel().name} · ${running ? speedFor(i) : `${settings.comfortWpm}, then ${settings.comfortWpm + 4}`} wpm`}
   count={running ? `${Math.min(i + 1, total)} / ${total}` : ''}
   {running}
   answers={running || done ? results.map((r) => (strict() && running ? 'in' : r.ok ? 'ok' : 'miss')) : undefined}
   {total}
+  setup={!running && !done}
   waiting={running && phase !== 'shown'}
 >
   {#if !running && !done}
     <div class="intro">
       <Segmented label="Material" bind:value={material} options={[{ value: 'characters', label: 'Characters' }, { value: 'words', label: 'Words' }]} />
       <p class="muted">
-        Listen to each character or word, then send it straight back. Pause or press Done when you finish, and
-        BeepBeep shows what it read. If you send nothing for 8 seconds, it stops waiting. {course ? '' : `The first ${SET} play at ${settings.comfortWpm} wpm and the next ${SET} at ${settings.comfortWpm + 4} wpm.`}
+        Listen to each character or word, then send it back within 8 seconds. Pause or press Done when you finish.
+        {strict() ? 'In strict mode you see what BeepBeep read at the end of the round.' : 'BeepBeep then shows what it read.'} {course ? '' : `The first ${SET} play at ${settings.comfortWpm} wpm and the next ${SET} at ${settings.comfortWpm + 4} wpm.`}
       </p>
       <InputHelp />
     </div>
@@ -229,7 +244,7 @@
         <Display label="Receiving" tone="rx" live meta="{speedFor(i)} wpm"><p class="cue rx">Listen</p></Display>
       {:else if phase === 'send'}
         {#snippet tape()}<KeyTape live={() => listening} />{/snippet}
-        <Display foot={strict() ? undefined : tape} label="Your key" tone="tx" live meta="{speedFor(i)} wpm"><p class="cue tx">Send</p></Display>
+        <Display foot={strict() ? undefined : tape} label="Your key" tone="tx" live meta={left ? `${left} ${left === 1 ? 'second' : 'seconds'} left` : `${speedFor(i)} wpm`}><p class="cue tx">Send</p></Display>
       {:else if lastResult}
         {#if strict()}
           <Display><p class="cue muted">Next</p></Display>

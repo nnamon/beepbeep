@@ -85,11 +85,13 @@
   let st = $state<PlayerState | null>(null);
   const practice = practiceClock(Date.now, Infinity);
   let saved = false;
+  /** This run plays your text, on an exercise that has lesson material too. */
+  let own = false;
 
   // A run left part-way (another tab, another screen) can be picked up again
   // for half an hour in this browser tab. Timed runs (VET, VST) start afresh.
   const LEFT = 'beepbeep.exercise.left';
-  type Left = { key: string; cards: Card[]; index: number; at: number; elapsedMs?: number; length?: number | null };
+  type Left = { key: string; own?: boolean; cards: Card[]; index: number; at: number; elapsedMs?: number; length?: number | null };
   let left = $state<Left | null>(null);
   try {
     const l = JSON.parse(sessionStorage.getItem(LEFT) ?? 'null') as Left | null;
@@ -100,7 +102,7 @@
   function keepPlace() {
     try {
       if (player && st && !['ready', 'done', 'recap'].includes(st.phase) && (st.index > 0 || st.elapsed > 5)) {
-        const left: Left = { key, cards: player.cards, index: st.index, at: Date.now(), elapsedMs: st.elapsed * 1000, length: player.length };
+        const left: Left = { key, own, cards: player.cards, index: st.index, at: Date.now(), elapsedMs: st.elapsed * 1000, length: player.length };
         sessionStorage.setItem(LEFT, JSON.stringify(left));
       } else if (left === null) sessionStorage.removeItem(LEFT);
     } catch {
@@ -116,7 +118,7 @@
     } catch {
       /* storage unavailable */
     }
-    begin(l.cards, l.index, l.length ? l.elapsedMs : undefined);
+    begin(l.cards, l.index, l.length ? l.elapsedMs : undefined, l.own);
   }
 
   const deps = {
@@ -130,13 +132,14 @@
     now: () => performance.now(),
   };
 
-  function begin(given?: Card[], at?: number, elapsedMs?: number) {
+  function begin(given?: Card[], at?: number, elapsedMs?: number, wasOwn = useText && !onlyText) {
     if (!recipe) return;
     const cards = given ?? build();
     if (!cards.length) return;
     if (!given) left = null;
     player?.stop();
     saved = false;
+    own = wasOwn;
     practice.start();
     player = new Player(cards, recipe, deps, (s) => {
       const was = st?.phase;
@@ -169,6 +172,7 @@
       partial: !whole || (player.length !== null && st.elapsed < player.length * 0.8),
       sending: false,
       items: st.done,
+      own: own || undefined,
       accuracy: null,
       wpm: player.recipe.wpm,
       effectiveWpm: player.recipe.fwpm,
@@ -263,7 +267,7 @@
     <p>That exercise could not be found. <a href={href('practice')}>Back to Practice</a></p>
   </DrillFrame>
 {:else}
-  <DrillFrame title={ex.name} eyebrow="{cls.name}{cls.carousel ? ` · ${level.name.split(' · ')[1]}` : ''} · {st ? speedShort(st.wpm, st.fwpm) : speedShort(recipe.wpm, recipe.fwpm)}" {count} progress={st && player && st.phase !== 'ready' && !finishedRun ? (player.length ? st.elapsed / player.length : st.index / Math.max(1, st.total)) : null} running={!!st && st.phase !== 'ready' && !finishedRun}>
+  <DrillFrame title={ex.name} eyebrow="{cls.name}{cls.carousel ? ` · ${level.name.split(' · ')[1]}` : ''} · {st ? speedShort(st.wpm, st.fwpm) : speedShort(recipe.wpm, recipe.fwpm)}" {count} progress={st && player && st.phase !== 'ready' && !finishedRun ? (player.length ? st.elapsed / player.length : st.index / Math.max(1, st.total)) : null} running={!!st && st.phase !== 'ready' && !finishedRun} setup={!st || st.phase === 'ready'}>
     {#if !st || st.phase === 'ready'}
       <p class="summary">{ex.summary}</p>
       {#if left}
@@ -307,7 +311,7 @@
         </p>
       {/if}
       {#if ex.recipe.voice && settings.voice === 'off'}
-        <p class="warn">Spoken answers are off. <button type="button" class="link" onclick={() => (settings.voice = 'builtin')}>Turn them on</button></p>
+        <p class="warn">Spoken answers are off, so there is a silence where the voice would speak. <button type="button" class="link" onclick={() => (settings.voice = 'builtin')}>Turn them on</button></p>
       {/if}
     {:else}
       <div class="stage" aria-live="polite">
@@ -358,6 +362,7 @@
       {:else}
         {#if st.phase === 'paused'}
           <Button kind="primary" onclick={() => player?.resume()} hint="Space">Resume</Button>
+          {#if player?.cards[st.index]?.cw}<Button onclick={() => void player?.again()}>Repeat this line</Button>{/if}
         {:else}
           <Button onclick={() => player?.pause()} hint="Space">Pause</Button>
         {/if}

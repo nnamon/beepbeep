@@ -4,7 +4,7 @@
 
 import { confusions, getItems, getKv, onRecorded, qsos, sessions, setKv } from './db';
 import { settings } from './settings.svelte';
-import { currentLevel } from '../train/session';
+import { currentLevel, trackLevels } from '../train/session';
 import { classById } from '../train/classes';
 import { mixedPairs, type MixedPair } from '../train/pairs';
 import { accuracy, windowStats } from '../train/srs';
@@ -104,6 +104,7 @@ export function steps(): Step[] {
     weakTokens: state.weak,
     mixed: state.mixed,
     added: [...level.added, ...(level.addedWords ?? [])].map(displayToken),
+    last: trackLevels().at(-1)?.id === level.id,
     sessionMinutes: settings.sessionMinutes,
     day: state.day,
   });

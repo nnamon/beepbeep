@@ -7,9 +7,11 @@
   import Display from '../ui/Display.svelte';
   import DrillFrame from '../ui/DrillFrame.svelte';
   import Segmented from '../ui/Segmented.svelte';
+  import SpeedSteps from '../ui/SpeedSteps.svelte';
   import Readout from '../ui/Readout.svelte';
   import TokenText from '../ui/TokenText.svelte';
   import { engine } from '../lib/audio/engine';
+  import { href } from '../lib/state/router.svelte';
   import { say, stopSpeech } from '../lib/audio/speech';
   import { signName } from '../lib/morse/code';
   import { settings, strict } from '../lib/state/settings.svelte';
@@ -35,36 +37,80 @@
   /** Bumped on each start and stop, so an earlier run plays nothing more. */
   let run = 0;
 
+  /** Paused in the middle: Resume starts with the character that was cut off. */
+  let paused = $state(false);
+  /** The voice could not say a name, and strict mode shows none. */
+  let mute = $state(false);
+  let map = new Map<string, ItemStat>();
+  let last: string[] = [];
+  /** Playing time so far, without the pauses. */
+  let played = 0;
+  let since = 0;
+
   async function start() {
     if (running || silent) return;
     const me = ++run;
-    const until = settings.listenMinutes ? Date.now() + settings.listenMinutes * 60_000 : Infinity;
     running = true;
+    mute = false;
     heard = 0;
+    played = 0;
+    last = [];
     practice.start();
     void keepAwake(true);
-    const map = new Map<string, ItemStat>([...(await stats('rx:'))].map(([k, v]) => [k.slice(3), v]));
-    let last: string[] = [];
+    map = new Map<string, ItemStat>([...(await stats('rx:'))].map(([k, v]) => [k.slice(3), v]));
+    if (me === run) await go(me);
+  }
+
+  async function go(me: number, again = false) {
+    since = Date.now();
     while (me === run) {
+      if (!again) {
+        ch = pickNext(rng, level.known, map, last);
+        last = [...last, ch].slice(-3);
+      }
+      again = false;
       named = false;
-      ch = pickNext(rng, level.known, map, last);
-      last = [...last, ch].slice(-3);
       await (await playCw(ch)).done;
       if (me !== run) return;
       await wait(settings.listenPause * 1000);
       if (me !== run) return;
       named = true;
+      const said = await say(ch);
+      if (me !== run) return;
+      if (!said && strict()) {
+        stop();
+        mute = true;
+        return;
+      }
       heard++;
-      await say(ch);
       await wait(settings.voice === 'off' ? 1500 : 900);
-      if (me === run && Date.now() >= until) stop();
+      if (me === run && settings.listenMinutes && played + Date.now() - since >= settings.listenMinutes * 60_000) stop();
     }
+  }
+
+  function pause() {
+    if (!running || paused) return;
+    run++;
+    paused = true;
+    played += Date.now() - since;
+    practice.pause();
+    engine.stopAll();
+    stopSpeech();
+  }
+
+  function resume() {
+    if (!paused) return;
+    paused = false;
+    practice.touch();
+    // Cut off after its name was heard: on to the next one.
+    void go(++run, !named);
   }
 
   function stop() {
     if (!running) return;
     run++;
     running = false;
+    paused = false;
     engine.stopAll();
     stopSpeech();
     void keepAwake(false);
@@ -90,6 +136,10 @@
     if (e.key === 'Escape' && running) {
       e.preventDefault();
       stop();
+    } else if (e.key === ' ' && running && !forControl(e)) {
+      e.preventDefault();
+      if (paused) resume();
+      else pause();
     } else if (e.key === 'Enter' && !running && !forControl(e)) {
       e.preventDefault();
       void start();
@@ -97,19 +147,22 @@
   }}
 />
 
-<DrillFrame title="Listen only" eyebrow="{level.name} · {receiveSpeeds().charWpm} wpm" back="pocket" count={running ? `${heard} heard` : ''} {running}>
+{#snippet speed()}<div class="speed"><h2>Speed</h2><SpeedSteps overall={false} /></div>{/snippet}
+
+<DrillFrame title="Listen only" eyebrow="{level.name} · {receiveSpeeds().charWpm} wpm" back="pocket" count={running ? `${heard} heard` : ''} {running} setup={!running} side={running ? undefined : speed} sideFirst>
   {#if running}
-    <Display label={named ? 'It was' : 'Listen'} tone="rx" live={!named} meta="{receiveSpeeds().charWpm} wpm">
+    <Display label={paused ? 'Paused' : named ? 'It was' : 'Listen'} tone="rx" live={!named && !paused} meta="{receiveSpeeds().charWpm} wpm">
       {#if named && !strict()}
         <TokenText tokens={[{ t: ch }]} size="display" />
         {#if signName(ch)}<p class="muted">{signName(ch)}</p>{/if}
-      {:else}<p class="muted">{named ? 'The voice names it.' : settings.voice === 'off' ? 'Its name appears next.' : 'The voice names it next.'}</p>{/if}
+      {:else if paused}<p class="muted">Press Resume to go on.</p>
+      {:else}<p class="muted">{named ? 'The voice names it.' : settings.voice === 'off' ? 'Its name appears next.' : 'Listen for its name.'}</p>{/if}
     </Display>
   {:else}
     {#if heard}<Readout big items={[{ label: 'Heard', value: heard, unit: heard === 1 ? 'character' : 'characters' }]} />{/if}
     <p>
       The {level.known.length} characters of your lesson play in a mixed order. After each one there is a short pause, then
-      {settings.voice === 'off' ? 'its name appears on screen' : 'a voice names it'}. {settings.listenMinutes ? `It stops after ${settings.listenMinutes} minutes.` : 'It goes on until you press Stop.'}
+      {settings.voice === 'off' ? 'its name appears on screen' : 'a voice names it'}. {settings.listenMinutes ? `It stops after about ${settings.listenMinutes} minutes.` : 'It goes on until you press Stop.'}
     </p>
     <div class="field">
       <span class="label">Pause before the name</span>
@@ -117,16 +170,35 @@
     </div>
     <div class="field">
       <span class="label">Play for</span>
-      <Segmented label="Play for" bind:value={settings.listenMinutes} options={[{ value: 0, label: 'Until I stop' }, ...[2, 5, 10].map((v) => ({ value: v, label: `${v} minutes` }))]} />
+      <Segmented label="Play for" bind:value={settings.listenMinutes} options={[{ value: 0, label: 'No time limit' }, ...[2, 5, 10].map((v) => ({ value: v, label: `${v} minutes` }))]} />
     </div>
     {#if settings.voice === 'off'}
       <p>{silent ? "Turn on spoken answers to hear each character's name in strict mode." : "Spoken answers are off. Turn them on to hear each character's name."}</p>
       <div><Button kind={silent ? 'primary' : 'secondary'} onclick={() => (settings.voice = 'builtin')}>Turn on spoken answers</Button></div>
     {/if}
+    {#if mute}
+      <p role="status">The voice could not play this answer. Check your sound, or choose another voice in Settings.</p>
+      <div><Button href={href('settings')}>Open Settings</Button></div>
+    {/if}
     <p class="muted">Keep BeepBeep open. Your phone may stop the sound when the screen locks.</p>
   {/if}
 
   {#snippet footer()}
-    {#if running}<Button onclick={stop} hint="Esc">Stop</Button>{:else}<Button kind={silent ? 'secondary' : 'primary'} onclick={start} hint="Enter" disabled={silent}>{heard ? 'Listen again' : 'Start'}</Button>{/if}
+    {#if running}
+      {#if paused}<Button kind="primary" onclick={resume} hint="Space">Resume</Button>{:else}<Button onclick={pause} hint="Space">Pause</Button>{/if}
+      <Button onclick={stop} hint="Esc">Stop</Button>
+    {:else}<Button kind={silent ? 'secondary' : 'primary'} onclick={start} hint="Enter" disabled={silent}>{heard ? 'Listen again' : 'Start'}</Button>{/if}
   {/snippet}
 </DrillFrame>
+
+<style>
+  .speed {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-1);
+  }
+
+  .speed h2 {
+    font-size: var(--size-m);
+  }
+</style>

@@ -10,6 +10,7 @@
   import Readout from '../../ui/Readout.svelte';
   import RhythmView, { type RhythmRow } from '../../ui/RhythmView.svelte';
   import { buildSchedule } from '../../lib/morse/schedule';
+  import Icon from '../../ui/Icon.svelte';
   import RoundLog from '../../ui/RoundLog.svelte';
   import SpeedSteps from '../../ui/SpeedSteps.svelte';
   import Button from '../../ui/Button.svelte';
@@ -23,7 +24,7 @@
   import { engine } from '../../lib/audio/engine';
   import { settings, strict } from '../../lib/state/settings.svelte';
   import { signal } from '../../lib/state/signal.svelte';
-  import { advanceThreshold, answer, currentLevel, lessonOpenedBy, maybeTaper, playCw, receiveSpeeds, saveSession, stats } from '../../lib/train/session';
+  import { advanceThreshold, answer, currentLevel, lessonOpenedBy, maybeTaper, playCw, receiveSpeeds, saveSession, stats, wait } from '../../lib/train/session';
   import { href, route } from '../../lib/state/router.svelte';
   import { pickNext, type ItemStat } from '../../lib/train/srs';
   import { compareRound } from '../../lib/train/scoring';
@@ -56,6 +57,8 @@
   /** Bumped on each new round and on leaving, so a round still playing stops. */
   let run = 0;
   let firstKeyMs = 0;
+  /** The answer is in, but the prompt is still playing: it is checked after the last tone. */
+  let early = false;
   let map = new Map<string, ItemStat>();
   const rng = mulberry32(randomSeed());
   const clock = practiceClock();
@@ -71,6 +74,8 @@
   let favour = $state<string | null>(linked.length === 1 ? linked[0] : null);
   /** The prompts missed in the last round, played again in a new order. */
   let repeat = $state<string[] | null>(null);
+  /** Characters: every prompt is one character, so one key is the whole answer. Any other material can be longer, and waits for Done. */
+  const single = $derived(material === 'chars');
   const total = $derived(repeat?.length ?? ROUND);
   /** A round that is practice, and opens no lesson. */
   const aside = $derived(!!only || !!favour || !!repeat);
@@ -150,11 +155,16 @@
     const me = run;
     const mine = ++playing;
     stage = 'playing';
+    early = false;
+    if (single) typed = [];
     engine.stopAll();
     endPerf = Infinity;
     const pb = await playCw(item, speedOverride ?? {});
     if (me !== run || mine !== playing) return;
     endPerf = performance.now() + (pb.startTime - engine.now + pb.duration - 0.2) * 1000;
+    await wait(Math.max(0, endPerf - performance.now()));
+    if (me !== run || mine !== playing) return;
+    if (early) return void submit();
     await pb.done;
     // You can type while it plays. The display says Listen until the last tone has ended.
     if (me === run && mine === playing && stage === 'playing') stage = 'typing';
@@ -176,15 +186,22 @@
     if (stage !== 'typing' && stage !== 'playing') {
       return;
     }
-    if (k === 'DEL') typed.pop();
-    // Enter with nothing typed before it has finished playing is a stray press (often the one that pressed Next).
-    else if (k === 'DONE') {
-      if (typed.length || performance.now() >= endPerf) submit();
+    const over = performance.now() >= endPerf;
+    if (k === 'DONE') {
+      // Enter with nothing typed before it has finished playing is a stray press (often the one that pressed Next).
+      if (over) submit();
+      else if (typed.length) early = true;
+      return;
     }
+    // Typing on after Done takes the Done back.
+    early = false;
+    if (k === 'DEL') typed.pop();
     else if (k !== ' ' || spaced) {
-      if (!firstKeyMs) firstKeyMs = Math.max(1, performance.now() - endPerf);
-      typed.push(k);
-      if (textTokens(item).length === 1 && typed.length === 1) submit();
+      if (!firstKeyMs || single) firstKeyMs = Math.max(1, performance.now() - endPerf);
+      if (single) typed = [k];
+      else typed.push(k);
+      if (single && over) submit();
+      else if (single) early = true;
     }
   }
 
@@ -231,6 +248,7 @@
       comfort: session === 'comfort',
       partial: log.length < total,
       only: aside,
+      ...(aside ? { chars: repeat ? [] : (only ?? [favour!]) } : {}),
       own,
     });
     if (!session && log.length >= ROUND && !aside && material !== 'text') tapered = maybeTaper(r.accuracy);
@@ -354,6 +372,7 @@
   {total}
   side={(stage === 'ready' && !session) || (stage !== 'ready' && stage !== 'done' && !strict()) ? beside : undefined}
   sideFirst={stage === 'ready'}
+  setup={stage === 'ready'}
 >
   {#if stage === 'ready'}
     <div class="intro">
@@ -371,8 +390,9 @@
       {#if material === 'text'}
         <TextPicker bind:texts value={textId} onchange={(id) => (settings.exercisePrefs.copy = { ...settings.exercisePrefs.copy, text: id })} />
         <p class="muted">The words play in order, {ROUND} to a round. If your text is shorter, it starts again. This round doesn't count towards the next lesson.</p>
-      {:else}<p class="muted">
-        Type what you hear. The round has {ROUND} prompts made from {only ? 'these' : 'your lesson\'s'} {known.length} characters. Replays don't change your
+      {:else}<p class="how">{single ? 'Press 1 key to answer.' : 'Type what you hear, then press Done.'}</p>
+      <p class="muted">
+        The round has {ROUND} prompts made from {only ? 'these' : 'your lesson\'s'} {known.length} characters. Replays don't change your
         score. {strict() ? 'The answers appear at the end of the round.' : 'BeepBeep shows the answer after each one.'}
         {material === 'context' && !fewWords ? 'Use the space key between words.' : ''}
       </p>{/if}
@@ -392,7 +412,7 @@
           { label: 'Mixed up', value: result.confusions.length, unit: result.confusions.length === 1 ? 'time' : 'times' },
         ]}
       />
-      {#if !whole}<p class="muted">You answered {log.length} of {total} prompts{aside ? '' : '. You need a full round to open the next lesson'}.</p>
+      {#if !whole}<p class="muted">You answered {log.length} of {total} prompts{aside ? '' : '. BeepBeep suggests the next lesson only after a full round'}.</p>
       {:else if aside}<p class="muted">{repeat ? 'This round played the prompts you missed' : only ? `This round used only ${listed(only.map(displayToken))}` : `${displayToken(favour!)} came up more often in this round`}, so it doesn't count towards the next lesson.</p>{/if}
       {#if result.confusions.length}
         <p class="muted">
@@ -406,13 +426,13 @@
       {/if}
       <ul class="list">
         {#each log as l, k (k)}
-          <li><TokenText tokens={marked(l.want, l.got)} size="l" graded />{#if !sameText(l.want, l.got)}<span class="muted">you typed <span class="mono">{l.got || 'nothing'}</span></span>{:else}<span class="visually-hidden">right</span>{/if}</li>
+          <li><TokenText tokens={marked(l.want, l.got)} size="l" graded />{#if !sameText(l.want, l.got)}<span class="muted">you typed <span class="mono">{l.got || 'nothing'}</span></span><button type="button" class="hear" onclick={() => (engine.stopAll(), void playCw(l.want, { ...(speedOverride ?? {}), plain: true }))} aria-label="Hear it again: {textTokens(l.want).map(displayToken).join(' ')}"><Icon name="play" size={14} /> Hear it</button>{:else}<span class="visually-hidden">right</span>{/if}</li>
         {/each}
       </ul>
       {#if nextLevel && !session}
-        <p>You scored {Math.round(result.accuracy * 100)}%, and {Math.round(threshold * 100)}% opens the next lesson. You can move on to {nextLevel.name}.</p>
+        <p>You scored {Math.round(result.accuracy * 100)}%. You can move on to {nextLevel.name}.</p>
       {/if}
-      {#if tapered}<p>Overall speed went up to {tapered} wpm. The gaps between characters are a little shorter.</p>{/if}
+      {#if tapered}<p>Your overall speed went up to {tapered} wpm. The gaps between characters are a little shorter.</p>{/if}
       {#if session === 'stretch' && whole && result.accuracy >= 0.9 && !promoted}
         <p>You copied {Math.round(result.accuracy * 100)}% at your {settings.stretchWpm} wpm stretch speed.</p>
         <div><Button onclick={promote}>Make {settings.stretchWpm} wpm the comfort speed</Button></div>
@@ -435,7 +455,7 @@
         </Display>
       {/if}
     </div>
-    {#if stage !== 'shown'}<Keyboard {onkey} showSpace={spaced} showDel={textTokens(item).length > 1} go={typed.length > 0} keys={own ? ownKeys : known} also={own ? ownWords : []} actions={inline ? controls : undefined} />{/if}
+    {#if stage !== 'shown'}<Keyboard {onkey} showSpace={spaced} showDel={!single} go={typed.length > 0} keys={own ? ownKeys : known} also={own ? ownWords : []} actions={inline ? controls : undefined} />{/if}
   {/if}
 
   {#snippet footer()}
@@ -508,6 +528,21 @@
   }
 
   /* Bars at one scale whatever the length, so a dit never looks like a dah. */
+  .hear {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3em;
+    min-height: var(--target-min);
+    min-width: var(--target-min);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font-size: var(--size-s);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
   .heard {
     display: flex;
     justify-content: center;
@@ -524,15 +559,17 @@
     padding: 0;
     margin: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
     gap: 0 var(--s-3);
   }
 
   .list li {
     display: flex;
-    align-items: baseline;
+    flex-wrap: wrap;
+    align-items: center;
     gap: var(--s-2);
+    min-height: var(--target-min);
     border-bottom: var(--hairline) solid var(--line);
-    padding: var(--s-half) 0;
+    white-space: nowrap;
   }
 </style>

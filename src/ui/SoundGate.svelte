@@ -33,7 +33,7 @@
 
 {#if IS_IOS && !running}
   <div class="gate" role="status">
-    <span>Sound is off until you tap. It may play even when the silent switch is on.</span>
+    <span>Tap Turn sound on to hear a test tone. It may play even in silent mode.</span>
     <button type="button" onclick={enable}>Turn sound on</button>
   </div>
 {/if}

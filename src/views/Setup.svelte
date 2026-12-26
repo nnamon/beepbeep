@@ -13,7 +13,7 @@
   import { href, route } from '../lib/state/router.svelte';
   import { signal, touchKeyArea, startMic, stopMic } from '../lib/state/signal.svelte';
   import { textTokens } from '../lib/util/text';
-  import { sendInput, straightOnly } from '../lib/train/session';
+  import { playCw, sendInput, straightOnly } from '../lib/train/session';
   import { outputsToText } from '../lib/decoder/pipeline';
 
   // The touch key pad stays in place while this screen is open.
@@ -86,6 +86,7 @@
   async function calibrate() {
     if (calWaiting) return;
     const run = ++calRun;
+    engine.stopAll();
     stopCalTimer();
     if (settings.input === 'mic' && !signal.micOn) {
       calWaiting = true;
@@ -144,6 +145,12 @@
     }, 1000);
   }
 
+  /** What to send, heard first. It stops before anything is measured. */
+  function hearV() {
+    engine.stopAll();
+    void playCw('V V V', { charWpm: Math.max(12, settings.sendWpm), effectiveWpm: Math.max(12, settings.sendWpm), plain: true });
+  }
+
   let calReq = 0;
 
   async function finishCal() {
@@ -174,7 +181,7 @@
       const gaps = inner !== null && inner >= 1.8 ? ` The gaps inside your letters are ${inner.toFixed(1)} dits long; the standard is 1.` : '';
       calNote = `BeepBeep read ${vs} Vs at ${Math.round(wpm)} wpm${where} and saved that as your sending speed.${gaps}`;
     } else if (mic && marks > (vs || 3) * 4 + 2) {
-      calNote = 'The tone is breaking up. Turn your sidetone down a little, move the microphone, or use a wired one.';
+      calNote = 'The tone is breaking up. Turn down the sound from your key or move the microphone.';
     } else {
       calNote = `BeepBeep read ${calText || 'nothing clear'}. V is 3 dits and a dah. Keep the gaps inside each V shorter than the gaps between one V and the next.`;
     }
@@ -197,9 +204,9 @@
     const rise = Math.round(median(calLevels.rise));
     if (good) {
       settings.squelchDb = Math.max(9, Math.min(20, Math.round(rise / 2)));
-      calLevelNote = `Tone is ${rise} dB above room noise. Squelch is now ${settings.squelchDb} dB: quieter sounds are ignored.`;
+      calLevelNote = `The tone is ${rise} dB above the room noise. BeepBeep now ignores sounds less than ${settings.squelchDb} dB above it.`;
     } else {
-      calLevelNote = `Tone is ${rise} dB above room noise. Squelch stayed at ${settings.squelchDb ? `${settings.squelchDb} dB` : 'the default'}.`;
+      calLevelNote = `The tone is ${rise} dB above the room noise. The squelch (the limit below which sounds are ignored) ${settings.squelchDb ? `stayed at ${settings.squelchDb} dB` : 'did not change'}.`;
     }
     if (rise < 15) calLevelNote += ' The tone is faint. Turn up the sound from your key or move the microphone closer.';
     engine.command({ type: 'squelch', db: settings.squelchDb });
@@ -232,6 +239,12 @@
   const lo = $derived(spec.hz[0] ?? 200);
   const hi = $derived(spec.hz[spec.hz.length - 1] ?? 1500);
   const xOf = (hz: number) => ((hz - lo) / (hi - lo)) * W;
+
+  /** The pitch under a press on the picture. */
+  function pinAt(e: MouseEvent) {
+    const r = (e.currentTarget as SVGElement).getBoundingClientRect();
+    setPitch(lo + ((e.clientX - r.left) / r.width) * (hi - lo));
+  }
 
   /** Moves the pinned pitch, within the band the detector searches. */
   function setPitch(hz: number) {
@@ -293,16 +306,16 @@
     </p>
   {/if}
   {#if straightOnly()}
-    <p class="muted">BC lessons in LICW strict mode use the straight key only. Turn strict mode off in Settings to use paddles.</p>
+    <p class="muted">In BC1 and BC2, strict mode hides the paddle options. You can use the microphone, Touch key or Straight key on the keyboard.</p>
   {/if}
 
   {#if settings.input === 'mic'}
     <div class="block">
       <div class="row">
         {#if signal.micOn}
-          <Button onclick={stopMic}>Stop mic</Button>
+          <Button onclick={stopMic}>Stop microphone</Button>
         {:else}
-          <Button kind="primary" onclick={micOn} disabled={signal.starting || !engine.micSupported}>Start mic</Button>
+          <Button kind="primary" onclick={micOn} disabled={signal.starting || !engine.micSupported}>Start microphone</Button>
         {/if}
         {#if devices.length > 1}
           <label class="select">
@@ -315,7 +328,7 @@
         {/if}
       </div>
       {#if !engine.micSupported}
-        <p class="warn">The microphone needs a secure (https) page. Open BeepBeep from its https address.</p>
+        <p class="warn">Open BeepBeep over HTTPS to use the microphone.</p>
       {/if}
       {#if signal.error}<p class="warn">{signal.error}</p>{/if}
       {#if signal.info}
@@ -339,7 +352,9 @@
       <div class="block">
         <h2>Your tone</h2>
         <div class="spec-wrap" bind:clientWidth={specWidth}>
-        <svg class="spec" viewBox="0 0 {W} {H}" width={W} height={H} role="img" aria-label="Input spectrum, 200 to 1500 Hz">
+        <!-- A press on the picture pins the pitch there. The keyboard has the Pin button and the number box. -->
+        <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+        <svg class="spec" viewBox="0 0 {W} {H}" width={W} height={H} role="img" aria-label="Input spectrum, 200 to 1500 Hz" onclick={pinAt}>
           <rect x={xOf(300)} y="0" width={xOf(1200) - xOf(300)} height={H} class="band" />
           {#if path}<path d={path} class="line" />{/if}
           {#if signal.pitch}<line x1={xOf(signal.pitch)} x2={xOf(signal.pitch)} y1="0" y2={H} class="lock" />{/if}
@@ -374,12 +389,12 @@
         </div>
         <p class="muted small">
           Pin a pitch to make BeepBeep listen near it first. If you keep sending at a different pitch, BeepBeep can move to
-          it. Send a few Vs and pin the pitch it hears, or type one in.
+          it. Press a peak in the picture to pin it, or send a few Vs and pin the pitch BeepBeep hears.
         </p>
         <div class="row between">
           <p class="muted small">
-            Input level {Math.round(signal.level)} dB · tone {Math.round(signal.snr)} dB above noise.{#if settings.squelchDb}
-              Squelch is set to {settings.squelchDb} dB from calibration.{/if}
+            The input level is {Math.round(signal.level)} dB (decibels). The tone is {Math.round(signal.snr)} dB above the room noise.{#if settings.squelchDb}
+              BeepBeep ignores sounds less than {settings.squelchDb} dB above the room noise. Calibrating set this limit (the squelch).{/if}
           </p>
           {#if settings.squelchDb}<Button kind="quiet" onclick={clearSquelch}>Clear squelch</Button>{/if}
         </div>
@@ -398,7 +413,7 @@
 
   <div class="block">
     <h2>Calibrate</h2>
-    <p class="muted">Send <span class="mono">V V V</span> to measure your sending speed and check your tone.</p>
+    <p class="muted">Send <span class="mono">V V V</span> to measure your sending speed{settings.input === 'mic' ? ' and check your tone' : ''}.</p>
     {#if cal === 'listening'}
       <p class="muted">Send <span class="mono">V V V</span>. You have {calLeft} {calLeft === 1 ? 'second' : 'seconds'} left.</p>
       <div class="left" aria-hidden="true"><span style:width="{(calLeft / CAL_SECONDS) * 100}%"></span></div>
@@ -410,7 +425,7 @@
     {#if calPin}
       <div class="row">
         <Button kind="primary" onclick={() => { pin(calPin); calPin = null; }}>Pin {calPin} Hz</Button>
-        <span class="muted small">Pin this frequency so the decoder listens here first.</span>
+        <span class="muted small">Pin this pitch so BeepBeep listens near it first.</span>
       </div>
     {/if}
     <div class="row">
@@ -419,6 +434,7 @@
         <Button kind="secondary" onclick={calibrate}>Start over</Button>
       {:else}
         <Button kind={cal === 'idle' && (settings.input !== 'mic' || (signal.micOn && !!settings.pinnedHz)) ? 'primary' : 'secondary'} onclick={calibrate} disabled={cal === 'settling'}>Calibrate</Button>
+        <Button onclick={hearV} disabled={cal === 'settling'}>Hear V</Button>
       {/if}
     </div>
   </div>
@@ -426,7 +442,7 @@
   <div class="block notes">
     <h2>Notes</h2>
     <ul>
-      <li>Keep the mic within a metre of your radio or oscillator speaker, and wear headphones for the app's own audio.</li>
+      <li>Keep the microphone within a metre of your radio or oscillator speaker, and wear headphones for the app's own audio.</li>
       {#if __DEBUG__}
         <li>Debug server: recorded samples are saved on the machine serving this page.</li>
       {:else}
@@ -576,6 +592,7 @@
     border: var(--hairline) solid var(--line);
     background: var(--well);
     border-radius: var(--radius);
+    cursor: crosshair;
   }
 
   .band {

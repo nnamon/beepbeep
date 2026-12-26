@@ -4,7 +4,8 @@
   import { onDestroy, onMount, tick } from 'svelte';
   import { engine } from '../lib/audio/engine';
   import Icon from '../ui/Icon.svelte';
-  import { go, href } from '../lib/state/router.svelte';
+  import { decodePart } from '../lib/util/path';
+  import { go, href, route } from '../lib/state/router.svelte';
   import { settings } from '../lib/state/settings.svelte';
   import { getItems } from '../lib/state/db';
   import { CLASSES, type ClassId } from '../lib/train/classes';
@@ -18,6 +19,13 @@
     rx = await getItems('rx:').catch(() => new Map<string, ItemStat>());
     // Your lesson is often far down the list: bring it into view, with the ones around it.
     await tick();
+    // Opened from a character on Progress: the lesson that adds it, ready to choose.
+    const asked = levels.findIndex((l) => l.id === decodePart(route.path[2] ?? ''));
+    if (asked >= 0) {
+      const it = document.querySelector<HTMLElement>(`.lessons [data-lesson="${asked}"]`);
+      it?.scrollIntoView({ block: 'center' });
+      return it?.focus({ preventScroll: true });
+    }
     const mine = document.querySelector<HTMLElement>('.lessons [aria-current="true"]');
     if (mine && mine.getBoundingClientRect().bottom > window.innerHeight - 80) mine.scrollIntoView({ block: 'center' });
   });
@@ -92,13 +100,12 @@
     <button type="button" class="mine" onclick={toMine}>Go to my {here ? 'stage' : 'lesson'}</button>
   </div>
   <div class="sum">
-    <p><span class="num">{known}</span> of <span class="num">{total}</span> characters introduced{here ? '' : `, on lesson ${at} of ${levels.length}`}</p>
+    <p>{here ? '' : `Lesson ${at} of ${levels.length} · `}<span class="num">{known}</span> of <span class="num">{total}</span> characters</p>
     <div class="track" aria-hidden="true"><span style:width="{(known / total) * 100}%"></span></div>
   </div>
   <p class="muted lead">
-    Your lesson includes the characters introduced in earlier lessons. The play button lets you hear a lesson's new
-    characters without choosing it. {#if rx.size}Each percentage is how accurately you copied that lesson's new characters
-      over the last 30 days.{/if}
+    Each lesson also uses the characters of the lessons before it. Press Play to hear the new characters without changing
+    lessons. {#if rx.size}Each percentage is your accuracy for those characters in the last 30 days.{/if}
   </p>
   {#each groups as g (g.name)}
     {#if g.name}<h2>{g.name}</h2>{/if}
@@ -107,7 +114,7 @@
         {@const n = levels.indexOf(l) + 1}
         {@const c = copied(l)}
         <li>
-          <button type="button" class:on={l.id === current} class:past={n < at || !!here} class:ahead={!here && n > at} aria-current={l.id === current ? 'true' : undefined} onclick={() => choose(l)}>
+          <button type="button" data-lesson={n - 1} class:on={l.id === current} class:past={n < at || !!here} class:ahead={!here && n > at} aria-current={l.id === current ? 'true' : undefined} onclick={() => choose(l)}>
             <span class="name">{l.name}</span>
             <span class="chars mono" class:tight={[...l.added, ...(l.addedWords ?? [])].map(displayToken).join(' ').length > 5}
               >{#each l.added as t, i (t)}{#if i}{' '}{/if}<span class:prosign={isProsign(t)}>{displayToken(t)}</span>{/each}{#if l.addedWords}{` ${l.addedWords.join(' ')}`}{/if}</span
@@ -115,7 +122,7 @@
             {#if c !== null}
               <span class="pc num" class:good={c.share >= advanceThreshold()}><span class="visually-hidden">, copied </span>{Math.round(c.share * 100)}%</span>
             {/if}
-            {#if c !== null || n <= at || here}<span class="note"><span class="visually-hidden">, </span>{l.id === current ? 'Your lesson, ' : ''}{c ? `${c.right} of ${c.n} right` : l.id === current ? 'no answers yet' : 'No answers yet'}</span>{/if}
+            {#if c !== null || n <= at || here}<span class="note"><span class="visually-hidden">, </span>{#if l.id === current}<span class="visually-hidden">Current lesson, </span>{/if}{c ? `${c.right} of ${c.n} right` : l.id === current ? '' : 'No answers yet'}{#if l.id === current && !c}<span aria-hidden="true">Current lesson</span><span class="visually-hidden">no answers yet</span>{/if}</span>{/if}
             {#if c}<span class="meter" class:good={c.share >= advanceThreshold()} aria-hidden="true"><span style:width="{c.share * 100}%"></span></span>{/if}
           </button>
           <button type="button" class="hear" aria-label="Hear {list([...l.added.map(displayToken), ...(l.addedWords ?? [])])}" onclick={() => hear(l)}><Icon name="play" size={18} /></button>
@@ -307,6 +314,7 @@
   .pc {
     font-size: var(--size-s);
     color: var(--muted);
+    white-space: nowrap;
   }
 
   .note {

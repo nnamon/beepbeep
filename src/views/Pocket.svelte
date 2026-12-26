@@ -2,7 +2,8 @@
   import { onMount } from 'svelte';
   import { go, route, href } from '../lib/state/router.svelte';
   import { settings } from '../lib/state/settings.svelte';
-  import { currentLevel, trackLevels } from '../lib/train/session';
+  import { speedShort } from '../lib/train/classes';
+  import { currentLevel, receiveSpeeds, trackLevels } from '../lib/train/session';
   import { CHUNKS, COMMON_WORDS, QSO_WORDS, usesOnly, wordsFromKnown } from '../lib/train/words';
   import { getKv, setKv } from '../lib/state/db';
   import { customSetOf } from '../lib/state/records';
@@ -144,11 +145,14 @@
       </div>
     </div>
     <p class="muted lead">
-      Listen, then type what you heard. You don't need a key. A full quiz has 20 questions. In Characters, at least
-      {settings.track === 'licw' ? '80' : '90'}% right in a full quiz opens the next lesson.
+      Listen, then type what you heard. You don't need a key. A full quiz has 20 questions. If you score at least
+      {settings.track === 'licw' ? '80' : '90'}% in a full quiz of Characters, BeepBeep suggests the next lesson.
     </p>
     {#if speedsOpen}<div id="pocket-speeds"><SpeedSteps /></div>{/if}
-    <div class="speeds-toggle"><Button kind="quiet" expanded={speedsOpen} onclick={() => (speedsOpen = !speedsOpen)}>{speedsOpen ? 'Close speeds' : 'Change speeds'}</Button></div>
+    <div class="speeds-toggle">
+      <span class="muted">{speedShort(receiveSpeeds().charWpm, receiveSpeeds().effectiveWpm)}</span>
+      <button type="button" aria-expanded={speedsOpen} onclick={() => (speedsOpen = !speedsOpen)}>{speedsOpen ? 'Close speeds' : 'Change speeds'}</button>
+    </div>
     <div class="first">
       <div>
         <span class="label">{level.name}</span>
@@ -191,9 +195,19 @@
 {/if}
 
 <style>
-  /* The words line up with the text above. */
   .speeds-toggle {
-    margin-left: calc(-1 * var(--s-1));
+    display: flex;
+    align-items: center;
+    gap: var(--s-2);
+  }
+
+  .speeds-toggle button {
+    min-height: var(--target-min);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    text-decoration: underline;
   }
 
   .home,
@@ -291,13 +305,20 @@
   .stages a,
   .closed {
     display: grid;
-    grid-template-columns: 9rem 1fr auto;
+    grid-template-columns: 9rem minmax(0, 1fr) auto 16px;
     gap: var(--s-2);
     align-items: baseline;
     min-height: var(--target);
     padding: var(--s-2) 0;
     border-bottom: var(--hairline) solid var(--line);
     text-decoration: none;
+  }
+
+  .chev {
+    grid-column: 4;
+    align-self: center;
+    display: flex;
+    color: var(--muted);
   }
 
   .closed .name {
@@ -372,7 +393,12 @@
     .closed {
       row-gap: 0;
       padding: var(--s-1) 0;
-      grid-template-columns: 1fr auto;
+      grid-template-columns: minmax(0, 1fr) auto 16px;
+    }
+
+    .chev {
+      grid-column: 3;
+      grid-row: 1 / 3;
     }
 
     .stages :is(a, .closed) .muted:not(.count, .name) {

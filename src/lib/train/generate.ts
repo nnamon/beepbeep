@@ -147,6 +147,21 @@ export function items(rng: Rng, kind: Material, known: Set<string> | null, count
   }
 }
 
+/**
+ * A stream of phrases, words and groups for Sound surfing, at least `seconds`
+ * long, made only of the characters given: whatever plays has a key to press.
+ */
+export function surfStream(rng: Rng, known: Set<string>, longEnough: (text: string) => boolean): string {
+  let out = '';
+  while (!longEnough(out || 'E')) {
+    const r = rng();
+    const kind: Material = r < 0.25 ? 'phrases' : r < 0.7 ? 'words' : 'groups';
+    const w = items(rng, kind, known, 1)[0] ?? items(rng, 'words', known, 1)[0] ?? items(rng, 'groups', known, 1)[0];
+    out = out ? `${out} ${w}` : w;
+  }
+  return out;
+}
+
 function take(rng: Rng, list: string[], count: number): string[] {
   if (!list.length) return [];
   const out: string[] = [];

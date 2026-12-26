@@ -193,7 +193,7 @@ test('Practice: the pointer to the guide reads as one line of text', async ({ pa
         return { text: n.textContent!.trim(), top: Math.round(r.top), bottom: Math.round(r.bottom), left: r.left, right: r.right };
       });
   });
-  expect(parts.map((x) => x.text)).toEqual([expect.stringMatching(/^Press Start/), 'Guide', 'explains the rest.']);
+  expect(parts.map((x) => x.text)).toEqual([expect.stringMatching(/^You can start without a Morse key\./), 'Guide', 'explains each part of BeepBeep.']);
   for (let i = 1; i < 3; i++) {
     expect(Math.abs(parts[i].top - parts[0].top), `"${parts[i].text}" on the first line`).toBeLessThanOrEqual(2);
     expect(parts[i].left - parts[i - 1].right, `space before "${parts[i].text}"`).toBeLessThan(9);

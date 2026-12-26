@@ -18,7 +18,9 @@
   import { signal } from '../../lib/state/signal.svelte';
   import { currentLevel, maybeTaper, playCw, receiveSpeeds, saveSession } from '../../lib/train/session';
   import { route } from '../../lib/state/router.svelte';
-  import { items } from '../../lib/train/generate';
+  import { surfStream } from '../../lib/train/generate';
+  import { missWindows } from '../../lib/train/compare';
+  import Misses from '../../ui/Misses.svelte';
   import { compareCopy, recoveryLength, type CopyResult } from '../../lib/train/scoring';
   import { align, textTokens } from '../../lib/util/text';
   import { scheduleDuration } from '../../lib/morse/schedule';
@@ -37,7 +39,9 @@
   let tapered = $state<number | null>(null);
   let stage = $state<'ready' | 'playing' | 'done'>('ready');
   let typed = $state<string[]>([]);
-  let text = '';
+  let text = $state('');
+  /** The speed this stream played at: its misses play again at the same one. */
+  let at = $state(0);
   let result = $state<CopyResult | null>(null);
   const practice = practiceClock(Date.now, Infinity);
   let playback: Playback | null = null;
@@ -48,16 +52,8 @@
   let clock: ReturnType<typeof setInterval> | null = null;
 
   function build(seconds: number): string {
-    const known = new Set(level.known);
-    const useKnown = known.size >= 26 ? null : known;
     const sp = receiveSpeeds();
-    let out = '';
-    while (scheduleDuration(out || 'E', { charWpm: sp.charWpm }) < seconds) {
-      const kind = useKnown ? (rng() < 0.6 ? 'words' : 'groups') : rng() < 0.5 ? 'phrases' : 'words';
-      const w = items(rng, kind, useKnown, 1)[0] ?? items(rng, 'groups', known, 1)[0];
-      out = out ? `${out} ${w}` : w;
-    }
-    return out;
+    return surfStream(rng, new Set(level.known), (text) => scheduleDuration(text, { charWpm: sp.charWpm }) >= seconds);
   }
 
   async function start() {
@@ -71,6 +67,7 @@
     practice.start();
     void keepAwake(true);
     const sp = receiveSpeeds();
+    at = sp.charWpm;
     playback = null;
     const pb = await playCw(text, { charWpm: sp.charWpm, effectiveWpm: sp.charWpm });
     if (me !== run) return;
@@ -147,7 +144,7 @@
 
 {#snippet speed()}<div class="speed"><h2>Speed</h2><SpeedSteps overall={false} /></div>{/snippet}
 
-<DrillFrame title="Sound surfing" eyebrow="{level.name} · {receiveSpeeds().charWpm} wpm" running={stage === 'playing'} leave={stage === 'playing' ? { label: 'Stop', onclick: finish } : undefined} side={stage === 'ready' ? speed : undefined} sideFirst progress={stage === 'playing' ? gone : null}>
+<DrillFrame title="Sound surfing" eyebrow="{level.name} · {receiveSpeeds().charWpm} wpm" running={stage === 'playing'} leave={stage === 'playing' ? { label: 'Stop', onclick: finish } : undefined} side={stage === 'ready' ? speed : undefined} sideFirst setup={stage === 'ready'} progress={stage === 'playing' ? gone : null}>
   {#if stage === 'ready'}
     <div class="intro">
       <Segmented
@@ -173,15 +170,16 @@
       items={[
         { label: 'Copied', value: `${Math.round(result.accuracy * 100)}%`, tone: result.accuracy >= 0.9 ? 'ok' : '' },
         { label: 'Runs of missed characters', value: result.missRuns.length },
-        { label: 'Missed before recovering', value: rec === null ? 'none' : rec.toFixed(1), unit: rec === null ? '' : rec === 1 ? 'character' : 'characters' },
+        { label: 'Average run of misses', value: rec === null ? 'none' : rec.toFixed(1), unit: rec === null ? '' : rec === 1 ? 'character' : 'characters' },
       ]}
     />
     <p class="muted">
-      {!result.missRuns.length ? 'You missed no characters.' : rec === null ? '' : `After a mistake, you missed ${rec.toFixed(1)} ${rec === 1 ? 'character' : 'characters'} on average before you copied one correctly.`}
+      {!result.missRuns.length ? 'You missed no characters.' : rec === null ? '' : `You missed an average of ${rec.toFixed(1)} ${rec === 1 ? 'character' : 'characters'} before you next copied one correctly.`}
       {result.unrecovered ? `You missed the last ${result.unrecovered === 1 ? 'character' : `${result.unrecovered} characters`}.` : ''}
       {result.extra ? `You also typed ${result.extra} extra ${result.extra === 1 ? 'character' : 'characters'}.` : ''}
     </p>
-    {#if tapered}<p>Overall speed went up to {tapered} wpm. The gaps between characters are a little shorter.</p>{/if}
+    {#if tapered}<p>Your overall speed for drills with extra spacing went up to {tapered} wpm.</p>{/if}
+    <Misses misses={missWindows(text, typed.join('')).map((m) => ({ ...m, charWpm: at }))} />
     <TokenText tokens={marked} size="l" graded label="Sent text, misses underlined" />
   {/if}
 

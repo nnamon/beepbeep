@@ -3,6 +3,8 @@
 
   /** A phone held upright: the answer keys are at the bottom, so what ends a round sits at the top, away from the thumbs. */
   export const upright = new MediaQuery('(max-width: 760px) and (min-height: 501px)');
+  /** Room for something beside the drill. */
+  const roomy = new MediaQuery('(min-width: 861px)');
 </script>
 
 <script lang="ts">
@@ -21,6 +23,9 @@
     total = 0,
     running = false,
     review = false,
+    flow = false,
+    dock = false,
+    setup = false,
     waiting,
     leave,
     back = 'practice',
@@ -41,6 +46,12 @@
     running?: boolean;
     /** The answer is showing: on a phone the buttons take the place of the answer keys, Next at the bottom under the thumbs. */
     review?: boolean;
+    /** The answer can be longer than the screen: the buttons follow it, and never cover it. */
+    flow?: boolean;
+    /** The answers are large pads: on an upright phone they stay just above the buttons, in one place all through the round. */
+    dock?: boolean;
+    /** Not started yet. Where there is room, the choices and Start share one panel. */
+    setup?: boolean;
     /** The next prompt is playing or waiting for its answer. Without it: whenever a round runs and no answer is showing. */
     waiting?: boolean;
     /** What ends the round early. On an upright phone it shows at the top; elsewhere the drill puts it in its footer. */
@@ -55,11 +66,7 @@
 
   $effect(() => (running ? drillFocus() : undefined));
 
-  /** Something was at the side once: the drill keeps its column when there is nothing there, so it never jumps sideways. */
-  let sided = $state(false);
-  $effect(() => {
-    if (side) sided = true;
-  });
+  const panel = $derived(setup && roomy.current);
 </script>
 
 <!-- Esc leaves the drill (which ends it), unless the drill used Esc itself, e.g. to stop and show results. -->
@@ -74,24 +81,29 @@
   }}
 />
 
-<section class="drill" class:wide={!!side || sided} class:review>
+<section class="drill" class:wide={!!side} class:review class:flow class:dock>
   <div class="top">
     <a class="back" href={href(back)} aria-label="Back"><Icon name="back" size={18} /></a>
     <div class="titles">
       <h1>{title}</h1>
-      {#if leave && upright.current}{#if count}<p class="eyebrow count num">{count}</p>{/if}
-      {:else if eyebrow}<p class="eyebrow">{eyebrow}</p>{/if}
+      <!-- On an upright phone the count stays here all through the round, so nothing moves when Finish now appears. -->
+      {#if (count && upright.current) || eyebrow}
+        <p class="eyebrow">{#if count && upright.current}<span class="count num">{count}</span>{#if eyebrow}{' · '}{/if}{/if}{eyebrow}</p>
+      {/if}
     </div>
-    {#if leave && upright.current}<button type="button" class="leave" onclick={leave.onclick}>{leave.label}</button>
+    {#if upright.current}{#if leave}<button type="button" class="leave" onclick={leave.onclick}>{leave.label}</button>{/if}
     {:else if count}<span class="count num">{count}</span>{/if}
   </div>
   {#if answers}<RoundBar {answers} {total} waiting={waiting ?? (running && !review)} />
   {:else if progress !== null}<div class="progress" aria-hidden="true"><span style:width="{Math.min(1, progress) * 100}%"></span></div>{/if}
-  <div class="body" class:has-side={!!side || sided}>
-    <div class="main">{@render children()}</div>
+  <div class="body" class:has-side={!!side}>
+    <div class="main" class:panel>
+      {@render children()}
+      {#if footer && panel}<div class="footer">{@render footer()}</div>{/if}
+    </div>
     {#if side}<aside class="side" class:first={sideFirst}>{@render side()}</aside>{/if}
   </div>
-  {#if footer}<div class="footer">{@render footer()}</div>{/if}
+  {#if footer && !panel}<div class="footer">{@render footer()}</div>{/if}
 </section>
 
 <style>
@@ -162,7 +174,8 @@
     white-space: nowrap;
   }
 
-  .eyebrow.count {
+  .eyebrow .count {
+    color: var(--ink);
     font-size: var(--size-m);
   }
 
@@ -198,6 +211,19 @@
     flex-direction: column;
     gap: var(--s-3);
     min-width: 0;
+  }
+
+  /* The choices and Start in one panel, and the speeds in another beside it. */
+  .panel,
+  .has-side:has(> .panel) .side.first {
+    padding: var(--s-3);
+    border: var(--hairline) solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+
+  .panel > .footer {
+    margin-top: auto;
   }
 
   .footer {
@@ -275,7 +301,13 @@
       width: 100%;
     }
 
-    .review .footer {
+    .eyebrow {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .review:not(.flow) .footer {
       position: sticky;
       bottom: calc(var(--tabbar) + var(--s-1));
       z-index: 5;
@@ -287,6 +319,20 @@
     .review .footer :global(.btn.primary) {
       order: 1;
       flex: 1 1 100%;
+    }
+
+    .dock {
+      flex: 1;
+    }
+
+    .dock .main {
+      flex: 1;
+      justify-content: flex-end;
+    }
+
+    /* One row of buttons before and after a miss, so the pads don't move. */
+    .dock.review .footer :global(.btn.primary) {
+      flex: 1 1 40%;
     }
 
     /* Four buttons: two rows of two, so they cover less of the result. */
@@ -304,7 +350,7 @@
 
     /* What you hear or type takes the height between the title and the keys, so nothing moves when the answer shows. */
     .drill:has(.main > :global(.kb)) .main > :global(.grow),
-    .review .main {
+    .review:not(.flow) .main {
       flex: 1;
     }
 

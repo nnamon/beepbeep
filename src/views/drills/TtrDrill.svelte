@@ -19,6 +19,8 @@
   import { pickNext, type ItemStat } from '../../lib/train/srs';
   import { mulberry32, randomSeed } from '../../lib/util/random';
   import { keepAwake } from '../../lib/util/wakelock';
+  import { href } from '../../lib/state/router.svelte';
+  import { encodePart } from '../../lib/util/path';
   import { displayToken } from '../../lib/morse/code';
   import { forControl } from '../../lib/util/keys';
   import { practiceClock } from '../../lib/util/clock';
@@ -85,6 +87,9 @@
       // Stopped or left: this one wasn't answered, so it isn't scored.
       if (stopFlag) break;
       const ms = key ? Math.max(0, performance.now() - endPerf) : delay * 1000;
+      // Pressed while it was still sounding: the answer shows after the last tone.
+      await wait(Math.max(0, endPerf - performance.now()));
+      if (stopFlag) break;
       const right = key === ch;
       outcome = !key ? 'late' : right ? 'before' : 'wrong';
       pressed = key;
@@ -127,6 +132,8 @@
     });
   }
 
+  const missed = $derived(running ? [] : [...new Set(results.filter((r) => r.outcome !== 'before').map((r) => r.ch))]);
+
   function onkey(k: string) {
     if (pending && k.length && k !== 'DEL' && k !== 'DONE') pending(k);
   }
@@ -160,6 +167,7 @@
   total={MAX}
   side={running ? (strict() ? undefined : beside) : results.length ? undefined : beside}
   sideFirst={!running}
+  setup={!running && !results.length}
   waiting={running && !shown}
   leave={running ? { label: 'Stop', onclick: stop } : undefined}
 >
@@ -176,9 +184,9 @@
     <Display label={shown ? (outcome === 'before' ? 'Right' : outcome === 'late' ? 'Too late' : 'Missed') : running ? (counting ? 'Type what you heard' : 'Listen') : results.length ? 'Your round' : ''} tone={shown ? (outcome === 'before' ? 'ok' : 'miss') : running ? 'rx' : ''} live={running && !shown}>
       {#if shown}
         <TokenText tokens={[{ t: shown, state: outcome === 'before' ? 'ok' : 'miss' }]} size="display" graded />
-        <span class="muted">{outcome === 'before' ? 'You answered in time.' : outcome === 'late' ? 'You did not answer in time.' : `You typed ${displayToken(pressed)}.`}</span>
+        <span class="muted">{outcome === 'before' ? 'You answered in time.' : outcome === 'late' ? 'Time ran out.' : `You typed ${displayToken(pressed)}.`}</span>
       {:else if running}
-        <span class="big">{counting ? 'Type it' : 'Listen'}</span>
+        <span class="big">{counting ? 'Type the character' : 'Listen'}</span>
       {:else if results.length}
         <p>You recognised {results.filter((r) => r.outcome === 'before').length} of {results.length} characters in time.</p>
         {#if results.some((r) => r.outcome !== 'before')}
@@ -191,7 +199,7 @@
           </p>
         {/if}
       {:else}
-        <p class="muted">Type each character before its time runs out. {voiced ? 'Then a voice names it.' : strict() ? 'Your results appear at the end.' : 'Then its name appears on screen.'} The time gets shorter or longer with your recent answers.</p>
+        <p class="muted">Type each character before its time runs out. {voiced ? 'Then a voice names it.' : strict() ? 'Your results appear at the end.' : 'Then its name appears on screen.'} After 8 answers, BeepBeep gives you less time if you get more than 80% right, and more time if you get less than 55% right.</p>
       {/if}
     </Display>
     </div>
@@ -203,6 +211,7 @@
       {#if !upright.current}<Button onclick={stop} hint="Esc">Stop</Button>{/if}
     {:else}
       <Button kind={n ? againKind() : 'primary'} onclick={run} hint="Enter">{n ? 'Again' : 'Start'}</Button>
+      {#if missed.length}<Button href={href('practice', 'copy', 'only', ...missed.map(encodePart))}>{missed.length === 1 ? 'Practise the missed character' : 'Practise the missed characters'}</Button>{/if}
     {/if}
   {/snippet}
 </DrillFrame>

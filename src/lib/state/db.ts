@@ -34,6 +34,8 @@ export interface SessionRecord {
   only?: boolean;
   /** Copy drill on your own text: it opens no lesson and finishes no step of Today. */
   own?: boolean;
+  /** Tell two apart, and Copy drill on chosen characters: the ones the round was about. Empty for a repeat of missed prompts. */
+  chars?: string[];
   /** In a session that also plays Morse: the part of `seconds` that was your sending. */
   sendSeconds?: number;
 }

@@ -17,6 +17,8 @@
   import Segmented from '../ui/Segmented.svelte';
   import TokenText, { type Tok } from '../ui/TokenText.svelte';
   import InputHelp from '../ui/InputHelp.svelte';
+  import SpeedSteps from '../ui/SpeedSteps.svelte';
+  import StationFields from '../ui/StationFields.svelte';
   import { touchPad } from '../ui/TouchKey.svelte';
   import { LiveDecoder, keyTime } from '../lib/audio/live';
   import { engine, type Playback } from '../lib/audio/engine';
@@ -410,7 +412,10 @@
       : { value: 'straight' as const, label: 'Straight key' },
   ]);
 
-  const headline = (v: Verdict) => (v.result === 'pass' ? 'That matches.' : v.result === 'almost' ? 'That is almost right.' : 'Something is missing or wrong.');
+  /** The first thing to put right leads; the rest follow it. */
+  const headline = (v: Verdict) => (v.result === 'pass' ? 'That matches.' : (v.notes[0] ?? 'Part of the reply is missing.'));
+  const others = (v: Verdict) => (v.result === 'pass' ? v.notes : v.notes.slice(1));
+  let speedsOpen = $state(false);
 </script>
 
 <svelte:window onkeydown={onkey} onkeyup={(e) => press(e, false)} onpointerdown={(e) => press(e, true)} onpointerup={(e) => press(e, false)} />
@@ -427,12 +432,7 @@
         <p>BeepBeep uses your callsign, name and location in your replies. Enter them below or use practice details.</p>
         {#if !lesson}<div><Button kind="primary" onclick={() => (practice.on = true)}>Use practice details</Button></div>{/if}
       {/if}
-      <div class="fields">
-        <label><span class="label">Callsign</span><input bind:value={settings.you.call} autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="9V1NE" /></label>
-        <label><span class="label">Name</span><input bind:value={settings.you.name} autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="SAM" /></label>
-        <label><span class="label">Location (QTH)</span><input bind:value={settings.you.qth} autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="SINGAPORE" /></label>
-        <label><span class="label">Region: state, province or country (optional)</span><input bind:value={settings.you.state} autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="NSW, ON, JAPAN" /></label>
-      </div>
+      <StationFields />
       <p class="muted small">
         The lessons put these details into the replies you send, and they are saved in Settings. Leave Region blank for a
         city-state like Singapore.
@@ -447,9 +447,8 @@
       <a class="sim" href={href('qso')}>Go to the QSO simulator</a>
     </div>
     <p class="lead">
-      A QSO is a contact between two stations, and each turn is called an over. These lessons break a standard contact
-      into small steps. You copy what the other station sends, or send your own reply, and BeepBeep checks each answer. It
-      chooses a station when you start a lesson.
+      A QSO is a contact between two stations. Listen to the other station, then type or send your reply. BeepBeep checks
+      each answer.
     </p>
 
     <div class="you">
@@ -460,7 +459,7 @@
     <div class="options">
       <div>
         <span class="label">What to send</span>
-        <Segmented label="What to send" bind:value={settings.qsoHelp} options={[{ value: 'text', label: 'Show the text' }, { value: 'outline', label: 'Show an outline' }, { value: 'none', label: 'Nothing' }]} />
+        <Segmented label="What to send" bind:value={settings.qsoHelp} options={[{ value: 'text', label: 'Show the text' }, { value: 'outline', label: 'Show an outline' }, { value: 'none', label: 'No hint' }]} />
       </div>
       <div>
         <span class="label">Your part</span>
@@ -468,6 +467,11 @@
       </div>
     </div>
     <p class="muted small">You can type your reply or send it with a key. Choose how much of the reply you want to see.</p>
+
+    <div class="speeds">
+      <div><Button expanded={speedsOpen} onclick={() => (speedsOpen = !speedsOpen)}>{speedsOpen ? 'Close speeds' : 'Change speeds'}</Button></div>
+      {#if speedsOpen}<SpeedSteps />{/if}
+    </div>
 
     <ol class="lessons">
       {#each LESSONS as l, i (l.id)}
@@ -493,6 +497,7 @@
       <div class="you"><h2>Your station</h2>{@render station()}</div>
     {:else if !steps.length}
       <p class="lead">{lesson.summary}</p>
+      <div class="speeds"><SpeedSteps /></div>
       <p class="muted">BeepBeep chooses a station when you start, and you can try any step again.</p>
     {:else if finished}
       <p class="big">You finished this lesson.</p>
@@ -585,7 +590,7 @@
         {#if verdict}
           <div class="result {verdict.result}">
             <p class="big">{headline(verdict)}</p>
-            {#if verdict.notes.length}<ul>{#each verdict.notes as n, i (i)}<li>{n}</li>{/each}</ul>{/if}
+            {#if others(verdict).length}<ul>{#each others(verdict) as n, i (i)}<li>{n}</li>{/each}</ul>{/if}
             {#if extras.length}<p class="muted">Not needed here: {extras.join(' ')}.</p>{/if}
           </div>
         {/if}
@@ -704,6 +709,12 @@
 
   .field input {
     width: min(560px, 100%);
+  }
+
+  .speeds {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-1);
   }
 
   .options {

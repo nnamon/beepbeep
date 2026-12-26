@@ -26,7 +26,7 @@
   {:else if settings.input === 'straight'}
     Hold Space on the keyboard to send. A real straight key on a VBand USB adapter works too.
   {:else if straightOnly()}
-    BC lessons in LICW strict mode use the straight key: hold Space, or plug a straight key into a VBand USB adapter. Turn strict mode off in Settings to use paddles.
+    In BC1 and BC2, LICW strict mode hides the paddle options. Hold Space to send, or plug a straight key into a VBand USB adapter.
   {:else}
     Paddles {settings.input === 'iambicA' ? 'A' : 'B'}: press [ or Z for dit and ] or X for dah, or plug paddles into a VBand USB adapter.
   {/if}

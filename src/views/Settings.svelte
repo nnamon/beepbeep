@@ -203,14 +203,13 @@
     <div class="station">
       <label><span class="label">Callsign</span><input id="you-call" class="mono" bind:value={settings.you.call} autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="G4ABC" /></label>
       <label><span class="label">Name</span><input id="you-name" class="mono" bind:value={settings.you.name} autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ANN" /></label>
-      <label><span class="label">QTH</span><input id="you-qth" class="mono" bind:value={settings.you.qth} autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="LEEDS" /></label>
+      <label><span class="label">Location (QTH)</span><input id="you-qth" class="mono" bind:value={settings.you.qth} autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="LEEDS" /></label>
       <label><span class="label">Region (optional)</span><input id="you-region" class="mono" bind:value={settings.you.state} autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="NSW, ON, JAPAN" /></label>
-      <label><span class="label">SKCC member number (optional)</span><input id="you-skcc" class="mono" bind:value={settings.you.skcc} autocapitalize="characters" autocomplete="off" spellcheck="false" /></label>
+      <label><span class="label">SKCC (Straight Key Century Club) member number (optional)</span><input id="you-skcc" class="mono" bind:value={settings.you.skcc} autocapitalize="characters" autocomplete="off" spellcheck="false" /></label>
     </div>
     <p class="muted small">
-      These details appear in QSOs (contacts between stations) and the My station option in Send drill. QTH is your
-      location as you send it; Region (state, province or country) is sent after QTH and in SKCC (Straight Key Century
-      Club), SST (the K1USN slow speed contest), POTA (Parks on the Air) and SOTA (Summits on the Air) exchanges. Leave Region blank for a city-state like Singapore.
+      These details appear in QSOs (contacts between stations) and the My station option in Send drill. QTH means your
+      location; Region (state, province or country) is sent after QTH and in SKCC, SST (the K1USN slow speed contest), POTA (Parks on the Air) and SOTA (Summits on the Air) exchanges. Leave Region blank for a city-state like Singapore.
     </p>
     <div class="field">
       <span class="label">Stations you hear</span>
@@ -244,7 +243,7 @@
       bind:checked={settings.licwStrict}
       onchange={() => (settings.licwAsked = true)}
       label="LICW strict mode"
-      detail="On the LICW track, strict mode hides rhythm drawings and the character reference. In scored copying rounds the written answers appear at the end. Live decoder shows the text after you pause. BC lessons use the straight key."
+      detail="On the LICW track, strict mode hides rhythm drawings and the character reference. In scored copying rounds the written answers appear at the end. Live decoder shows the text after you pause. In BC1 and BC2, strict mode hides the paddle options."
     />
     <Toggle
       bind:checked={settings.licwEnrolled}
@@ -326,7 +325,7 @@
       {#if showRecorder}<VoiceRecorder />{/if}
     {/if}
     {#if canVibrate}
-      <Toggle bind:checked={settings.vibrate} label="Vibrate" detail="Your phone vibrates with each dit and dah while the app sends. This can give an answer away, so it doesn't vibrate in LICW strict mode." />
+      <Toggle bind:checked={settings.vibrate} label="Vibrate" detail="On supported phones, you can feel each dit and dah during playback. This can give an answer away, so it doesn't vibrate in LICW strict mode." />
     {/if}
     <div class="field">
       <span class="label">Light while Morse plays</span>
@@ -349,9 +348,8 @@
   <div class="group">
     <h2 id="set-band-conditions" tabindex="-1">Band conditions</h2>
     <p class="muted small">
-      These conditions apply to Copy drill, Tell two apart, Time to recognise (TTR), Sound surfing, Head copy, Callsign
-      and word sprint, Pocket and the QSO simulator. LICW exercises, Spot the new character, Hear it, send it and Learn QSOs always
-      play clean.
+      These conditions apply to the copying drills, Pocket and the QSO simulator. LICW exercises, Spot the new character,
+      Hear it, send it and Learn QSOs always play without them.
     </p>
     <Segmented label="Noise" bind:value={settings.noise} options={[{ value: 0, label: 'No noise' }, { value: 1, label: 'Light' }, { value: 2, label: 'Moderate' }, { value: 3, label: 'Heavy' }]} />
     <div class="three">
@@ -385,7 +383,7 @@
         ]}
       />
     </div>
-    {#if straightOnly()}<p class="muted small">BC lessons in LICW strict mode use the straight key only. Turn strict mode off to use paddles.</p>{/if}
+    {#if straightOnly()}<p class="muted small">In BC1 and BC2, strict mode hides the paddle options. You can use the microphone, Touch key or Straight key on the keyboard.</p>{/if}
     <p class="muted small">
       Touch key puts a keying pad at the bottom of the screen during sending drills and QSOs. Straight key uses Space (or
       [ and ]); paddles use [ and ] (or Z and X). A real key on a VBand USB adapter works too: left Ctrl keys a straight
@@ -395,7 +393,7 @@
     <Toggle
       bind:checked={settings.headphones}
       label="Headphones"
-      detail="Turn on when using headphones so the microphone stays active while the app sends, letting you interrupt a QSO station. Leave off when using speakers."
+      detail="With headphones, you can keep the microphone on while the other station sends during a QSO (a contact between two stations). Turn this off when using speakers."
     />
     <Slider label="Your turn ends after" bind:value={settings.overTimeout} min={1.5} max={6} step={0.5} unit="s of silence" />
     <div class="field">
@@ -414,7 +412,7 @@
     <Toggle
       bind:checked={settings.keepSends}
       label="Keep recent sends"
-      detail="BeepBeep saves the decoded text and timing of your last 8 sends, so you can replay them in Progress. It does not save audio."
+      detail="Live decoder and Send drill save the text and timing of your last 8 sends. You can replay them in Progress. No audio is saved."
     />
   </div>
 

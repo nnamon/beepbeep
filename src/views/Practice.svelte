@@ -10,7 +10,7 @@
   import { CLASSES, EXERCISE_GROUPS, classById, groupOf, type ClassId } from '../lib/train/classes';
   import Select from '../ui/Select.svelte';
   import Exercise from './drills/Exercise.svelte';
-  import { courseSpeedsInUse, currentLevel, laterStage, receiveSpeeds, trackLevels } from '../lib/train/session';
+  import { courseSpeedsInUse, currentLevel, laterStage, playCw, receiveSpeeds, trackLevels } from '../lib/train/session';
   import type { Step } from '../lib/train/today';
   import { doneBySession, isDone, lastDone, licwStage, nextStep, practised, roundsOf, setRunning, steps, toggle } from '../lib/state/today.svelte';
   import Segmented from '../ui/Segmented.svelte';
@@ -19,6 +19,10 @@
   import CharTiles from '../ui/CharTiles.svelte';
   import CourseStrip from '../ui/CourseStrip.svelte';
   import Readout from '../ui/Readout.svelte';
+  import { soundGate } from '../ui/SoundGate.svelte';
+  import { listed } from '../lib/util/list';
+  import { engine } from '../lib/audio/engine';
+  import { displayToken, signName } from '../lib/morse/code';
   import StartHere from '../ui/StartHere.svelte';
   import Lessons from './Lessons.svelte';
   import PairDrill from './drills/PairDrill.svelte';
@@ -100,7 +104,7 @@
     ] },
     { group: 'Copy', items: [
       { id: 'copy', name: 'Copy drill', text: "Type what you hear, from your lesson's characters or your own text." },
-      { id: 'ifr', name: 'Sound surfing', text: 'Copy a steady stream without pausing.' },
+      { id: 'ifr', name: 'Sound surfing', text: 'Copy a continuous stream with no pauses between words.' },
       { id: 'sprint', name: 'Callsign and word sprint', text: 'The speed rises after a right answer and falls after a miss.' },
       { id: 'comfort', name: 'Comfort session', text: `Copy a round at your comfort speed, ${settings.comfortWpm} wpm.`, href: href('practice', 'copy', 'comfort') },
       { id: 'stretch', name: 'Stretch session', text: `Copy a round at your stretch speed, ${settings.stretchWpm} wpm.`, href: href('practice', 'copy', 'stretch') },
@@ -157,8 +161,9 @@
           <h2 id="ask-h">LICW strict mode</h2>
           <p class="muted">
             Strict mode hides rhythm drawings and the character reference. In copying rounds the written answers appear at
-            the end, and your sending is shown after you pause. In BC1 and BC2 you key with a straight key, not paddles. You can
-            change this in Settings.
+            the end, and your sending is shown after you pause. In BC1 and BC2, strict mode hides the paddle
+            options. You can use the microphone, Touch key or Straight key on the keyboard. You can turn strict mode on or off
+            in Settings.
           </p>
           <div class="ask-actions">
             <Button kind="primary" onclick={() => { settings.licwStrict = true; settings.licwAsked = true; }}>Turn on</Button>
@@ -169,13 +174,21 @@
 
     </section>
 
-    {#if welcome}<div class="wide"><StartHere /></div>{/if}
+    <!-- On an iPhone the bar that turns sound on comes first: one thing to do at a time. -->
+    {#if welcome && !soundGate.shut}<div class="wide"><StartHere spot={next?.to.join('/') === 'practice/familiarity'} /></div>{/if}
 
     <section class="today" aria-labelledby="today-h">
       <div class="today-head">
         <h2 id="today-h">Today</h2>
         <span class="muted">{doneCount} of {required.length} done{#if next}{' · '}about {Math.round(minutesLeft)} min left{/if}</span>
       </div>
+      {#if !later}
+        <!-- On a phone the lesson panel is under Today: which lesson this is, its new sounds, and the way to another. -->
+        <div class="now-lesson">
+          <Button label="Hear {listed(level.added.map((t) => signName(t) || displayToken(t)))}" onclick={() => (engine.stopAll(), void playCw(level.added.join(' '), { plain: true }))}><Icon name="play" size={16} /></Button>
+          <a href={href('practice', 'lessons')}>{level.name}{#if settings.track === 'koch'}{' · '}<span class="mono">{level.added.map(displayToken).join(' ')}</span>{/if}<span class="visually-hidden">, choose another lesson</span><Icon name="forward" size={16} /></a>
+        </div>
+      {/if}
       <!-- One stretch per step, as long as the step takes. -->
       <div class="line" aria-hidden="true">
         {#each required as s (s.id)}<span class:full={isDone(s)} class:now={s.id === next?.id} style:flex-grow={s.minutes}></span>{/each}
@@ -238,14 +251,15 @@
         </div>
       {/if}
       {#if later}
-        <Readout items={[{ label: 'Characters introduced', value: level.known.length }, { label: 'Character speed', value: speeds.charWpm, unit: 'wpm' }, { label: 'Overall', value: speeds.effectiveWpm, unit: 'wpm' }]} />
+        <Readout items={[{ label: 'Characters introduced', value: level.known.length }, { label: 'Character speed', value: speeds.charWpm, unit: 'wpm' }, { label: 'Overall', value: speeds.effectiveWpm, unit: 'wpm' }, { label: 'Your sending', value: settings.sendWpm, unit: 'wpm' }]} />
       {:else}
         <CourseStrip />
         <Readout items={[{ label: 'Character speed', value: speeds.charWpm, unit: 'wpm' }, { label: 'Overall', value: speeds.effectiveWpm, unit: 'wpm' }, { label: 'Your sending', value: settings.sendWpm, unit: 'wpm' }]} />
+      {/if}
         {#if speedsOpen}
           <div class="speeds" id="lesson-speeds">
             {#if courseSpeedsInUse()}
-              <p class="muted">This lesson sets the receive speeds. To choose your own, turn off Use lesson speeds in <a href={href('settings')}>Settings</a>.</p>
+              <p class="muted">This {later ? 'stage' : 'lesson'} sets the receive speeds. To choose your own, turn off Use lesson speeds in <a href={href('settings')}>Settings</a>.</p>
             {:else}
               <Slider label="Character speed" bind:value={settings.charWpm} min={3} least={5} max={45} unit="wpm" onchange={() => (settings.effectiveWpm = Math.min(settings.effectiveWpm, settings.charWpm))} />
               <Slider label="Overall speed" bind:value={settings.effectiveWpm} min={3} max={45} limit={settings.charWpm} unit="wpm" />
@@ -253,10 +267,9 @@
             <Slider label="Your sending speed" bind:value={settings.sendWpm} min={5} max={45} unit="wpm" />
           </div>
         {/if}
-      {/if}
       <div class="more">
         {#if !strict()}<a class="ref" href={href('reference')}>Character reference</a>{/if}
-        {#if !later}<button type="button" class="ref" aria-expanded={speedsOpen} aria-controls="lesson-speeds" onclick={() => (speedsOpen = !speedsOpen)}>{speedsOpen ? 'Close speeds' : 'Change speeds'}</button>{/if}
+        <button type="button" class="ref" aria-expanded={speedsOpen} aria-controls="lesson-speeds" onclick={() => (speedsOpen = !speedsOpen)}>{speedsOpen ? 'Close speeds' : 'Change speeds'}</button>
       </div>
     </section>
 
@@ -542,6 +555,10 @@
     background: var(--ok);
   }
 
+  .now-lesson {
+    display: none;
+  }
+
   .up-name {
     text-wrap: balance;
     font-size: var(--size-big);
@@ -804,6 +821,33 @@
 
     .start :global(.btn) {
       width: 100%;
+    }
+
+    .now-lesson {
+      display: flex;
+      align-items: center;
+      gap: var(--s-1);
+    }
+
+    .now-lesson :global(.btn) {
+      min-height: var(--target-min);
+      min-width: var(--target-min);
+      padding: 0;
+    }
+
+    .now-lesson a {
+      display: flex;
+      flex: 1;
+      align-items: center;
+      gap: 0.3em;
+      min-height: var(--target-min);
+      font-weight: var(--weight-strong);
+      text-decoration: none;
+    }
+
+    .now-lesson a :global(svg) {
+      margin-left: auto;
+      color: var(--muted);
     }
 
     .next .name {

@@ -11,11 +11,13 @@
   import Keyboard, { keysDrawn } from '../../ui/Keyboard.svelte';
   import Typed from '../../ui/Typed.svelte';
   import { practiceClock } from '../../lib/util/clock';
+  import Misses from '../../ui/Misses.svelte';
+  import { href } from '../../lib/state/router.svelte';
   import Compare from '../../ui/Compare.svelte';
   import { engine } from '../../lib/audio/engine';
   import { signal } from '../../lib/state/signal.svelte';
   import { strict } from '../../lib/state/settings.svelte';
-  import { currentLevel, playCw, receiveSpeeds, saveSession } from '../../lib/train/session';
+  import { currentLevel, playCw, receiveSpeeds, saveSession, wait } from '../../lib/train/session';
   import { items } from '../../lib/train/generate';
   import { usesOnly } from '../../lib/train/words';
   import { forControl } from '../../lib/util/keys';
@@ -44,6 +46,8 @@
     tooFew = false;
   });
   let endPerf = 0;
+  /** Done was pressed while it still played: the answer is checked after the last tone. */
+  let early = false;
   /** Bumped for each item and on leaving, so nothing plays after you have moved on. */
   let turn = 0;
 
@@ -79,22 +83,30 @@
 
   async function play(me: number) {
     const mine = ++playing;
+    early = false;
     stage = 'playing';
     endPerf = Infinity;
     const pb = await playCw(item, { charWpm: wpm, effectiveWpm: wpm });
     if (me !== turn || mine !== playing) return;
     endPerf = performance.now() + (pb.startTime - engine.now + pb.duration - 0.2) * 1000;
+    await wait(Math.max(0, endPerf - performance.now()));
+    if (me !== turn || mine !== playing) return;
+    if (early) return submit();
     await pb.done;
     if (me === turn && mine === playing && stage === 'playing') stage = 'typing';
   }
 
   function onkey(k: string) {
     if (stage !== 'typing' && stage !== 'playing') return;
+    if (k === 'DONE') {
+      // Enter with nothing typed before it has finished playing is a stray press.
+      if (performance.now() >= endPerf) submit();
+      else if (typed.length) early = true;
+      return;
+    }
+    early = false;
     if (k === 'DEL') typed.pop();
-    // Enter with nothing typed before it has finished playing is a stray press.
-    else if (k === 'DONE') {
-      if (typed.length || performance.now() >= endPerf) submit();
-    } else if (k !== ' ') typed.push(k);
+    else if (k !== ' ') typed.push(k);
   }
 
   function submit() {
@@ -163,12 +175,18 @@
   leave={log.length && stage !== 'ready' && stage !== 'done' ? { label: 'Finish now', onclick: finishEarly } : undefined}
   answers={stage !== 'ready' ? log.map((l) => (strict() && stage !== 'done' ? 'in' : l.ok ? 'ok' : 'miss')) : undefined}
   total={ROUND}
+  setup={stage === 'ready'}
 >
   {#if stage === 'ready'}
     <Segmented label="Material" bind:value={material} options={[{ value: 'callsigns', label: 'Callsigns' }, { value: 'words', label: 'Words' }]} />
-    <p class="muted">Type each {material === 'callsigns' ? 'callsign' : 'word'} you hear. The round has {ROUND} {material}, and the first plays at {receiveSpeeds().charWpm} wpm. A right answer raises the speed by 2 wpm. A miss lowers it by 2 wpm, down to 5 wpm.</p>
+    <p class="muted">Type each {material === 'callsigns' ? 'callsign' : 'word'} you hear. The round has {ROUND} {material}, and the first plays at {receiveSpeeds().charWpm} wpm. The speed goes up by 2 wpm after a correct answer. After a miss it drops by 2 wpm, down to 5 wpm.</p>
     {#if tooFew}
-      <p>{currentLevel().name} doesn't have enough characters for {material} yet. Switch to {material === 'callsigns' ? 'words' : 'callsigns'}, or try again in a later lesson.</p>
+      {#if buildPool(material === 'callsigns' ? 'words' : 'callsigns').length > 1}
+        <p>{currentLevel().name} doesn't have enough characters for {material} yet. Choose {material === 'callsigns' ? 'Words' : 'Callsigns'} above, or a later lesson.</p>
+      {:else}
+        <p>Your lesson needs more characters for this drill. Choose another lesson or return to Practice.</p>
+        <div class="ways"><Button href={href('practice', 'lessons')}>All lessons</Button><Button href={href('practice')}>Back to Practice</Button></div>
+      {/if}
     {/if}
   {:else if stage === 'done'}
     <Readout
@@ -178,6 +196,7 @@
         { label: 'Copied', value: `${log.filter((l) => l.ok).length} of ${log.length}` },
       ]}
     />
+    <Misses misses={log.filter((l) => !l.ok).map((l) => ({ want: l.item, got: l.got, charWpm: l.wpm }))} />
     <ul class="list">
       <li class="heads" aria-hidden="true"><span>wpm</span><span>Sent</span><span>You typed</span></li>
       {#each log as l, k (k)}
@@ -252,6 +271,12 @@
   .heads {
     color: var(--muted);
     font-size: var(--size-s);
+  }
+
+  .ways {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-1);
   }
 
   .cue {

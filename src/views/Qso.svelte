@@ -62,6 +62,8 @@
   import { href } from '../lib/state/router.svelte';
   import { QsoBot as Bot, FORMATS, reportSent } from '../lib/qso/bot';
   import { whenSent } from '../lib/qso/fields';
+  import { pauseLeft, sendScore } from '../lib/qso/score';
+  import StationFields from '../ui/StationFields.svelte';
   import { practice, SAMPLE } from './QsoLearn.svelte';
   import { endsTurn, words } from '../lib/qso/parse';
   import { buildSchedule } from '../lib/morse/schedule';
@@ -305,7 +307,7 @@
     const quiet = performance.now() - lastKey;
     const limit = armed && armedKey === lastKey ? pauseMs(armed) : settings.overTimeout * 1000;
     // Shown once you have clearly stopped, not between words.
-    handover = !signal.keyDown && quiet > Math.min(700, limit / 2) ? Math.max(0, 1 - quiet / limit) : null;
+    handover = signal.keyDown ? null : pauseLeft(quiet, limit);
     if (armed && armedKey === lastKey && quiet > pauseMs(armed)) void endOver();
     else if (quiet > settings.overTimeout * 1000) void endOver();
   }
@@ -402,8 +404,8 @@
   /** What an empty box says about itself: only that its part is sounding, or came in the reply just finished. */
   const coming = (f: FieldKey): string => {
     if (strict() || stage !== 'running' || copied[f].trim()) return '';
-    if (turn === 'bot') return sounding === f ? 'being sent now' : '';
-    return times[f]?.length ? 'in the last reply' : '';
+    if (turn === 'bot') return sounding === f ? 'Listen now' : '';
+    return times[f]?.length ? 'Sent in the last reply' : '';
   };
 
   async function botSays(turns: BotTurn[], again?: Audio) {
@@ -430,7 +432,8 @@
     sounding = null;
     if (gone || stage !== 'running') return;
     interrupted = false;
-    if (transcriptOn) for (const t of turns) lines.push({ from: 'bot', who: t.who, text: t.text });
+    // Kept with the transcript off too: the results show the whole contact.
+    for (const t of turns) lines.push({ from: 'bot', who: t.who, text: t.text });
     if (bot?.done) return contactOver();
     yourTurn();
   }
@@ -503,7 +506,7 @@
       const s = b.active ?? b.completed[0];
       results = b.done && s ? [{ station: s, copied: { ...copied } }] : [];
     }
-    received = sendScore();
+    received = sendScore(format, b.copied, you);
     const seconds = Math.round((Date.now() - started - away) / 1000);
     elapsed = seconds;
     const overs = lines.filter((l) => l.from === 'you').length;
@@ -606,17 +609,6 @@
     const ks = FIELDS[format];
     const ok = ks.filter((k) => norm(k, c[k]) === norm(k, truth(s, k)) || (k === 'qth' && norm(k, c[k]).startsWith(norm(k, truth(s, k)))));
     return { copy: ok.length / ks.length, ok };
-  }
-
-  function sendScore(): number {
-    if (!bot) return 0;
-    const checks: [string | null, string][] = [];
-    if (you.call) checks.push([bot.copied.call, you.call]);
-    if (you.name && ['ragchew', 'licw', 'skcc', 'sst'].includes(format)) checks.push([bot.copied.name, you.name]);
-    if (you.state && ['skcc', 'sst', 'pota', 'sota'].includes(format)) checks.push([bot.copied.state, you.state]);
-    if (you.skcc && format === 'skcc') checks.push([bot.copied.skcc, you.skcc]);
-    if (!checks.length) return bot.copied.call ? 1 : 0;
-    return checks.filter(([a, b]) => (a ?? '').toUpperCase() === b.toUpperCase()).length / checks.length;
   }
 
   onDestroy(() => {
@@ -756,7 +748,7 @@
         <Slider label="Station overall speed" bind:value={botEff} min={5} max={40} limit={botWpm} unit="wpm" />
         <p class="muted small">Setting overall speed lower than character speed adds extra space between characters.</p>
         {#if format === 'sst'}<p class="muted small">SST runs at 20 wpm or slower.</p>{/if}
-        <Toggle bind:checked={transcriptOn} label="Show transcript" detail="Each transmission appears once it finishes." />
+        <Toggle bind:checked={transcriptOn} label="Show transcript" detail="Each transmission appears once it finishes. The results show the whole contact either way." />
         <div class="field">
           <h3>You</h3>
           {#if practice.on}
@@ -767,13 +759,7 @@
             <p>The station needs a callsign to answer. Enter your details below or use practice details.</p>
             <div><Button onclick={() => (practice.on = true)}>Use practice details</Button></div>
           {/if}
-          <div class="you">
-            <label><span class="label">Callsign</span><input class="mono" bind:value={settings.you.call} autocapitalize="characters" spellcheck="false" placeholder="9V1NE" /></label>
-            <label><span class="label">Name</span><input class="mono" bind:value={settings.you.name} autocapitalize="characters" spellcheck="false" placeholder="SAM" /></label>
-            <label><span class="label">Location (QTH)</span><input class="mono" bind:value={settings.you.qth} autocapitalize="characters" spellcheck="false" placeholder="SINGAPORE" /></label>
-            <label class="wide"><span class="label">Region: state, province or country (optional)</span><input class="mono" bind:value={settings.you.state} autocapitalize="characters" spellcheck="false" placeholder="NSW, ON, JAPAN" /></label>
-            {#if format === 'skcc'}<label><span class="label">SKCC (Straight Key Century Club) member number</span><input class="mono" bind:value={settings.you.skcc} autocapitalize="characters" spellcheck="false" /></label>{/if}
-          </div>
+          <StationFields skcc={format === 'skcc'} />
           <p class="muted small">
             Your details are saved for next time, and you can also edit them under Your station in
             <a href={href('settings')}>Settings</a>. Leave Region blank for a city-state like Singapore so it isn't sent
@@ -837,7 +823,7 @@
         <p class="small muted hand-text">{handover === null ? `Press End my turn, or stop sending for ${settings.overTimeout} seconds.` : 'Your turn is ending. Keep sending to go on.'}</p>
       </div>
     {:else if stage === 'copying'}
-      <p class="note">The contact is finished. Fill in anything you still need to log, then press Score (or use Replay last to hear what they sent last).</p>
+      <p class="note">Enter what you copied, then press Score. Replay last plays the station's last reply.</p>
     {:else if stage === 'paused'}
       <p class="note">
         This QSO paused while you were away. Press Carry on to resume at your turn{interrupted ? ' after their last transmission plays again' : ''},
@@ -888,10 +874,10 @@
           </details>
         {/if}
         {#if transcriptOn || stage === 'ended'}
-          <div class="log" class:empty={!lines.length}>
+          <div class="log" class:empty={!lines.length} class:alone={stage !== 'ended' && latest && lines.length === 1}>
             {#if stage !== 'ended' && lines.length > 1}<p class="small muted">Newest first</p>{/if}
             {#each stage === 'ended' ? lines : [...lines].reverse() as l, k (k)}
-              <div class="line" class:mine={l.from === 'you'}>
+              <div class="line" class:mine={l.from === 'you'} class:pinned={stage !== 'ended' && l === latest}>
                 <span class="who mono muted">{l.from === 'you' ? 'You' : l.who}</span>
                 <TokenText tokens={toks(l.text)} size="m" />
               </div>
@@ -1050,20 +1036,11 @@
     font-size: var(--size-s);
   }
 
-  .you,
   .copy {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    grid-template-columns: 1fr;
     gap: var(--s-1) var(--s-2);
     align-items: end;
-  }
-
-  .you .wide {
-    grid-column: 1 / -1;
-  }
-
-  .copy {
-    grid-template-columns: 1fr;
   }
 
   label {
@@ -1329,6 +1306,12 @@
   @media (max-width: 860px) {
     .line.latest {
       display: flex;
+    }
+
+    /* It is above the boxes already. */
+    .line.pinned,
+    .log.alone {
+      display: none;
     }
 
     .grid,

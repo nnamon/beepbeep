@@ -65,7 +65,7 @@ test('a send drill session, with its fist report, is saved', async ({ page }) =>
   const prompt = (await page.locator('.block').first().locator('p').first().innerText()).trim();
   await key(page, prompt);
   await page.getByRole('button', { name: /Done/ }).click();
-  await expect(page.getByText('Received', { exact: true })).toBeVisible();
+  await expect(page.getByText('BeepBeep read', { exact: true })).toBeVisible();
   // Saved when you leave the drill.
   await page.goto('./#/progress');
   await expect.poll(async () => (await all(page, 'sessions')).map((s) => s.mode)).toContain('send');

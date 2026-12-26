@@ -4,6 +4,12 @@ import { BASE, instrument, played, settings } from './probe';
 import { seed } from './seed';
 
 const phone = (page: Page) => page.viewportSize()!.width <= 760;
+/** On an iPhone the bar that turns sound on comes before Start here. */
+async function soundOn(page: Page) {
+  const gate = page.getByRole('button', { name: 'Turn sound on' });
+  await expect(page.locator('.today')).toBeVisible();
+  if (await gate.isVisible()) await gate.click();
+}
 const kb = (page: Page) => page.getByRole('group', { name: 'Answer keyboard' });
 
 /** The text of the last thing played, once it has played. */
@@ -142,7 +148,8 @@ test('a computer types answers on its own keyboard, and can show the keys', asyn
 
 test('a new user sends with what the device has, and starts by listening', async ({ page }) => {
   await page.goto('./#/practice');
-  await expect(page.getByText('You can practise without a key.')).toBeVisible();
+  await soundOn(page);
+  await expect(page.getByText('You can start without a Morse key.')).toBeVisible();
   const input = await page.evaluate(() => JSON.parse(localStorage.getItem('beepbeep.settings.v1')!).input);
   expect(input).toBe(phone(page) ? 'touch' : 'straight');
 });
@@ -210,7 +217,8 @@ test('Progress: a tile shows what is known about its character', async ({ page }
 test('a new user on a phone sees Start without scrolling', async ({ page }) => {
   test.skip(!phone(page), 'phones only');
   await page.goto('./#/practice');
-  await expect(page.getByText('You can practise without a key.')).toBeVisible();
+  await soundOn(page);
+  await expect(page.getByText('You can start without a Morse key.')).toBeVisible();
   const start = (await page.locator('.today').getByRole('button', { name: /^Start/ }).or(page.locator('.today').getByRole('link', { name: /^Start/ })).first().boundingBox())!;
   const bar = (await page.locator('.tabbar').boundingBox())!;
   expect(start.y + start.height).toBeLessThanOrEqual(bar.y);

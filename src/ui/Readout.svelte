@@ -52,6 +52,11 @@
     margin: 0;
   }
 
+  /* A name on two lines pushes its own figure down, so the figures share the bottom line instead. */
+  .readout > div:not(:has(.note)) .figure {
+    margin-top: auto;
+  }
+
   .figure {
     font-size: var(--size-l);
     font-weight: var(--weight-strong);

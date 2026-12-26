@@ -10,18 +10,23 @@
     want,
     got,
     how = 'typed',
+    small: list = false,
     onunknown,
   }: {
     want: string;
     got: string;
     /** Typed by the learner: what was sent shows large. Sent by the learner: what was received does. */
     how?: 'typed' | 'sent';
+    /** One of several in a list. */
+    small?: boolean;
     /** Pressing the nth character that could not be read. */
     onunknown?: (n: number) => void;
   } = $props();
 
   const words = $derived(compareWords(want, got));
   const long = $derived(textTokens(want).length > 7);
+  /** The longest word, in characters: on a narrow screen the text is only as large as lets it stay on one line. */
+  const longest = $derived(Math.max(1, ...words.map((w) => w.length)));
   const right = $derived(words.every((w) => w.every((c) => c.ok)));
   /** Both sides show when there are two to compare: not for a single character, which the sentence covers, nor for no answer. */
   const both = $derived(!right && textTokens(want).length > 1 && (how === 'sent' || !!textTokens(got).length));
@@ -36,8 +41,8 @@
 
 {#snippet char(t: string)}{#if t === ' '}<span class="gap">gap</span>{:else if t}<span class:prosign={isProsign(t)}>{displayToken(t)}</span>{:else}<span class="none"></span>{/if}{/snippet}
 
-<div class="compare mono" class:long>
-  <span class="visually-hidden">{how === 'typed' ? `It was ${spoken(want)}. You typed ${spoken(got)}.` : `Received ${spoken(got)}. The text was ${spoken(want)}.`}</span>
+<div class="compare mono" class:long class:list style:--n={longest}>
+  <span class="visually-hidden">{how === 'typed' ? `It was ${spoken(want)}. You typed ${spoken(got)}.` : `BeepBeep read ${spoken(got)}. The text was ${spoken(want)}.`}</span>
   {#if both}<span class="sides" aria-hidden="true"><span>{how === 'typed' ? 'Sent' : 'Read'}</span><span>{how === 'typed' ? 'You' : 'Text'}</span></span>{/if}
   <span class="words" aria-hidden={onunknown ? undefined : 'true'}>
     {#each words as w, i (i)}
@@ -45,7 +50,7 @@
         {#each w as c, k (k)}
           <span class="col" class:ok={c.ok}>
             {#if nth[i][k] >= 0 && how === 'sent' && onunknown}
-              <button type="button" class="big" onclick={() => onunknown(nth[i][k])} aria-label="A character that could not be read; play it again">&#9675;</button>
+              <button type="button" class="big" onclick={() => onunknown(nth[i][k])} aria-label="Replay the character BeepBeep could not read">&#9675;</button>
             {:else}<span class="big">{@render char(big(c) === UNKNOWN ? '\u25cb' : big(c))}</span>{/if}
             {#if both}<span class="small">{@render char(small(c) === UNKNOWN ? '\u25cb' : small(c))}</span>{/if}
           </span>
@@ -60,6 +65,9 @@
 
 <style>
   .compare {
+    --full: var(--size-display);
+    --big: clamp(var(--size-l), calc((100vw - 130px) / var(--n) / 0.68), var(--full));
+
     display: flex;
     align-items: flex-start;
     justify-content: center;
@@ -71,7 +79,7 @@
   .sides {
     display: grid;
     flex: none;
-    grid-template-rows: calc(var(--size-display) * 1.15) calc(var(--size-l) * 1.6);
+    grid-template-rows: calc(var(--big) * 1.15) calc(var(--size-l) * 1.6);
     align-items: center;
     color: var(--muted);
     font-family: var(--font-ui);
@@ -79,8 +87,12 @@
     text-align: right;
   }
 
-  .long .sides {
-    grid-template-rows: calc(var(--size-xl) * 1.15) calc(var(--size-l) * 1.6);
+  .long {
+    --full: var(--size-xl);
+  }
+
+  .list {
+    --full: var(--size-big);
   }
 
   .words {
@@ -88,11 +100,7 @@
     flex-wrap: wrap;
     justify-content: center;
     gap: var(--s-1) 0.6em;
-    font-size: var(--size-display);
-  }
-
-  .long .words {
-    font-size: var(--size-xl);
+    font-size: var(--big);
   }
 
   .word {

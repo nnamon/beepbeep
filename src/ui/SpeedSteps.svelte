@@ -2,9 +2,10 @@
   // The receiving speeds, changed where a drill starts, and a word when band
   // conditions are on, so a noisy round is never a surprise.
   import Icon from './Icon.svelte';
+  import { engine } from '../lib/audio/engine';
   import { href } from '../lib/state/router.svelte';
   import { settings } from '../lib/state/settings.svelte';
-  import { courseSpeedsInUse, receiveSpeeds } from '../lib/train/session';
+  import { courseSpeedsInUse, playCw, receiveSpeeds } from '../lib/train/session';
   import { listed } from '../lib/util/list';
 
   let { overall = true }: { overall?: boolean } = $props();
@@ -16,6 +17,10 @@
   function chars(d: number) {
     settings.charWpm = Math.max(5, Math.min(45, settings.charWpm + d));
     settings.effectiveWpm = Math.min(settings.effectiveWpm, settings.charWpm);
+  }
+  function hear() {
+    engine.stopAll();
+    void playCw('PARIS', { charWpm: now.charWpm, effectiveWpm: overall ? now.effectiveWpm : now.charWpm, plain: true });
   }
   function whole(d: number) {
     settings.effectiveWpm = Math.max(3, Math.min(settings.charWpm, settings.effectiveWpm + d));
@@ -37,6 +42,7 @@
   {@render stepper('Character speed', 'characters', now.charWpm, 5, 45, chars)}
   {#if overall}{@render stepper('Overall speed', 'overall', now.effectiveWpm, 3, settings.charWpm, whole)}{/if}
 </div>
+<button type="button" class="hear" onclick={hear}><Icon name="play" size={14} /> Hear this speed</button>
 {#if locked}<p class="muted small">Your lesson sets these speeds. You can choose your own in <a href={href('settings')}>Settings</a>.</p>{/if}
 {#if band.length}<p class="muted small">Band conditions are on: {listed(band)}. You can change them in <a href={href('settings')}>Settings</a>.</p>{/if}
 
@@ -85,7 +91,25 @@
     font-weight: var(--weight-strong);
   }
 
-  button {
+  .hear {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: var(--s-1);
+    min-height: var(--target-min);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font-size: var(--size-s);
+    text-decoration: underline;
+  }
+
+  .hear:hover {
+    color: var(--ink);
+  }
+
+  .set button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -97,11 +121,11 @@
     color: var(--ink);
   }
 
-  button:hover:not(:disabled) {
+  .set button:hover:not(:disabled) {
     background: var(--surface-2);
   }
 
-  button:disabled {
+  .set button:disabled {
     opacity: 0.35;
   }
 

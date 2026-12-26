@@ -47,7 +47,7 @@ test('send drill: key the prompt, see it received', async ({ page }) => {
   const prompt = (await page.locator('.block').first().locator('p').first().innerText()).trim();
   await key(page, prompt);
   await page.getByRole('button', { name: /Done/ }).click();
-  await expect(page.getByText('Received', { exact: true })).toBeVisible();
+  await expect(page.getByText('BeepBeep read', { exact: true })).toBeVisible();
   // Every letter is marked right, and nothing is missing or extra.
   await expect(page.locator('.display .col.ok')).toHaveCount(prompt.replace(/\s+/g, '').length);
   await expect(page.locator('.display .col:not(.ok)')).toHaveCount(0);

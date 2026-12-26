@@ -25,13 +25,13 @@ test('Copy drill, Short phrases: typed right with its space, a phrase is right; 
   await page.waitForTimeout(300);
   for (const c of one) await page.keyboard.press(c === ' ' ? 'Space' : c);
   await page.keyboard.press('Enter');
-  await expect(page.getByText(/^(Right|Missed)$/)).toHaveText('Right');
+  await expect(page.getByText(/^(Right|Missed)$/)).toHaveText('Right', { timeout: 15_000 });
   await page.keyboard.press('Enter');
   const two = await heard(page, 1);
   await page.waitForTimeout(300);
   for (const c of two.replaceAll(' ', '')) await page.keyboard.press(c);
   await page.keyboard.press('Enter');
-  await expect(page.getByText(/^(Right|Missed)$/)).toHaveText('Missed');
+  await expect(page.getByText(/^(Right|Missed)$/)).toHaveText('Missed', { timeout: 15_000 });
 });
 
 // Before: the count moved on to 2 while the first answer was still showing, and
@@ -50,7 +50,7 @@ test('Copy drill: says Listen until the last tone, and the first result is numbe
   await page.keyboard.press('Enter');
   await expect(page.getByText(/^(Right|Missed)$/)).toBeVisible();
   await expect(page.locator('.count')).toHaveText('1 / 20');
-  await expect(page.getByRole('status').filter({ hasText: 'Question 1 of 20.' })).toHaveCount(1);
+  await expect(page.getByRole('status').filter({ hasText: '1 of 20. Missed.' })).toHaveCount(1);
 });
 
 // Before: the time from opening the page counted, and a second round counted the first one again.
@@ -131,7 +131,7 @@ test('Hear it, send it: a slow sender is not cut off, and a miss waits for Next'
   // About 12 seconds of keying at 5 wpm.
   await keySpace(page, 'QQQQ', 5);
   await expect(page.getByRole('button', { name: /^Next/ })).toBeVisible({ timeout: 10_000 });
-  await expect(page.locator('.stage')).toContainText('Received Q Q Q Q');
+  await expect(page.locator('.stage')).toContainText('BeepBeep read Q Q Q Q');
   await page.waitForTimeout(4000);
   await expect(page.getByRole('button', { name: /^Send it again/ })).toBeVisible();
   await page.getByRole('button', { name: /^Next/ }).click();

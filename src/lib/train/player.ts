@@ -148,6 +148,22 @@ export class Player {
     void this.run(this.gen);
   }
 
+  /**
+   * While paused: the current card's Morse once more, without its voice. The
+   * run stays paused, at the same place and with the same playing time.
+   */
+  async again() {
+    if (this.state.phase !== 'paused') return;
+    this.interrupt();
+    const gen = this.gen;
+    const { wpm, fwpm } = this.speeds();
+    const s = await this.deps.cw(this.cards[this.state.index].cw, wpm, fwpm);
+    if (gen !== this.gen) return s.stop();
+    this.sound = s;
+    await s.done;
+    if (gen === this.gen) this.sound = null;
+  }
+
   back() {
     this.jump(Math.max(0, this.state.index - 1));
   }

@@ -16,7 +16,8 @@
   import { FORMATS } from '../lib/qso/bot';
   import Button from '../ui/Button.svelte';
   import DayBars from '../ui/DayBars.svelte';
-  import { advice } from '../lib/train/advice';
+  import { modeName } from '../lib/train/modes';
+  import { advice, ago } from '../lib/train/advice';
   import { byDay, minutesByDay, sendingSeconds } from '../lib/train/daily';
   import { mixedPairs } from '../lib/train/pairs';
   import { encodePart } from '../lib/util/path';
@@ -33,6 +34,9 @@
   let heatOf = $state<'rx' | 'tx'>('rx');
   let days = $state<7 | 30>(30);
   let charTable = $state(false);
+  let recentOpen = $state(false);
+  /** The last 15 sessions, newest first. */
+  const recent = $derived(list.filter((s) => isNum(s.at) && typeof s.mode === 'string').slice(-15).reverse());
   /** On a phone one chart shows at a time. */
   let chart = $state(0);
   let loaded = $state(false);
@@ -72,7 +76,9 @@
   const sent = $derived(points('sentWpm', (s) => s.sentWpm! > 0));
   const ttr = $derived(points('ttrDelay', (s) => s.ttrDelay! > 0));
   const recovery = $derived(points('recovery'));
-  const lastFist = $derived([...list].reverse().map((s) => fistOf(s.fist)).find((f) => f) ?? null);
+  const lastSend = $derived(list.findLast((s) => fistOf(s.fist)) ?? null);
+  const lastFist = $derived(lastSend ? fistOf(lastSend.fist) : null);
+  const lastFistAt = $derived(lastSend && isNum(lastSend.at) ? lastSend.at : Date.now());
 
   const CHARTS = [
     { tab: 'Copying', title: 'Copy practice speed', unit: 'wpm', digits: 0, lower: false, points: () => receive, sending: false },
@@ -94,6 +100,7 @@
       }),
       mixed: mixedPairs(mixes, level.known),
       fist: lastFist,
+      fistAt: lastFistAt,
       tolerance: settings.sendTolerance,
       week: { seconds: week.reduce((a, s) => a + secs(s), 0), sending: week.reduce((a, s) => a + mine(s), 0) },
     });
@@ -114,7 +121,7 @@
     const c = chars.find((x) => x.t === picked);
     if (!c) return null;
     const m = mixes.filter((p) => (p.want === c.t || p.got === c.t) && level.known.includes(p.want) && level.known.includes(p.got)).sort((p, q) => q.count - p.count)[0];
-    return { ...c, mix: m ? (m.want === c.t ? m.got : m.want) : '', from: trackLevels().find((l) => l.added.includes(c.t))?.name ?? '' };
+    return { ...c, mix: m ? (m.want === c.t ? m.got : m.want) : '', from: trackLevels().find((l) => l.added.includes(c.t)) ?? null };
   });
   const charRows = $derived(chars.filter((c) => c.r || c.x));
   const pct = (v: number | null | undefined) => (v === null || v === undefined ? 'no data' : `${Math.round(v * 100)}%`);
@@ -160,7 +167,12 @@
 
   {#if loaded && !list.length}
     <div class="empty">
-      <p>Complete a practice session to see your results.</p>
+      <p>Complete a practice session to see your results. This is what appears here:</p>
+      <ul class="muted">
+        <li>Your practice minutes each day, and your speeds for copying and sending.</li>
+        <li>Your accuracy for each character, and the characters you mix up most.</li>
+        <li>The timing of your sending, and a log of your QSOs (contacts between two stations).</li>
+      </ul>
       <Button kind="primary" href={href('practice')}>Go to Practice</Button>
     </div>
   {/if}
@@ -171,7 +183,7 @@
       <ol class="tips">
         {#each tips as t (t.id)}
           <li>
-            <div><strong>{t.title}</strong><span class="muted">{t.why}</span></div>
+            <div><strong>{t.title}</strong><span class="muted">{t.why}</span>{#each t.lines ?? [] as l (l)}<span class="num">{l}</span>{/each}</div>
             <Button href={href(...t.to)}>{t.action}</Button>
           </li>
         {/each}
@@ -186,7 +198,7 @@
       items={[
         { label: 'Minutes, 7 days', value: minutes },
         { label: 'Sessions, 7 days', value: week.length },
-        { label: 'Sending practice', value: sendShare === null ? 'no data yet' : `${sendShare}%`, note: 'aim 20% or more', tone: sendShare !== null && sendShare >= 20 ? 'ok' : '' },
+        { label: 'Sending, 7 days', value: sendShare === null ? 'no data yet' : `${sendShare}%`, unit: sendShare === null ? '' : 'of your practice' },
         { label: 'QSOs', value: log.length },
       ]}
     />
@@ -226,7 +238,7 @@
         {heatOf === 'rx' ? 'How accurately you copied each character' : 'How accurately the decoder read each character you sent'} over the
         last {days} days. Characters with the lowest accuracy come first. BeepBeep uses up to your last 500 answers for each character.
       </p>
-      {#if charRows.length}<button type="button" class="tbtn" onclick={() => (charTable = !charTable)}>{charTable ? 'Heatmap' : 'Table'}</button>{/if}
+      {#if charRows.length}<button type="button" class="tbtn" onclick={() => (charTable = !charTable)}>{charTable ? 'Colour chart' : 'Table'}</button>{/if}
     </div>
     {#if charTable && charRows.length}
       <!-- A region that scrolls sideways must take keyboard focus (WCAG 2.1.1). -->
@@ -264,10 +276,10 @@
           <div class="detail">
             <span class="mono big" class:prosign={isProsign(detail.t)}>{displayToken(detail.t)}</span>
             <p>
-              {#if detail.r}You copied {Math.round(detail.r.accuracy * detail.r.n)} of {detail.r.n} correctly ({pct(detail.r.accuracy)}){detail.r.value ? `, and took ${(detail.r.value / 1000).toFixed(1)} seconds to answer` : ''}.{:else}You haven't copied this character in the last {days} days.{/if}
+              {#if detail.r}You copied {Math.round(detail.r.accuracy * detail.r.n)} of {detail.r.n} correctly ({pct(detail.r.accuracy)}){detail.r.value ? `. Your average answer time was ${(detail.r.value / 1000).toFixed(1)} seconds` : ''}.{:else}You haven't copied this character in the last {days} days.{/if}
               {#if detail.x}BeepBeep read {Math.round(detail.x.accuracy * detail.x.n)} of the {detail.x.n} you sent correctly ({pct(detail.x.accuracy)}).{:else}You haven't sent this character in the last {days} days.{/if}
               {#if detail.mix}You mix it up most often with <span class="mono">{displayToken(detail.mix)}</span>.{/if}
-              {#if detail.from}It came in with <a href={href('practice', 'lessons')}>{detail.from}</a>.{/if}
+              {#if detail.from}You first met this character in <a href={href('practice', 'lessons', encodePart(detail.from.id))}>{detail.from.name}</a>.{/if}
             </p>
             <div class="detail-acts">
               <Button onclick={() => playCw(detail!.t, { plain: true })}>Hear it</Button>
@@ -290,12 +302,13 @@
       <ul class="pairs">
         {#each pairs as p (p.pair)}
           <li>
-            <span class="muted">You typed</span><TokenText tokens={[{ t: p.got }]} size="m" /><span class="muted">instead of</span><TokenText tokens={[{ t: p.want }]} size="m" />
-            <span class="num muted">{times(p.count)}</span>
+            <span class="said"><span class="muted">You typed</span> <TokenText tokens={[{ t: p.got }]} size="m" /> <span class="muted">instead of</span> <TokenText tokens={[{ t: p.want }]} size="m" /> <span class="num muted">{times(p.count)}</span></span>
+            <span class="acts">
             <button type="button" class="play" onclick={() => playPair(p.want, p.got)}>Play both</button>
             {#if level.known.includes(p.want) && level.known.includes(p.got)}
               <a class="play" href={href('practice', 'pair', encodePart(p.want), encodePart(p.got))}>Practise<span class="visually-hidden"> {displayToken(p.want)} and {displayToken(p.got)}</span></a>
             {/if}
+            </span>
           </li>
         {/each}
       </ul>
@@ -309,7 +322,7 @@
       {#if slipPairs.length}
         <ul class="slips">
           {#each slipPairs as [d, n] (d)}
-            <li><span class="mono">{d}</span> <span class="num muted">{times(n)}</span></li>
+            <li><span class="mono">{d}</span>{' '}<span class="muted" aria-hidden="true">·</span>{' '}<span class="num muted">{times(n)}</span></li>
           {/each}
         </ul>
       {/if}
@@ -319,14 +332,14 @@
 
   {#if lastFist}
     <div class="block">
-      <h2>Your latest sending timing</h2>
+      <h2>Timing of your last send</h2>
       <div class="gauges">
         <TimingGauge label="Gap between words" value={lastFist.wordGap ?? null} aim={7} low={ok.wordGap[0]} high={ok.wordGap[1]} unit="units" />
         <TimingGauge label="Gap between letters" value={lastFist.charGap ?? null} aim={3} low={ok.charGap[0]} high={ok.charGap[1]} unit="units" />
         <TimingGauge label="Dah length in dits" value={lastFist.dahRatio ?? null} aim={3} low={ok.dahRatio[0]} high={ok.dahRatio[1]} none="not measured" />
         <TimingGauge label="Dit to gap inside a letter" value={lastFist.weighting ?? null} aim={1} low={ok.weighting[0]} high={ok.weighting[1]} digits={2} none="not measured" />
       </div>
-      <p>Speed: <span class="num">{lastFist.wpm.toFixed(0)}</span> wpm</p>
+      <p>Speed: <span class="num">{lastFist.wpm.toFixed(0)}</span> wpm. You sent this {ago(lastFistAt)}.</p>
       <p class="muted small">One unit equals one dit at your sending speed.</p>
     </div>
   {/if}
@@ -353,6 +366,24 @@
     </div>
   {:else if list.length}
     <p class="muted small">Turn on <a href={href('settings')}>Keep recent sends</a> to replay your last 8 sends here.</p>
+  {/if}
+
+  {#if recent.length}
+    <div class="block">
+      <div><Button expanded={recentOpen} onclick={() => (recentOpen = !recentOpen)}>{recentOpen ? 'Hide recent sessions' : 'Show recent sessions'}</Button></div>
+      {#if recentOpen}
+        <h2>Recent sessions</h2>
+        <ul class="recent">
+          {#each recent as s, i (s.id ?? i)}
+            <li>
+              <span class="what">{modeName(s)}</span>
+              <span class="muted small">{time(s.at)}</span>
+              <span class="num muted small">{[secs(s) < 60 ? `${secs(s)} s` : `${Math.round(secs(s) / 60)} min`, isNum(s.accuracy) ? `${Math.round(s.accuracy * 100)}% right` : '', isNum(s.wpm) && s.wpm > 0 ? `${Math.round(s.wpm)} wpm` : ''].filter(Boolean).join(' · ')}</span>
+            </li>
+          {/each}
+        </ul>
+      {/if}
+    </div>
   {/if}
 
   {#if log.length}

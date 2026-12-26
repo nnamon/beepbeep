@@ -6,15 +6,17 @@
   import { settings } from '../lib/state/settings.svelte';
   import TimingGauge from './TimingGauge.svelte';
 
-  let { report, note = '' }: { report: FistReport | null; note?: string } = $props();
+  let { report, note = '' }: { report: FistReport | null; /** Null: the screen shows the note itself. */ note?: string | null } = $props();
   const ok = $derived(okRanges(settings.sendTolerance));
 </script>
 
 <div class="panel">
-  <div>
-    <h3>Timing note</h3>
-    <p class="note">{note || 'Send a few characters to see your timing.'}</p>
-  </div>
+  {#if note !== null}
+    <div>
+      <h3>Timing note</h3>
+      <p class="note">{note || 'Send a few characters to see your timing.'}</p>
+    </div>
+  {/if}
   {#if report}
     <div class="gauges">
       <TimingGauge label="Gap between words" value={report.wordGap} aim={7} low={ok.wordGap[0]} high={ok.wordGap[1]} unit="units" />

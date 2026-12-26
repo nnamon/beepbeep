@@ -1,19 +1,20 @@
 <script lang="ts">
   // For someone who has just opened BeepBeep: one line on what Start does, and
   // a test sound. How they will send can wait until a drill needs a key.
-  import { soundGate } from './SoundGate.svelte';
   import Button from './Button.svelte';
   import { playCw } from '../lib/train/session';
   import { href } from '../lib/state/router.svelte';
   import { settings } from '../lib/state/settings.svelte';
+
+  /** The first step is Spot the new character, which has its own Play. */
+  let { spot = false }: { spot?: boolean } = $props();
 </script>
 
-<section class="start" class:one={soundGate.shut} aria-labelledby="start-h">
+<section class="start" aria-labelledby="start-h">
   <h2 id="start-h">Start here</h2>
-  <p>Press Start to open your first exercise. You can practise without a key. The <a href={href('guide')}>Guide</a> explains the rest.</p>
+  <p>You can start without a Morse key. {spot ? 'Press Start, then Play to hear the first sound.' : "Press Start to open today's first step."} The <a href={href('guide')}>Guide</a> explains each part of BeepBeep.</p>
   <div class="acts">
-    <!-- iOS has its own button for the sound until it has been pressed once. -->
-    {#if !soundGate.shut}<Button onclick={() => playCw('V', { plain: true })}>Check sound</Button>{/if}
+    <Button onclick={() => playCw('V', { plain: true })}>Check sound</Button>
     <Button kind="quiet" onclick={() => (settings.guideSeen = true)}>Dismiss</Button>
   </div>
 </section>
@@ -47,17 +48,6 @@
       height: 1px;
       overflow: hidden;
       clip-path: inset(50%);
-    }
-
-    /* One button only: it fits beside the sentence. */
-    .one {
-      flex-wrap: nowrap;
-      gap: var(--s-1);
-    }
-
-    .one p {
-      flex-basis: 0;
-      font-size: var(--size-s);
     }
   }
 </style>

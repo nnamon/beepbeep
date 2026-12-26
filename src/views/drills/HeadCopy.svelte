@@ -6,6 +6,7 @@
   import { onDestroy } from 'svelte';
   import DrillFrame from '../../ui/DrillFrame.svelte';
   import Display from '../../ui/Display.svelte';
+  import Icon from '../../ui/Icon.svelte';
   import Button from '../../ui/Button.svelte';
   import SpeedSteps from '../../ui/SpeedSteps.svelte';
   import Toggle from '../../ui/Toggle.svelte';
@@ -144,8 +145,13 @@
     { key: 'wx', label: 'Weather' },
   ];
   const sent = (k: Exclude<Field, 'ask'>) => (!id ? '' : k === 'qth' ? `${id.qth} ${id.state}`.trim() : id[k]);
+  /** The sentence of the message that held an answer. */
+  const PART: Record<Field, number> = { name: 1, qth: 2, rig: 3, ant: 3, wx: 4, ask: 5 };
+  const sentence = (k: Field) => text.split(' = ')[PART[k]].replace(/ K$/, '');
   const score = $derived(Object.values(marks).filter(Boolean).length);
 </script>
+
+{#snippet part(k: Field)}<button type="button" class="part" onclick={() => (engine.stopAll(), void playCw(sentence(k), at))} aria-label="Hear the part about {k === 'ask' ? 'the question' : fields.find((f) => f.key === k)!.label}"><Icon name="play" size={14} /> Hear this part</button>{/snippet}
 
 {#snippet speed()}<div class="speed"><h2>Speed</h2><SpeedSteps /></div>{/snippet}
 
@@ -154,14 +160,14 @@
   eyebrow={speedShort(speeds.charWpm, speeds.effectiveWpm)}
   side={stage === 'ready' ? speed : undefined}
   sideFirst
+  setup={stage === 'ready'}
   running={stage === 'playing' || stage === 'questions'}
   progress={stage === 'playing' ? gone : null}
 >
   {#if stage === 'ready'}
     <div class="intro">
       <p class="muted">
-        A station tells you about itself, as it would in a QSO (a contact between two stations). Its message stays hidden
-        while it plays. Listen to the end, then answer 6 questions about what it sent.
+        Listen to one station's part of a QSO (a contact between two stations). Then answer 6 questions about what it sent.
       </p>
       <Toggle bind:checked={notesAllowed} label="Allow notes" detail="You can write up to 3 words while you listen." />
     </div>
@@ -194,7 +200,7 @@
             autocomplete="off"
             spellcheck="false"
           />
-          {#if stage === 'done'}<span class="mark" class:ok={marks[f.key]}>{marks[f.key] ? 'Copied' : 'Missed'}</span>{#if !marks[f.key]}<span class="was">It was <span class="mono">{sent(f.key)}</span></span>{/if}{/if}
+          {#if stage === 'done'}<span class="mark" class:ok={marks[f.key]}>{marks[f.key] ? 'Copied' : 'Missed'}</span>{#if !marks[f.key]}<span class="was">It was <span class="mono">{sent(f.key)}</span></span>{@render part(f.key)}{/if}{/if}
         </label>
       {/each}
       <fieldset class="q">
@@ -204,7 +210,7 @@
             <label><input type="radio" name="ask" value={a.label} bind:group={answers.ask} disabled={stage === 'done'} /> {a.label}</label>
           {/each}
         </div>
-        {#if stage === 'done'}<span class="mark" class:ok={marks.ask}>{marks.ask ? 'Copied' : 'Missed'}</span>{#if !marks.ask}<span class="was">They asked about: {ask.label.toLowerCase()}</span>{/if}{/if}
+        {#if stage === 'done'}<span class="mark" class:ok={marks.ask}>{marks.ask ? 'Copied' : 'Missed'}</span>{#if !marks.ask}<span class="was">They asked about: {ask.label.toLowerCase()}</span>{@render part('ask')}{/if}{/if}
       </fieldset>
       {#if stage === 'questions'}<Button kind="primary" type="submit">Check</Button>{/if}
     </form>
@@ -315,6 +321,20 @@
 
   .was {
     font-size: var(--size-s);
+  }
+
+  .part {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: var(--s-1);
+    min-height: var(--target-min);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font-size: var(--size-s);
+    text-decoration: underline;
   }
 
   .mark.ok {

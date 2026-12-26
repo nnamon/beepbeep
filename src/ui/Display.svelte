@@ -91,6 +91,7 @@
     align-items: center;
     gap: var(--s-1);
     font-weight: var(--weight-strong);
+    transition: color var(--transition);
   }
 
   .rx .what,

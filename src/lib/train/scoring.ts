@@ -229,3 +229,8 @@ export function rhythmWords(want: string, got: string): { want: [number, number]
   }
   return { want: [w, w], got: [g, g] };
 }
+
+/** Time spent keying one answer: from the first press to the last release. Nothing keyed is no time, however long the wait. */
+export function keyedMs(first: number, last: number): number {
+  return first > 0 ? Math.max(0, last - first) : 0;
+}

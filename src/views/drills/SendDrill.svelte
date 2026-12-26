@@ -3,7 +3,7 @@
   // then what you meant, one note, and your rhythm beside the standard (not in
   // LICW strict mode).
   import { onDestroy } from 'svelte';
-  import DrillFrame from '../../ui/DrillFrame.svelte';
+  import DrillFrame, { upright } from '../../ui/DrillFrame.svelte';
   import Display from '../../ui/Display.svelte';
   import Compare from '../../ui/Compare.svelte';
   import { displayToken } from '../../lib/morse/code';
@@ -99,10 +99,9 @@
       return;
     }
     const known = new Set(currentLevel().known);
-    const useKnown = material === 'characters' || material === 'groups' ? known : known.size >= 26 ? null : known;
     const kind = material === 'characters' ? 'groups' : material === 'station' ? 'phrases' : material;
     // Only what uses your lesson's characters; callsigns otherwise fall back to any.
-    const list = items(rng, kind, useKnown, kind === 'groups' ? 3 : 1).filter((x) => !useKnown || usesOnly(x, useKnown));
+    const list = items(rng, kind, known, kind === 'groups' ? 3 : 1).filter((x) => usesOnly(x, known));
     fellBack = !list.length;
     prompt = list.length ? list.join(' ') : items(rng, 'groups', known, 3).join(' ');
   }
@@ -247,12 +246,12 @@
     const std = buildSchedule(prompt.split(' ').slice(at.want[0], at.want[1] + 1).join(' '), { charWpm: report.wpm, leadIn: 0, tail: 0 });
     return [
       {
-        label: 'yours',
+        label: 'Yours',
         marks: mine.flatMap((c) => c.marks.map((m) => ({ start: m.start, end: m.end }))),
         chars: mine.filter((c) => c.marks.length).map((c) => ({ token: c.token ?? '○', start: c.marks[0].start, end: c.marks[c.marks.length - 1].end })),
         tone: 'tx',
       },
-      { label: 'standard', marks: std.marks, chars: std.chars, style: 'outline' },
+      { label: 'Standard', marks: std.marks, chars: std.chars, style: 'outline' },
     ];
   }
 
@@ -263,6 +262,16 @@
 
   async function hearStandard() {
     await engine.playText(prompt, { charWpm: Math.round(report?.wpm ?? settings.sendWpm), pitch: settings.pitch });
+  }
+
+  /** Ends the session: what you sent is saved, and the choices come back. */
+  function stop() {
+    end();
+    live = null;
+    n = correctTotal = tokenTotal = 0;
+    lastFist = report = null;
+    engine.stopAll();
+    stage = 'ready';
   }
 
   function end() {
@@ -279,6 +288,7 @@
         wpm: settings.sendWpm,
         sentWpm: lastFist?.wpm,
         fist: lastFist,
+        own: material === 'text',
       });
     }
   }
@@ -289,6 +299,11 @@
   });
 
   function onKey(e: KeyboardEvent) {
+    if (e.key === 'Escape' && stage !== 'ready') {
+      e.preventDefault();
+      stop();
+      return;
+    }
     if (forControl(e)) return;
     if (e.key === 'Enter') {
       e.preventDefault();
@@ -308,7 +323,10 @@
   count={n ? `${n} sent` : ''}
   running={stage !== 'ready'}
   review={stage === 'review'}
+  flow
   sideFirst={stage === 'ready'}
+  setup={stage === 'ready'}
+  leave={stage === 'ready' ? undefined : { label: 'Stop', onclick: stop }}
 >
   {#if stage === 'ready'}
     <div class="intro">
@@ -328,27 +346,28 @@
         <p class="muted">Add your callsign under Your station in <a href={href('settings')}>Settings</a> to practise your own details. Until then, the drill uses practice phrases.</p>
       {/if}
       {#if material === 'text'}<TextPicker bind:texts value={textId} perLine onchange={(id) => ((settings.exercisePrefs.send = { ...settings.exercisePrefs.send, text: id }), (line = 0))} />{/if}
-      <p class="muted">Send the text on screen, then press Done to see what BeepBeep read. It also checks your sending after {settings.overTimeout} seconds of silence.</p>
+      <p class="muted">Send the text on screen, then press Done to check your sending. After {settings.overTimeout} seconds of silence, BeepBeep checks it automatically. It may ignore a short sound.</p>
       <InputHelp />
     </div>
   {:else if stage === 'sending'}
     <div class="block">
-      {#snippet tape()}<KeyTape live={() => live} />{/snippet}
+      {#snippet tape()}
+        <div class="read" aria-live="polite">
+          <span class="label">Read so far</span>
+          {#if liveTokens.length}<TokenText tokens={liveTokens} size="l" />{:else}<span class="muted">Nothing yet</span>{/if}
+        </div>
+        <KeyTape live={() => live} />
+      {/snippet}
       <Display foot={strict() ? undefined : tape} label="Send" tone="tx" live meta="{settings.sendWpm} wpm">
         <TokenText tokens={asked} graded size={prompt.length > 12 ? 'xl' : 'display'} />
       </Display>
       {#if ignored && !liveTokens.length}<p class="muted" role="status">BeepBeep heard only a short sound and ignored it. Send the whole text, then press Done.</p>{/if}
       {#if fellBack}<p class="muted issue">Your lesson doesn't have enough characters for {material === 'station' ? 'phrases' : material} yet, so the drill uses groups.</p>{/if}
     </div>
-    {#if !strict()}
-      <div class="block live" aria-live="polite">
-        <span class="label">Read so far</span>
-        {#if liveTokens.length}<TokenText tokens={liveTokens} size="l" />{:else}<p class="muted">Nothing yet.</p>{/if}
-      </div>
-    {/if}
   {:else}
     <div class="block">
-      <Display label="Received" tone={received === prompt ? 'ok' : 'miss'} meta={report ? `${report.wpm.toFixed(0)} wpm` : ''}>
+      {#snippet bars()}<RhythmView rows={rhythm} unit={1.2 / (report?.wpm || settings.sendWpm)} />{/snippet}
+      <Display foot={rhythm.length && !strict() ? bars : undefined} label="BeepBeep read" tone={received === prompt ? 'ok' : 'miss'} meta={report ? `${report.wpm.toFixed(0)} wpm` : ''}>
         {#if received.trim()}<Compare want={prompt} got={received} how="sent" onunknown={(k) => (inspecting = unknownMarks[k] ?? [])} />
         {:else}
           <p>BeepBeep didn't read any Morse. Check your input, then send it again.</p>
@@ -356,20 +375,15 @@
         {/if}
       </Display>
       {#if received.trim()}<p>{matched.n} of {matched.of} characters matched.</p>{/if}
+      {#if note}<p class="note">{note}</p>{/if}
       {#each [...new Set(issues.map(describeIssue))] as text (text)}<p class="issue muted">{text}</p>{/each}
     </div>
     {#if inspecting}<Inspect marks={inspecting} onclose={() => (inspecting = null)} />{/if}
-    {#if rhythm.length && !strict()}
-      <div class="block">
-        <span class="label">Rhythm</span>
-        <RhythmView rows={rhythm} unit={1.2 / (report?.wpm || settings.sendWpm)} />
-      </div>
-    {/if}
   {/if}
 
   {#snippet side()}
     {#if stage === 'ready'}<div class="speed"><h2>Speed</h2><Slider label="Your sending" bind:value={settings.sendWpm} min={5} max={45} unit="wpm" /></div>
-    {:else}<FistPanel {report} {note} />{/if}
+    {:else if stage === 'sending' || report}<FistPanel {report} note={stage === 'review' ? null : note} />{/if}
   {/snippet}
 
   {#snippet footer()}
@@ -377,11 +391,13 @@
       <Button kind="primary" onclick={() => begin()} hint="Enter" disabled={material === 'text' && !ownLines.length}>Start</Button>
     {:else if stage === 'sending'}
       <Button kind="primary" onclick={finish} hint="Enter">Done</Button>
+      {#if !upright.current}<Button kind="quiet" onclick={stop} hint="Esc">Stop</Button>{/if}
     {:else}
       <Button kind="primary" onclick={() => begin()} hint="Enter">Next</Button>
       <Button onclick={() => begin(false)} hint="A">Send it again</Button>
       <Button onclick={replayMine} hint="R">Replay mine</Button>
       <Button onclick={hearStandard} hint="S">Play standard</Button>
+      {#if !upright.current}<Button kind="quiet" onclick={stop} hint="Esc">Stop</Button>{/if}
     {/if}
   {/snippet}
 </DrillFrame>
@@ -404,9 +420,21 @@
     gap: var(--s-1);
   }
 
-  .live {
-    padding-top: var(--s-2);
-    border-top: var(--hairline) solid var(--line);
+  .read {
+    display: flex;
+    align-items: baseline;
+    gap: var(--s-2);
+    min-height: var(--s-4);
+    margin-bottom: var(--s-1);
+  }
+
+  .read .label {
+    flex: none;
+  }
+
+  .note {
+    font-size: var(--size-l);
+    line-height: 1.35;
   }
 
   .issue {

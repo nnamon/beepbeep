@@ -52,3 +52,27 @@ export function firstMistake(want: string, got: string, how: 'typed' | 'sent'): 
   const more = wrong.length - 1;
   return more ? `${text} There ${more === 1 ? 'is 1 other difference' : `are ${more} other differences`}.` : text;
 }
+
+/**
+ * The mistakes in a long answer, each with the 3 characters either side of it.
+ * Mistakes that close together share one window. Extra characters count too.
+ */
+export function missWindows(want: string, got: string, around = 3): { want: string; got: string }[] {
+  const ops = align(textTokens(want), textTokens(got));
+  const spans: [number, number][] = [];
+  ops.forEach((o, i) => {
+    if (o.op === 'match') return;
+    const a = Math.max(0, i - around);
+    const b = Math.min(ops.length - 1, i + around);
+    const last = spans[spans.length - 1];
+    if (last && a <= last[1] + 1) last[1] = b;
+    else spans.push([a, b]);
+  });
+  return spans.map(([a, b]) => {
+    const part = ops.slice(a, b + 1);
+    return {
+      want: part.map((o) => (o.op === 'ins' ? '' : o.want)).join('').trim(),
+      got: part.map((o) => (o.op === 'del' ? '' : o.got)).join('').trim(),
+    };
+  });
+}

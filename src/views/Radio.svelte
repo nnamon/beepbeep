@@ -218,6 +218,7 @@
   let devices = $state<{ value: string; label: string }[]>([]);
   /** While listening, the device list shows only after Change device. */
   let changing = $state(false);
+  let sizing = $state(false);
   async function listDevices() {
     const all = await engine.inputDevices().catch(() => []);
     if (!gone)
@@ -292,8 +293,8 @@
     const listed = signals.length;
     const chars = `${total.toLocaleString('en-GB')} characters will be lost (use Save all signals first if you want to keep them).`;
     if (!unlisted) return listed === 1 ? `Clear this signal and its text? ${chars}` : `Clear all ${listed} signals and their text? ${chars}`;
-    const old = unlisted === 1 ? '1 earlier signal is off-screen but still saved for export.' : `${unlisted} earlier signals are off-screen but still saved for export.`;
-    return `Clear all ${listed + unlisted} signals (${listed} on screen)? ${old} ${chars}`;
+    const old = unlisted === 1 ? '1 earlier signal is no longer listed, but its text is still in Save all signals.' : `${unlisted} earlier signals are no longer listed, but their text is still in Save all signals.`;
+    return `Clear all ${listed + unlisted} signals (${listed} listed)? ${old} ${chars}`;
   }
 
   function clear() {
@@ -425,7 +426,7 @@
   </div>
 
   {#if !secure}
-    <p class="warn">The microphone needs a secure (https) page. Open BeepBeep from its https address.</p>
+    <p class="warn">Open BeepBeep over HTTPS to use the microphone.</p>
   {/if}
   <p class="status" class:warn={!!error} role="status">{status}</p>
 
@@ -452,7 +453,7 @@
     <!-- Until a signal is heard: what to do, in plain text. The reading box comes with the first signal. -->
     <div class="intro">
       {#if starting}
-        <p>Starting the microphone. Allow access if your browser asks.</p>
+        <p>BeepBeep is starting the microphone. Allow access if your browser asks.</p>
       {:else if listening}
         <p>
           BeepBeep is listening. It hasn't heard any Morse yet. If nothing appears, turn up your radio or move the {device}
@@ -461,7 +462,7 @@
       {/if}
       <!-- The detector's limits (detector.ts: at most 8 channels; peaks closer than findTuning.mergeHz share one). -->
       <p class="muted">
-        BeepBeep reads up to 8 signals at the same time. Stations less than 25 Hz apart are read as one signal. Pitch is
+        BeepBeep reads up to 8 signals at the same time. BeepBeep treats signals less than 25 Hz apart as one signal. Pitch is
         shown in Hz and speed in wpm (words per minute).
       </p>
       {#if devices.length > 1}
@@ -488,7 +489,10 @@
           {#if strength(followed)}
             <span class="bars" aria-hidden="true">{#each [1, 10, 20, 35] as db (db)}<span class:full={followed.snr >= db}></span>{/each}</span>
           {/if}
+          <!-- On a phone the size is chosen beside the text it changes. -->
+          <button type="button" class="sizer" aria-expanded={sizing} onclick={() => (sizing = !sizing)}>Text size</button>
         </div>
+        {#if sizing}<div class="field phone-size">{@render sizes()}</div>{/if}
 
         <!-- The box and, while you read back, Show newest under it: the button covers no text. -->
         <div class="frame">
@@ -496,7 +500,7 @@
           <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
           <div class="box text-{settings.radioText}" class:reading={!stick} bind:this={box} onscroll={onScroll} tabindex="0" role="region" aria-label={`Text from the signal at ${Math.round(followed.pitch)} Hz`}>
             {#if !followed.text && !followed.pending}
-              <p class="none">Nothing has been read from this signal yet.</p>
+              <p class="none">BeepBeep has not read any text at this pitch yet.</p>
             {:else}
               {#each view.lines as line, i (i)}
                 {#if i < view.lines.length - 1}
@@ -564,23 +568,11 @@
         {#if unlisted}
           <p class="small muted">
             {unlisted === 1
-              ? '1 earlier signal is no longer listed, but its text is included in Save all signals.'
-              : `${unlisted} earlier signals are no longer listed, but their text is included in Save all signals.`}
+              ? 'Save all signals includes 1 earlier signal that no longer appears in the list.'
+              : `Save all signals includes ${unlisted} earlier signals that no longer appear in the list.`}
           </p>
         {/if}
-        <div class="field">
-          <span class="label">Text size</span>
-          <Segmented
-            label="Text size"
-            bind:value={settings.radioText}
-            options={[
-              { value: 'auto', label: 'Auto' },
-              { value: 'small', label: 'Small' },
-              { value: 'medium', label: 'Medium' },
-              { value: 'large', label: 'Large' },
-            ]}
-          />
-        </div>
+        <div class="field wide-size">{@render sizes()}</div>
         {#if devices.length > 1}
           {#if listening && !changing}<div class="back-auto"><Button kind="quiet" onclick={() => (changing = true)}>Change device</Button></div>
           {:else}{@render chooser()}{/if}
@@ -602,6 +594,20 @@
     {#each said as s (s.n)}<p>{s.text}</p>{/each}
   </div>
 </section>
+
+{#snippet sizes()}
+  <span class="label">Text size</span>
+  <Segmented
+    label="Text size"
+    bind:value={settings.radioText}
+    options={[
+      { value: 'auto', label: 'Auto' },
+      { value: 'small', label: 'Small' },
+      { value: 'medium', label: 'Medium' },
+      { value: 'large', label: 'Large' },
+    ]}
+  />
+{/snippet}
 
 <!-- The device the microphone listens on. While listening it shows after Change device. -->
 {#snippet chooser()}
@@ -628,6 +634,38 @@
       >{:else}{p.text}{/if}{/each}{/snippet}
 
 <style>
+  .sizer {
+    display: none;
+    min-height: var(--target-min);
+    margin-left: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-size: var(--size-s);
+    text-decoration: underline;
+    white-space: nowrap;
+  }
+
+  .phone-size {
+    display: none;
+  }
+
+  @media (max-width: 860px) {
+    .sizer {
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .phone-size {
+      display: flex;
+    }
+
+    .wide-size {
+      display: none;
+    }
+  }
+
   .radio {
     display: flex;
     flex-direction: column;

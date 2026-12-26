@@ -122,10 +122,19 @@
   }
 
   .led {
+    flex: none;
     width: 9px;
     height: 9px;
     border-radius: 50%;
     border: 1.5px solid var(--muted);
+  }
+
+  /* A phone on its side: the header is short of width, and the light is what matters. */
+  @media (orientation: landscape) and (max-height: 500px) {
+    .bar {
+      gap: var(--s-1);
+      padding: 0 var(--s-1);
+    }
   }
 
   .led.on {

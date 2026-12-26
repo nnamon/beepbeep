@@ -97,6 +97,8 @@ Use these terms and only these. If you need a new term, add it here first.
 | Large keys, All keys | The two sets of answer keys on a phone: large keys for the characters that can come up, or the full keyboard. | QWERTY |
 | Listen only | The Pocket round that plays characters and names them, with nothing to press. | Passive mode |
 | tape | The moving drawing of your own keying in Live decoder and Send drill. | scope, waterfall |
+| Recent sessions | On Progress: the last 15 times you practised. | history, activity |
+| Keyboard shortcuts | The list of keys that opens with ?. | hotkeys |
 | quiet | On Radio: a signal not heard for 30 seconds. | idle, inactive, lost |
 | strong, fair, weak | On Radio: how far a signal stands above the noise. Written "strength: fair". | SNR, loud, quiet (for this meaning) |
 

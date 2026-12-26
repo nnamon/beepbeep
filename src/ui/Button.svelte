@@ -66,6 +66,11 @@
     background: var(--surface-2);
   }
 
+  .btn:active:not(:disabled) {
+    transform: translateY(1px);
+    transition: none;
+  }
+
   .btn:disabled {
     opacity: 0.45;
     cursor: default;
