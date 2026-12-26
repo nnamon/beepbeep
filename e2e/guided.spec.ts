@@ -14,6 +14,16 @@ async function heard(page: Page, n: number): Promise<string> {
   return (await cw(page))[n];
 }
 
+/** The filled buttons on screen: at most one, the thing to press next. */
+const filled = (page: Page) =>
+  page.evaluate(() => {
+    const probe = document.body.appendChild(document.createElement('i'));
+    probe.style.color = 'var(--signal)';
+    const amber = getComputedStyle(probe).color;
+    probe.remove();
+    return [...document.querySelectorAll<HTMLElement>('button, a')].filter((b) => b.checkVisibility() && getComputedStyle(b).backgroundColor === amber).map((b) => b.innerText.trim());
+  });
+
 async function noViolations(page: Page) {
   const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
   expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([]);
@@ -42,6 +52,15 @@ test('Today: Start opens the first step, a finished step offers the next, and Pr
   await expect(page.getByText('You stopped at 1 of 20.')).toBeVisible();
   // Done as soon as the session is saved, without leaving the drill. The first step is still to do, so it is next.
   await expect(bar).toContainText('Step 2 of 4 is done.');
+  await expect.poll(() => filled(page)).toEqual(['Next: Spot the new character: A']);
+  // Going again instead: the drill's own next button is the filled one while it runs.
+  await page.getByRole('button', { name: 'Another round' }).click();
+  await heard(page, 1);
+  await page.waitForTimeout(1500);
+  await page.keyboard.press('Q');
+  await page.keyboard.press('Enter');
+  await expect.poll(() => filled(page)).toEqual(['Next']);
+  await page.getByRole('button', { name: 'Finish now' }).click();
   await bar.getByRole('link', { name: 'Next: Spot the new character: A' }).click();
   await expect(page).toHaveURL(/#\/practice\/familiarity$/);
   await page.goto('./#/practice');
@@ -61,7 +80,7 @@ test('Copy drill: a round finished early is saved but opens no lesson', async ({
   await expect(page.getByRole('button', { name: 'Finish now' })).toHaveCount(0);
   const item = await heard(page, 0);
   await page.keyboard.press(item);
-  await expect(page.getByText('Sent', { exact: true })).toBeVisible();
+  await expect(page.getByText(/^(Right|Missed)$/)).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByText('Characters right', { exact: true }).locator('..')).toContainText('100%');
   await expect(page.getByRole('button', { name: 'Next lesson' })).toHaveCount(0);
@@ -195,6 +214,54 @@ test('Today: the line above a drill is still there after a reload', async ({ pag
   await expect(bar).toContainText('Today, step 1 of 4');
   await page.reload();
   await expect(bar).toContainText('Today, step 1 of 4');
+});
+
+test('Today: a drill opened from Progress is not part of it', async ({ page }) => {
+  await settings(page, koch(5));
+  await page.goto('./#/practice');
+  await page.locator('.today').getByRole('link', { name: 'Start' }).click();
+  await expect(page.locator('.today-bar')).toHaveCount(1);
+  // Setup and back, to change the input, keeps the line.
+  await page.goto('./#/setup');
+  await page.goto('./#/practice/familiarity');
+  await expect(page.locator('.today-bar')).toHaveCount(1);
+  await page.goto('./#/progress');
+  await expect(page.getByRole('heading', { name: 'Progress', level: 1 })).toBeVisible();
+  await page.goto('./#/practice/familiarity');
+  await expect(page.getByRole('heading', { name: 'Spot the new character' })).toBeVisible();
+  await expect(page.locator('.today-bar')).toHaveCount(0);
+});
+
+test('Practice has one filled button, also while it asks about LICW strict mode', async ({ page }) => {
+  await settings(page, koch(1, { track: 'licw', licwAsked: false }));
+  await page.goto('./#/practice');
+  await expect(page.getByRole('heading', { name: 'LICW strict mode' })).toBeVisible();
+  await expect.poll(() => filled(page)).toEqual(['Turn on']);
+  await page.getByRole('button', { name: 'Not now' }).click();
+  await expect.poll(() => filled(page)).toEqual(['Start']);
+});
+
+test('a display has no empty strip under it when there is no tape to show', async ({ page }) => {
+  await settings(page, koch(5, { input: 'straight' }));
+  await page.goto('./#/practice/live');
+  await expect(page.locator('.display')).toHaveCount(1);
+  await expect(page.locator('.display .foot')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.locator('.display .foot')).toHaveCount(1);
+});
+
+test('LICW strict mode shows no tape in Send drill, and no empty strip in its place', async ({ page }) => {
+  await settings(page, koch(1, { track: 'licw', licwAsked: true, licwStrict: true, input: 'straight' }));
+  await page.goto('./#/practice/send');
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.getByRole('button', { name: 'Done' })).toBeVisible();
+  await expect(page.locator('.display .foot')).toHaveCount(0);
+});
+
+test('the lesson panel shows the whole course on a phone too', async ({ page }) => {
+  await settings(page, koch(5));
+  await page.goto('./#/practice');
+  await expect(page.locator('.course-strip .cells')).toBeVisible();
 });
 
 test('Start here is only for someone who has not practised yet', async ({ page }) => {

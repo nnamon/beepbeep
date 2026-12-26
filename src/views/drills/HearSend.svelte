@@ -2,6 +2,7 @@
   // Hear it, send it: the app sends a character or word, you send it straight
   // back. Sets alternate your comfortable speed and 4 wpm faster; on the LICW
   // track with lesson speeds on, every set uses the lesson's character speed.
+  import { againKind } from '../../lib/state/today.svelte';
   import { onDestroy } from 'svelte';
   import DrillFrame from '../../ui/DrillFrame.svelte';
   import Display from '../../ui/Display.svelte';
@@ -194,12 +195,12 @@
         {#if strict()}
           <Display><p class="cue muted">Next</p></Display>
         {:else}
-          <Display label="Received" tone={lastResult.ok ? 'ok' : 'miss'}>
+          {#snippet rhythm()}<RhythmView rows={lastResult!.rows} />{/snippet}
+          <Display foot={lastResult.ok ? undefined : rhythm} label="Received" tone={lastResult.ok ? 'ok' : 'miss'}>
             {#if lastResult.got}<TokenText tokens={toks(lastResult.got).map((t) => ({ ...t, state: lastResult!.ok ? ('ok' as const) : ('miss' as const) }))} size="display" graded />{:else}<p class="muted">Nothing decoded.</p>{/if}
             {#if !lastResult.ok}
               <div class="was"><span class="label">It was</span><TokenText tokens={toks(lastResult.want)} size="l" /></div>
             {/if}
-            {#snippet foot()}{#if !lastResult!.ok}<RhythmView rows={lastResult!.rows} />{/if}{/snippet}
           </Display>
         {/if}
       {/if}
@@ -227,7 +228,7 @@
     {#if running}
       <Button onclick={stop} hint="Esc">Stop</Button>
     {:else}
-      <Button kind="primary" onclick={run} hint="Enter">{done ? 'Another set' : 'Start'}</Button>
+      <Button kind={done ? againKind() : 'primary'} onclick={run} hint="Enter">{done ? 'Another set' : 'Start'}</Button>
     {/if}
   {/snippet}
 </DrillFrame>

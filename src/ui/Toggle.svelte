@@ -80,13 +80,13 @@
   }
 
   input:checked + .track {
-    border-color: var(--signal);
-    background: var(--signal-soft);
+    border-color: var(--ink);
+    background: var(--surface-2);
   }
 
   input:checked + .track .knob {
     transform: translateX(20px);
-    background: var(--signal);
+    background: var(--ink);
   }
 
   input:focus-visible + .track {

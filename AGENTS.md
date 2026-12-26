@@ -77,6 +77,7 @@ Use these terms and only these. If you need a new term, add it here first.
 | exercise | An LICW exercise, played by the exercise player. | card, item |
 | drill | One of BeepBeep's own practice screens: Copy drill, Send drill. | |
 | round | One run of a Pocket quiz. | stage |
+| prompt | One thing a drill plays for you to copy, or shows for you to send. In Pocket it is a question. | item, card |
 | callsign | One word. | call sign |
 | QSO | A contact between two stations. Explain it the first time it appears on a screen. | |
 | your turn | The part of a QSO you send. "over" only with an explanation. | over (alone) |

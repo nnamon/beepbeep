@@ -3,6 +3,7 @@
   // typed as it plays. No pauses, no replay, nothing marked until the end. The
   // score is how many characters in a row you missed each time you fell behind.
   // Stopping early scores only what had played.
+  import { againKind } from '../../lib/state/today.svelte';
   import { onDestroy } from 'svelte';
   import DrillFrame from '../../ui/DrillFrame.svelte';
   import Display from '../../ui/Display.svelte';
@@ -171,7 +172,7 @@
     {#if stage === 'playing'}
       <Button onclick={finish} hint="Esc">Stop</Button>
     {:else}
-      <Button kind="primary" onclick={start} hint="Enter">{stage === 'done' ? 'Again' : 'Start'}</Button>
+      <Button kind={stage === 'done' ? againKind() : 'primary'} onclick={start} hint="Enter">{stage === 'done' ? 'Again' : 'Start'}</Button>
     {/if}
   {/snippet}
 </DrillFrame>

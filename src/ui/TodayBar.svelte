@@ -79,6 +79,14 @@
     white-space: normal;
   }
 
+  /* One filled button on a screen: while the drill has one of its own, this one is plain. */
+  :global(:root:has(main :is(.btn.primary, .key.go, .play.start))) .today-bar :global(.btn.primary) {
+    border-color: var(--muted);
+    background: transparent;
+    color: var(--ink);
+    font-weight: var(--weight-regular);
+  }
+
   @media (max-width: 760px) {
     .today-bar {
       padding: var(--s-1) calc(var(--s-2) + var(--safe-right)) 0 calc(var(--s-2) + var(--safe-left));

@@ -930,7 +930,7 @@
     }
 
     .box {
-      --box-height: max(160px, calc(100dvh - var(--safe-top) - var(--tabbar) - 446px));
+      --box-height: max(160px, calc(100dvh - var(--safe-top) - var(--tabbar) - 458px));
 
       padding: var(--s-1) var(--s-2);
       font-size: var(--size-big);

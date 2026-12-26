@@ -1,6 +1,7 @@
 <script lang="ts">
   // Callsign and word sprint: speed rises 2 wpm after each right answer and
   // falls 2 after a miss. Callsigns and words use only your lesson's characters.
+  import { againKind } from '../../lib/state/today.svelte';
   import { onDestroy } from 'svelte';
   import DrillFrame from '../../ui/DrillFrame.svelte';
   import Display from '../../ui/Display.svelte';
@@ -162,7 +163,7 @@
 
   {#snippet footer()}
     {#if stage === 'ready' || stage === 'done'}
-      <Button kind="primary" onclick={start}>{stage === 'done' ? 'Again' : 'Start'}</Button>
+      <Button kind={stage === 'done' ? againKind() : 'primary'} onclick={start}>{stage === 'done' ? 'Again' : 'Start'}</Button>
     {/if}
   {/snippet}
 </DrillFrame>

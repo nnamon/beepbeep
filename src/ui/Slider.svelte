@@ -54,7 +54,7 @@
   /* The track stays thin; the whole row height can be dragged. */
   input {
     width: 100%;
-    accent-color: var(--signal);
+    accent-color: var(--ink);
     min-height: var(--target-min);
     margin: 0;
   }

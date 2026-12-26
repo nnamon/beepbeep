@@ -2,6 +2,7 @@
   // Tell two apart: only two characters play, in random order, and you press
   // the one you heard. After a miss both play one after the other. In LICW
   // strict mode the answers show at the end.
+  import { againKind } from '../../lib/state/today.svelte';
   import { onDestroy, onMount } from 'svelte';
   import DrillFrame from '../../ui/DrillFrame.svelte';
   import Readout from '../../ui/Readout.svelte';
@@ -232,7 +233,7 @@
     {#if stage === 'ready'}
       <Button kind="primary" onclick={start} hint="Enter">Start</Button>
     {:else if stage === 'done'}
-      <Button kind="primary" onclick={start} hint="Enter">Another round</Button>
+      <Button kind={againKind()} onclick={start} hint="Enter">Another round</Button>
       <Button onclick={() => (stage = 'ready')}>Choose another pair</Button>
     {:else}
       {#if stage === 'missed'}<Button kind="primary" onclick={next} hint="Enter">Next</Button>{:else}<Button onclick={play}>Replay</Button>{/if}

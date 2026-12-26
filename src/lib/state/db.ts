@@ -26,6 +26,7 @@ export interface SessionRecord {
   recovery?: number | null;
   fist?: FistReport | null;
   stretch?: boolean;
+  comfort?: boolean;
 }
 
 export interface QsoRecord {

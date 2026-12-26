@@ -77,7 +77,8 @@
 
   // Today's list is read again on each change of screen or lesson, and when the
   // app comes back into view (a new day may have started). The line above the
-  // drills goes once you are back on Practice.
+  // drills goes once you are back on Practice, or on Progress or Radio. Setup, Settings and the
+  // guide keep it: you may look something up there in the middle of a step.
   let shown = $state(0);
   $effect(() => {
     const onShow = () => {
@@ -89,7 +90,7 @@
   $effect(() => {
     void shown;
     void currentLevel().id;
-    if (route.path.join('/') === 'practice') setRunning(false);
+    if (route.path.join('/') === 'practice' || route.path[0] === 'progress' || route.path[0] === 'radio') setRunning(false);
     void refreshToday();
   });
 

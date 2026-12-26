@@ -64,10 +64,4 @@
     color: var(--ink);
     font-weight: var(--weight-strong);
   }
-
-  @media (max-width: 860px) {
-    .cells {
-      display: none;
-    }
-  }
 </style>

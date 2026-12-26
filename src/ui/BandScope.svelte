@@ -159,7 +159,7 @@
 
   @media (max-width: 760px) and (min-height: 501px) {
     .plot {
-      height: 32px;
+      height: var(--target-min);
     }
 
     .ticks {

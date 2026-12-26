@@ -2,6 +2,7 @@
   // Copy drill: hear a group or word made from your lesson's characters and
   // type it. Characters you miss come up more often. The answer shows after
   // each one, or only at the end in LICW strict mode.
+  import { againKind } from '../../lib/state/today.svelte';
   import { onDestroy } from 'svelte';
   import DrillFrame from '../../ui/DrillFrame.svelte';
   import Display from '../../ui/Display.svelte';
@@ -174,6 +175,7 @@
       wpm: speeds.charWpm,
       effectiveWpm: speeds.effectiveWpm,
       stretch: session === 'stretch',
+      comfort: session === 'comfort',
     });
     if (!session && log.length >= ROUND) tapered = maybeTaper(r.accuracy);
   }
@@ -240,7 +242,7 @@
           { label: 'Characters', value: speeds.charWpm, unit: 'wpm' },
           { label: 'Overall', value: speeds.effectiveWpm, unit: 'wpm' },
           { label: 'You know', value: known.length, unit: known.length === 1 ? 'character' : 'characters' },
-          { label: 'Round', value: ROUND, unit: 'to copy' },
+          { label: 'Round', value: ROUND, unit: 'prompts' },
         ]}
       />
       <Segmented
@@ -267,7 +269,7 @@
         big
         items={[
           { label: 'Characters right', value: `${Math.round(result.accuracy * 100)}%`, tone: result.accuracy >= threshold ? 'ok' : '' },
-          { label: 'All right', value: `${log.filter((l) => l.want === l.got).length} of ${log.length}` },
+          { label: 'Prompts right', value: `${log.filter((l) => l.want === l.got).length} of ${log.length}` },
           { label: 'Mixed up', value: result.confusions.length },
         ]}
       />
@@ -303,11 +305,10 @@
       {#if stage === 'shown'}
         <Display label={gotIt ? 'Right' : 'Missed'} tone={gotIt ? 'ok' : 'miss'} meta="{speeds.charWpm} wpm">
           <TokenText tokens={marked(item, typed.join(''))} size={item.length > 7 ? 'xl' : 'display'} graded />
-          <div class="pair">
-            <span class="label">Sent</span>
-            {#if !gotIt}<span class="muted" aria-hidden="true">/</span><span class="label">Typed</span>{#if typed.length}<TokenText tokens={toks(typed.join(''))} size="l" />{:else}<span class="muted">nothing</span>{/if}{/if}
-          </div>
-          {#snippet foot()}{#if !strict()}<RhythmView rows={[{ label: '', marks: itemMarks, tone: 'rx' }]} labelWidth={0} height={14} />{/if}{/snippet}
+          {#if !gotIt}
+            <div class="pair"><span class="muted">You typed {typed.length ? '' : 'nothing'}</span>{#if typed.length}<TokenText tokens={toks(typed.join(''))} size="l" />{/if}</div>
+          {/if}
+          {#snippet foot()}<RhythmView rows={[{ label: '', marks: itemMarks, tone: 'rx' }]} labelWidth={0} height={14} />{/snippet}
         </Display>
       {:else}
         <Display label={stage === 'playing' ? 'Listen' : 'Type what you heard'} tone="rx" live={stage === 'playing'} meta="{speeds.charWpm} wpm">
@@ -322,7 +323,7 @@
     {#if stage === 'ready'}
       <Button kind="primary" onclick={start} hint="Enter">Start</Button>
     {:else if stage === 'done'}
-      <Button kind="primary" onclick={start}>Another round</Button>
+      <Button kind={againKind()} onclick={start}>Another round</Button>
       {#if nextLevel && !session}<Button onclick={levelUp}>Next lesson</Button>{/if}
     {:else}
       <Button onclick={replay} disabled={stage === 'playing'}>Replay</Button>

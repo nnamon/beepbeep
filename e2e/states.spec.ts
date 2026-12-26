@@ -46,7 +46,7 @@ const STATES: { name: string; route: string; set?: Record<string, unknown>; go: 
       for (let i = 0; i < 4; i++) {
         const sent = await heard(page, i);
         await page.keyboard.press(i === 2 ? 'Q' : sent);
-        await expect(page.getByText('Sent', { exact: true })).toBeVisible();
+        await expect(page.getByText(/^(Right|Missed)$/)).toBeVisible();
         if (i < 3) await page.getByRole('button', { name: 'Next' }).click();
       }
       await page.getByRole('button', { name: 'Finish now' }).click();
@@ -80,6 +80,7 @@ const STATES: { name: string; route: string; set?: Record<string, unknown>; go: 
     route: 'practice/send',
     set: KEYED,
     go: async (page) => {
+      await page.getByRole('radio', { name: 'Callsigns' }).click();
       await start(page);
       const prompt = (await page.locator('.block').first().locator('p').first().innerText()).trim();
       await keySpace(page, prompt.slice(0, -1), 15);

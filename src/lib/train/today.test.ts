@@ -1,9 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { todaySteps, type TodayInput } from './today';
+import { drillOf, todaySteps, type TodayInput } from './today';
 import { CLASSES, classById, type ClassId } from './classes';
 
 const base: TodayInput = { track: 'licw', stage: 'bc1', fresh: ['T', 'I', 'N'], weak: [], added: ['T', 'I', 'N'], sessionMinutes: 15, day: 0 };
 const ROUTES = new Set(['practice/familiarity', 'practice/copy/groups', 'practice/ttr', 'practice/hear-send', 'practice/ifr', 'pocket/round/characters', 'qso', 'qso/learn/whole']);
+
+it('a session counts for the drill it was opened from, for "last done"', () => {
+  expect(drillOf({ mode: 'copy' })).toBe('copy');
+  expect(drillOf({ mode: 'copy', stretch: false, comfort: false })).toBe('copy');
+  expect(drillOf({ mode: 'copy', stretch: true })).toBe('stretch');
+  expect(drillOf({ mode: 'copy', stretch: false, comfort: true })).toBe('comfort');
+  expect(drillOf({ mode: 'qso-learn:whole' })).toBe('qso-learn');
+  expect(drillOf({ mode: 'ttr' })).toBe('ttr');
+});
 
 describe("today's session", () => {
   it('every step on every stage and day opens something real', () => {

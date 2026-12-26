@@ -26,7 +26,7 @@ Live decoder: simulated hand keying played through the microphone with a fan and
 <table>
 <tr>
 <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/send-drill-dark.png"><img src="docs/images/send-drill-light.png" alt="The Send drill after the word SING was sent with the Space bar as a straight key. It was received as SING. The rhythm sent is drawn above the standard rhythm. The one note says the gaps between letters are short: 2.2 units, aim 3 (a unit is one dit long), and the gauge for letter gaps marks them in red, outside the target range."></picture></td>
-<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/qso-dark.png"><img src="docs/images/qso-light.png" alt="A contest QSO (a contact between two stations) with the simulated station W4N, after it ended. You copied its serial number, 157, and it copied your callsign, serial number and report. Beside that are one note on your timing and gauges for your gaps and dahs. Below is the whole exchange, with the station's lines on the left and yours on the right."></picture></td>
+<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/qso-dark.png"><img src="docs/images/qso-light.png" alt="A contest QSO (a contact between two stations) with the simulated station W4N, after it ended. You copied its serial number, 157, and it copied your callsign, serial number and report. Beside that is one note on your timing, with gauges for your gaps, dahs and dits. Below is the whole exchange, with the station's lines on the left and yours on the right."></picture></td>
 </tr>
 <tr>
 <td>Send drill: what a listener would copy, your rhythm compared against standard timing, and one timing note.</td>
@@ -34,7 +34,7 @@ Live decoder: simulated hand keying played through the microphone with a fan and
 </tr>
 </table>
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/progress-dark.png"><img src="docs/images/progress-light.png" alt="Progress after a few weeks of practice. Along the top are sessions and minutes in the last 7 days, the share of time spent sending and QSOs, then your lesson, the characters you know and your comfort and stretch speeds. What to work on lists a pair of characters to tell apart, characters to copy and the timing of your sending, each with a button that opens a drill. Charts show the minutes practised each day, the speed you practised copying at, your sending speed as decoded, time to recognise (TTR) and characters missed in a row in Sound surfing. Below, each character known at lesson 40 is shaded by how accurately you copied it."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/progress-dark.png"><img src="docs/images/progress-light.png" alt="Progress after a few weeks of practice. Along the top are minutes and sessions in the last 7 days, the share of time spent sending and QSOs, then your lesson, the characters you know and your comfort and stretch speeds. What to work on lists a pair of characters to tell apart, characters to copy and the timing of your sending, each with a button that opens a drill. Charts show the minutes practised each day, the speed you practised copying at, your sending speed as decoded, time to recognise (TTR) and characters missed in a row in Sound surfing. Below, each character known at lesson 40 is shaded by how accurately you copied it."></picture>
 
 Progress: focus areas, speed trends over time, and per-character copy accuracy.
 

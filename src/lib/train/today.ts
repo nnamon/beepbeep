@@ -153,6 +153,13 @@ function pairStep(i: TodayInput): Step[] {
 }
 
 /** Today's steps, with minutes scaled to your session length. */
+/** The drill on Practice's list that a recorded session belongs to. Every Learn QSOs lesson counts as Learn QSOs. */
+export function drillOf(x: { mode: string; stretch?: boolean; comfort?: boolean }): string {
+  if (x.mode.startsWith('qso-learn')) return 'qso-learn';
+  if (x.mode === 'copy') return x.stretch ? 'stretch' : x.comfort ? 'comfort' : 'copy';
+  return x.mode;
+}
+
 export function todaySteps(i: TodayInput): Step[] {
   const steps = [...(i.track === 'koch' ? koch(i) : i.stage === 'bc1' || i.stage === 'bc2' ? bc(i.stage, i) : later(i.stage, i)), ...pairStep(i)];
   return scale(steps, i.sessionMinutes);

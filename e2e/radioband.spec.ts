@@ -128,6 +128,8 @@ test('at 360 px the list fits, rows are big enough to tap, and nothing sits unde
   await page.setViewportSize({ width: 360, height: 740 });
   await listen(page);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  // The band is pressed too, to follow a marker.
+  expect((await page.locator('.scope .plot').boundingBox())!.height).toBeGreaterThanOrEqual(44);
   for (const b of await rows(page).all()) {
     const r = (await b.boundingBox())!;
     expect(r.height).toBeGreaterThanOrEqual(44);

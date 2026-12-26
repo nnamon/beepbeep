@@ -192,8 +192,10 @@
   });
 </script>
 
+{#snippet tape()}<KeyTape live={() => live} />{/snippet}
+
 <DrillFrame title="Live decoder" eyebrow={strict() ? 'Decoded after you pause' : 'Decoded as you key'}>
-  <Display label={running ? (strict() ? 'Listening to your key' : 'Decoded') : 'Not started'} tone={running ? 'tx' : ''} live={running} meta={running && report ? `${report.wpm.toFixed(0)} wpm` : ''} align="start">
+  <Display foot={running && !strict() ? tape : undefined} label={running ? (strict() ? 'Listening to your key' : 'Decoded') : 'Not started'} tone={running ? 'tx' : ''} live={running} meta={running && report ? `${report.wpm.toFixed(0)} wpm` : ''} align="start">
   <div class="screen" aria-live="polite">
     {#if shown.length}
       <TokenText tokens={shown} size="xl" label="Decoded sending" />
@@ -203,7 +205,6 @@
       </p>
     {/if}
   </div>
-  {#snippet foot()}{#if running && !strict()}<KeyTape live={() => live} />{/if}{/snippet}
   </Display>
   {#if inspecting}<Inspect marks={inspecting} onclose={() => (inspecting = null)} />{/if}
   {#if rows.length && rows[0].marks.length && !strict()}

@@ -10,12 +10,12 @@
   const how: Record<string, string> = {
     mic: 'Your microphone listens to a key near this device. The browser asks for permission first.',
     touch: 'A touch pad appears at the bottom of the screen in sending drills. Hold it down to send.',
-    straight: 'Hold Space to send, or plug a real key into a VBand USB adapter, which connects it as keyboard keys.',
+    straight: 'Hold Space on the keyboard to send, or plug a real key into a VBand USB adapter, which connects it as keyboard keys.',
   };
   const inputs: { value: InputSource; label: string }[] = [
     { value: 'mic', label: 'Microphone' },
     { value: 'touch', label: 'Touch key' },
-    { value: 'straight', label: 'Keyboard' },
+    { value: 'straight', label: 'Straight key' },
   ];
 </script>
 

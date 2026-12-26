@@ -2,6 +2,7 @@
   // Time to recognise: a character plays, then its name is spoken after a
   // delay. Type it before the voice. The delay tightens or relaxes to keep you
   // recognising about two-thirds, down to 0.3 s.
+  import { againKind } from '../../lib/state/today.svelte';
   import { onDestroy } from 'svelte';
   import DrillFrame from '../../ui/DrillFrame.svelte';
   import Display from '../../ui/Display.svelte';
@@ -171,7 +172,7 @@
     {#if running}
       <Button onclick={stop} hint="Esc">Stop</Button>
     {:else}
-      <Button kind="primary" onclick={run} hint="Enter">{n ? 'Again' : 'Start'}</Button>
+      <Button kind={n ? againKind() : 'primary'} onclick={run} hint="Enter">{n ? 'Again' : 'Start'}</Button>
     {/if}
   {/snippet}
 </DrillFrame>

@@ -302,9 +302,9 @@
     </div>
   {:else if stage === 'sending'}
     <div class="block">
-      <Display label="Send" tone="tx" live meta="{settings.sendWpm} wpm">
+      {#snippet tape()}<KeyTape live={() => live} />{/snippet}
+      <Display foot={strict() ? undefined : tape} label="Send" tone="tx" live meta="{settings.sendWpm} wpm">
         <TokenText tokens={textTokens(prompt).map((t) => ({ t }))} size={prompt.length > 12 ? 'xl' : 'display'} />
-        {#snippet foot()}{#if !strict()}<KeyTape live={() => live} />{/if}{/snippet}
       </Display>
       {#if fellBack}<p class="muted issue">Your lesson doesn't have enough characters for {material === 'station' ? 'phrases' : material} yet, so you get character groups instead.</p>{/if}
     </div>
@@ -319,12 +319,11 @@
     <div class="block">
       <Display label="Received" tone={received === prompt ? 'ok' : 'miss'} meta={report ? `${report.wpm.toFixed(0)} wpm` : ''}>
         {#if receivedTokens.length}<TokenText tokens={receivedTokens} size={received.length > 12 ? 'xl' : 'display'} graded />{:else}<p class="muted">Nothing decoded.</p>{/if}
+        {#if received !== prompt}
+          <div class="was"><span class="label">Intended</span><TokenText tokens={textTokens(prompt).map((t) => ({ t }))} size="l" /></div>
+        {/if}
       </Display>
       {#each [...new Set(issues.map(describeIssue))] as text (text)}<p class="issue muted">{text}</p>{/each}
-    </div>
-    <div class="block">
-      <span class="label">Intended</span>
-      <TokenText tokens={textTokens(prompt).map((t) => ({ t }))} size="l" />
     </div>
     {#if inspecting}<Inspect marks={inspecting} onclose={() => (inspecting = null)} />{/if}
     {#if rhythm.length && !strict()}
@@ -353,6 +352,12 @@
 </DrillFrame>
 
 <style>
+  .was {
+    display: flex;
+    align-items: baseline;
+    gap: var(--s-1);
+  }
+
   .intro {
     display: flex;
     flex-direction: column;

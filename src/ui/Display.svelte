@@ -136,7 +136,7 @@
 
   @media (max-width: 600px) {
     .tall .face {
-      min-height: 120px;
+      min-height: 96px;
       padding-bottom: var(--s-2);
     }
   }

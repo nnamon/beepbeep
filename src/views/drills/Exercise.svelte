@@ -1,6 +1,7 @@
 <script lang="ts">
   // One LICW exercise: the player runs its pattern of CW, voice and silence
   // over cards from your lesson or your own text, with notes on how to do it.
+  import { againKind } from '../../lib/state/today.svelte';
   import { onDestroy, onMount, untrack } from 'svelte';
   import DrillFrame from '../../ui/DrillFrame.svelte';
   import Display from '../../ui/Display.svelte';
@@ -398,7 +399,7 @@
       {#if !st || st.phase === 'ready'}
         <Button kind={left ? 'secondary' : 'primary'} onclick={() => begin()} hint="Enter" disabled={!playable}>{left ? 'Start again' : 'Start'}</Button>
       {:else if finishedRun}
-        <Button kind="primary" onclick={() => begin()} hint="Enter">Again</Button>
+        <Button kind={againKind()} onclick={() => begin()} hint="Enter">Again</Button>
         {#if ex.recipe.voice && st.phase === 'done'}<Button onclick={() => player?.recap()}>Read back</Button>{/if}
         <Button kind="quiet" onclick={() => { stop(); st = null; }}>Change options</Button>
       {:else}

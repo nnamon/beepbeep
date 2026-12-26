@@ -61,6 +61,8 @@
     setRunning(true);
     settings.guideSeen = true;
   }
+  /** The question about LICW strict mode is on screen, with the one filled button. */
+  const asking = $derived(settings.track === 'licw' && !settings.licwAsked);
   const welcome = $derived(!settings.guideSeen && practised() === false);
 
   const minutesLeft = $derived(required.filter((s) => !isDone(s)).reduce((a, s) => a + s.minutes, 0));
@@ -138,7 +140,7 @@
         />
       </div>
 
-      {#if settings.track === 'licw' && !settings.licwAsked}
+      {#if asking}
         <div class="ask" role="group" aria-labelledby="ask-h">
           <h2 id="ask-h">LICW strict mode</h2>
           <p class="muted">
@@ -172,7 +174,7 @@
             <span class="label">{doneCount ? 'Up next' : 'First up'}</span>
             <p class="up-name">{next.title}</p>
           </div>
-          <Button kind="primary" href={href(...next.to)} onclick={begin}>{doneCount ? 'Continue' : 'Start'}</Button>
+          <Button kind={asking ? 'secondary' : 'primary'} href={href(...next.to)} onclick={begin}>{doneCount ? 'Continue' : 'Start'}</Button>
         {:else}
           <p class="up-name">All steps are done for today.</p>
           <p class="muted">A fresh list starts tomorrow.</p>

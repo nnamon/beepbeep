@@ -3,6 +3,7 @@
   // explains one part, plays what the other station sends or shows what you
   // send, and checks it, so you can try again until it is right. Every run
   // meets a new station.
+  import { againKind } from '../lib/state/today.svelte';
   import { onDestroy, untrack } from 'svelte';
   import DrillFrame from '../ui/DrillFrame.svelte';
   import Button from '../ui/Button.svelte';
@@ -570,7 +571,7 @@
       {#if !ready}
         <Button href={href('qso', 'learn')}>Back</Button>
       {:else if !steps.length || finished}
-        <Button kind="primary" onclick={begin} hint="Enter">{finished ? 'Again, new station' : 'Start'}</Button>
+        <Button kind={finished ? againKind() : 'primary'} onclick={begin} hint="Enter">{finished ? 'Again, new station' : 'Start'}</Button>
         {#if finished}
           {@const at = LESSONS.findIndex((l) => l.id === lesson.id)}
           {#if LESSONS[at + 1]}<Button href={href('qso', 'learn', LESSONS[at + 1].id)}>Next: {LESSONS[at + 1].name}</Button>{/if}

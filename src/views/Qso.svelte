@@ -1,4 +1,5 @@
 <script module lang="ts">
+  import { againKind } from '../lib/state/today.svelte';
   import type { BotIdentity, BotTurn, Format, Opener, QsoBot } from '../lib/qso/bot';
   import type { FistReport } from '../lib/train/fist';
   import type { DecoderOutput } from '../lib/decoder/decoder';
@@ -742,7 +743,7 @@
             <Button kind="primary" onclick={carryOn} disabled={signal.starting}>Carry on</Button>
             <Button kind="quiet" onclick={stop} hint="Esc">Stop</Button>
           {:else}
-            <Button kind="primary" onclick={() => (stage = 'setup')}>New QSO</Button>
+            <Button kind={againKind()} onclick={() => (stage = 'setup')}>New QSO</Button>
             <Button href={href('progress')}>QSO log</Button>
           {/if}
         </div>

@@ -2,6 +2,7 @@
   // Head copy: a station's turn in a QSO plays with nothing on screen and no
   // typing (optionally three words of notes). Afterwards, questions about what
   // was said.
+  import { againKind } from '../../lib/state/today.svelte';
   import { onDestroy } from 'svelte';
   import DrillFrame from '../../ui/DrillFrame.svelte';
   import Display from '../../ui/Display.svelte';
@@ -175,7 +176,7 @@
 
   {#snippet footer()}
     {#if stage === 'ready' || stage === 'done'}
-      <Button kind="primary" onclick={start}>{stage === 'done' ? 'Another one' : 'Play'}</Button>
+      <Button kind={stage === 'done' ? againKind() : 'primary'} onclick={start}>{stage === 'done' ? 'Another one' : 'Play'}</Button>
     {/if}
     {#if stage === 'done'}<Button onclick={() => playCw(text)}>Play it again</Button>{/if}
   {/snippet}

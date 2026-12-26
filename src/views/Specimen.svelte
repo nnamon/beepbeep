@@ -74,7 +74,7 @@
       <Display label="Right" tone="ok"><TokenText tokens={[{ t: 'K', state: 'ok' }, { t: 'M', state: 'ok' }]} size="display" graded /></Display>
       <Display label="Missed" tone="miss"><TokenText tokens={[{ t: 'K', state: 'ok' }, { t: 'M', state: 'miss' }]} size="display" graded /></Display>
     </div>
-    <Readout items={[{ label: 'Characters right', value: '92%', tone: 'ok' }, { label: 'All right', value: '18 of 20' }, { label: 'Characters', value: 20, unit: 'wpm' }]} />
+    <Readout items={[{ label: 'Characters right', value: '92%', tone: 'ok' }, { label: 'Prompts right', value: '18 of 20' }, { label: 'Characters', value: 20, unit: 'wpm' }]} />
   </div>
 
   <div class="block narrow">

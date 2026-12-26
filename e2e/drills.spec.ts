@@ -23,7 +23,7 @@ async function copyRound(page: Page, how: 'right' | 'wrong') {
     await typeText(page, how === 'right' ? item : 'Q');
     // A one-character item is submitted by its first key; longer ones need Enter.
     if (item.replace(/ /g, '').length > 1) await page.keyboard.press('Enter');
-    await expect(page.getByText('Sent', { exact: true })).toBeVisible();
+    await expect(page.getByText(/^(Right|Missed)$/)).toBeVisible();
     await page.keyboard.press('Enter');
   }
   await expect(page.getByText('Characters right', { exact: true })).toBeVisible({ timeout: 10_000 });
@@ -49,7 +49,7 @@ test('Copy drill: Replay after the answer is shown does not take a second answer
   const item = await nextAudio(page, 0);
   await page.keyboard.press('Q');
   await page.keyboard.press('Enter');
-  await expect(page.getByText('Sent', { exact: true })).toBeVisible();
+  await expect(page.getByText(/^(Right|Missed)$/)).toBeVisible();
   await expect(page.locator('.count')).toHaveText('2 / 20');
   await page.getByRole('button', { name: 'Replay' }).click();
   await nextAudio(page, 1);
@@ -59,7 +59,7 @@ test('Copy drill: Replay after the answer is shown does not take a second answer
   await page.waitForTimeout(400);
   // The replayed item was not answered again: Enter moved on to the second one.
   await expect(page.locator('.count')).toHaveText('2 / 20');
-  await expect(page.getByText('Sent', { exact: true })).toHaveCount(0);
+  await expect(page.getByText(/^(Right|Missed)$/)).toHaveCount(0);
 });
 
 test('Copy drill: an extra Enter right after Next does not submit an empty answer', async ({ page }) => {
@@ -71,12 +71,12 @@ test('Copy drill: an extra Enter right after Next does not submit an empty answe
   await page.waitForTimeout(item.length * 300);
   await typeText(page, item);
   await page.keyboard.press('Enter');
-  await expect(page.getByText('Sent', { exact: true })).toBeVisible();
+  await expect(page.getByText(/^(Right|Missed)$/)).toBeVisible();
   await page.keyboard.press('Enter');
   await page.waitForTimeout(120);
   await page.keyboard.press('Enter');
   await page.waitForTimeout(400);
-  await expect(page.getByText('Typed', { exact: true })).toHaveCount(0);
+  await expect(page.getByText(/^You typed/)).toHaveCount(0);
 });
 
 test('Copy drill: a double Enter at the start plays one item', async ({ page }) => {
@@ -309,7 +309,7 @@ test('Enter after clicking a drill button with the mouse still submits the answe
   await page.waitForTimeout(item.length * 300);
   await typeText(page, item);
   if (item.replace(/ /g, '').length > 1) await page.keyboard.press('Enter');
-  await expect(page.getByText('Sent', { exact: true })).toBeVisible();
+  await expect(page.getByText(/^(Right|Missed)$/)).toBeVisible();
 });
 
 test('Pocket words: Enter after a miss goes on without answering the next one', async ({ page }) => {
@@ -464,7 +464,7 @@ for (const how of ['right', 'with a letter missed'] as const) {
     // Missing a letter puts a letter of the next word against the space.
     await typeText(page, how === 'right' ? item : item.replace(/(\S) /, ' '));
     await page.keyboard.press('Enter');
-    await expect(page.getByText('Sent', { exact: true })).toBeVisible();
+    await expect(page.getByText(/^(Right|Missed)$/)).toBeVisible();
     await expect.poll(() => itemKeys(page)).not.toEqual([]);
     const keys = await itemKeys(page);
     expect(keys.filter((k) => k.trim() !== k || k === 'rx:')).toEqual([]);

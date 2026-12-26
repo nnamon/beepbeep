@@ -104,7 +104,7 @@
       <div>
         <span class="label">{level.name}</span>
         <p class="big">Characters</p>
-        <p class="muted">{level.known.length} to ask about. The ones you miss come up more often.</p>
+        <p class="muted">This round tests the {level.known.length} characters you know. The ones you miss come up more often.</p>
       </div>
       <Button kind="primary" href={href('pocket', 'round', 'characters')}>Start</Button>
     </div>

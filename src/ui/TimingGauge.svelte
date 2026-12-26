@@ -1,7 +1,9 @@
 <script lang="ts">
-  // One measurement of your sending against its aim: a scale from half the aim
-  // to one and a half times it, the range the timing note accepts shaded, and a
-  // needle where you are. The numbers stay beside it.
+  // One measurement of your sending against its aim: a scale around the aim, the
+  // range the timing note accepts shaded, and a needle where you are. The numbers
+  // stay beside it.
+  import { gaugeAt } from '../lib/train/scoring';
+
   let {
     label,
     value,
@@ -13,7 +15,7 @@
     none = 'none sent',
   }: { label: string; value: number | null; aim: number; low: number; high: number; unit?: string; digits?: number; none?: string } = $props();
 
-  const at = (v: number) => Math.max(0, Math.min(100, (v / aim - 0.5) * 100));
+  const at = (v: number) => gaugeAt(v, aim);
   const good = $derived(value !== null && value >= low && value <= high);
 </script>
 
@@ -24,7 +26,7 @@
   </span>
   <div class="scale" aria-hidden="true">
     <span class="zone" style:left="{at(low)}%" style:right="{100 - at(high)}%"></span>
-    <span class="aim"></span>
+    <span class="aim" style:left="{at(aim)}%"></span>
     {#if value !== null}<span class="needle" class:good style:left="{at(value)}%"></span>{/if}
   </div>
 </div>
@@ -65,7 +67,6 @@
     position: absolute;
     top: 0;
     bottom: 0;
-    left: 50%;
     width: 1px;
     background: var(--ok);
   }

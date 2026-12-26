@@ -8,8 +8,9 @@ import { currentLevel } from '../train/session';
 import { classById } from '../train/classes';
 import { mixedPairs, type Mixed } from '../train/pairs';
 import { accuracy, windowStats } from '../train/srs';
-import { localDay, todaySteps, type Step } from '../train/today';
+import { drillOf, localDay, todaySteps, type Step } from '../train/today';
 import { displayToken } from '../morse/code';
+import { route } from './router.svelte';
 
 /** Kept for this tab, so reloading a drill keeps the line above it. A new day starts afresh. */
 const RUNNING = 'beepbeep.today';
@@ -28,7 +29,7 @@ const state = $state({
   mixed: null as Mixed | null,
   modes: [] as string[],
   ticked: [] as string[],
-  /** When each kind of session was last recorded, by mode. */
+  /** When each kind of session was last recorded, by drill. */
   last: {} as Record<string, number>,
   /** You opened a step from Today's list: the line above the drill shows until you are back on Practice. */
   running: keptRunning(),
@@ -76,7 +77,7 @@ export async function refreshToday(): Promise<void> {
     if (logged.some((q) => localDay(q.at) === day)) modes.add('qso');
     state.modes = [...modes];
     const last: Record<string, number> = {};
-    for (const x of list) if (Number.isFinite(x.at)) last[x.mode] = Math.max(last[x.mode] ?? 0, x.at);
+    for (const x of list) if (Number.isFinite(x.at)) last[drillOf(x)] = Math.max(last[drillOf(x)] ?? 0, x.at);
     for (const q of logged) if (Number.isFinite(q.at)) last.qso = Math.max(last.qso ?? 0, q.at);
     state.last = last;
     state.ticked = mine.day === day && Array.isArray(mine.ids) ? mine.ids : [];
@@ -141,4 +142,10 @@ export function stepAt(path: readonly string[]): Step | null {
   if (!state.running || path.length < 2 && path[0] !== 'qso') return null;
   const n = (s: Step) => Math.min(s.to.length, path.length);
   return steps().find((s) => s.to.slice(0, n(s)).every((p, i) => p === path[i])) ?? null;
+}
+
+/** How a drill's button to go again looks: plain once this step of Today is done, as the next step is then the thing to press. */
+export function againKind(): 'primary' | 'secondary' {
+  const s = stepAt(route.path);
+  return s && isDone(s) ? 'secondary' : 'primary';
 }

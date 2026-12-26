@@ -65,7 +65,7 @@
     </div>
   </div>
   <div class="sum">
-    <p><span class="num">{known}</span> of <span class="num">{total}</span> characters known{here ? '' : `, at ${at} of ${levels.length} lessons`}</p>
+    <p><span class="num">{known}</span> of <span class="num">{total}</span> characters known{here ? '' : `, on lesson ${at} of ${levels.length}`}</p>
     <div class="track" aria-hidden="true"><span style:width="{(known / total) * 100}%"></span></div>
   </div>
   <p class="muted lead">
@@ -94,7 +94,7 @@
   {/each}
   {#if stages.length}
     <h2>After the carousel</h2>
-    <p class="muted lead">Every character is known in these stages. Choosing one changes the exercises and the speeds.</p>
+    <p class="muted lead">These stages use all {total} characters. Choosing one changes the exercises and the speeds.</p>
     <ol class="stages">
       {#each stages as c (c.id)}
         <li>

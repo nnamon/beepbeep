@@ -169,6 +169,12 @@ export function okRanges(tolerance: Tolerance = 'normal') {
   };
 }
 
+/**
+ * Where a measurement sits on its gauge, in percent. The scale runs from 0.35 to 1.85 times the
+ * aim, so every range above ends inside it, except one with no upper end.
+ */
+export const gaugeAt = (v: number, aim: number) => Math.max(0, Math.min(100, ((v / aim - 0.35) / 1.5) * 100));
+
 /** One actionable adjustment, the most important first, with its measurement. */
 export function oneNote(report: FistReport | null, issues: SendIssue[] = [], tolerance: Tolerance = 'normal'): string {
   const has = (k: SendIssue['kind']) => issues.some((i) => i.kind === k);

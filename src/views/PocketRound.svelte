@@ -2,6 +2,7 @@
   // A pocket round: learn new characters, then 20 questions answered on the
   // full keyboard. A miss plays the right answer and your pick back to back.
   // In LICW strict mode the answers are shown only at the end.
+  import { againKind } from '../lib/state/today.svelte';
   import { onDestroy } from 'svelte';
   import Button from '../ui/Button.svelte';
   import Icon from '../ui/Icon.svelte';
@@ -362,7 +363,7 @@
     {/if}
     <div class="actions">
       {#if opened}<Button kind="primary" onclick={nextLesson}>Next lesson</Button>{/if}
-      <Button kind={opened ? 'secondary' : 'primary'} onclick={begin}>{opened ? `Stay on ${level.name}` : 'Another round'}</Button>
+      <Button kind={opened ? 'secondary' : againKind()} onclick={begin}>{opened ? `Stay on ${level.name}` : 'Another round'}</Button>
       <Button href={href('pocket')}>All rounds</Button>
     </div>
   {:else}

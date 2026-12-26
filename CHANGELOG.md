@@ -9,7 +9,7 @@ A new look
 - Every screen has been laid out again. In a drill, one large display shows what you hear, type or send, with the buttons below it.
 - Colours now mean the same thing everywhere. Blue is what you receive, amber is your sending and the button to press next, green is right or on target, and red is a miss or off target.
 - In Live decoder and Send drill, a moving tape draws each dit and dah as you key it. LICW strict mode doesn't show it.
-- Your timing (gaps, dah length, dit length) now shows on scales. The shaded part is the range that gets no timing note, and it follows the Timing notes setting.
+- Your timing (gaps, dah length, dit to inner gap) now shows on scales. The shaded part is the range that gets no timing note, and it follows the Timing notes setting.
 - After a miss in Copy drill you see which characters were wrong, and the rhythm of what was sent.
 
 Practice
@@ -20,7 +20,7 @@ Practice
 - Tell two apart is a new drill. Two characters play at random and you press the one you heard. If you miss, both play again. Today suggests it when you keep mixing up a pair.
 - If you haven't practised yet, a small Start here box asks how you will send and links to the guide.
 - Finish now ends a Copy drill or Pocket round early and saves your answers. A round ended early doesn't open the next lesson.
-- The list of drills shows when you last did each one.
+- The list of drills shows when you last did each one. Comfort session and Stretch session moved there from Today.
 
 Progress
 
