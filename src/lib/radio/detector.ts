@@ -209,7 +209,9 @@ export const harmonicTuning = { most: 5, hz: 25, edge: 0.3, least: 0.015, last: 
  * `glideSpread` Hz of theirs, with a mark level `strong` dB over the noise's
  * median, or dropped unheard after `tentative` seconds. Until then, marks
  * before a silence of more than `stale` seconds are not passed on with it
- * (talking, a crash). A channel without a mark for `gone` seconds is dropped,
+ * (talking, a crash), nor marks more than `faint` dB under its marks' median
+ * level that came before the first louder one (key clicks of stations nearby,
+ * heard before this one started). A channel without a mark for `gone` seconds is dropped,
  * and its pitch is not searched again until its buffered audio has passed;
  * one silent for `evict` seconds is dropped sooner when every place is taken
  * and a new station is ready. `history` seconds of audio are kept to hear
@@ -224,7 +226,7 @@ export const harmonicTuning = { most: 5, hz: 25, edge: 0.3, least: 0.015, last: 
  * than `quietMarks` marks (a steady tone: a carrier, a birdie), each time
  * again `cooldownGrows` times as long, up to `cooldownMost` seconds.
  */
-export const lifeTuning = { confirm: 6, agree: 5, spread: 3, levelSpread: 6, glideSpread: 2, span: 6, strong: 12, tentative: 8, gone: 45, history: 6, replay: 1024, maxTentative: 6, cooldown: 4, cooldownGrows: 4, cooldownMost: 64, quietMarks: 3, evict: 10, chain: 2.5, lead: 1.5, stale: 4 };
+export const lifeTuning = { confirm: 6, agree: 5, spread: 3, levelSpread: 6, glideSpread: 2, span: 6, strong: 12, tentative: 8, gone: 45, history: 6, replay: 1024, maxTentative: 6, cooldown: 4, cooldownGrows: 4, cooldownMost: 64, quietMarks: 3, evict: 10, chain: 2.5, lead: 1.5, stale: 4, faint: 18 };
 
 /** An amplitude in dB. */
 const dbOf = (amp: number) => (20 / Math.LN10) * Math.log(amp + 1e-9);
@@ -1137,6 +1139,13 @@ class Channel {
     return false;
   }
 
+  /** When its first mark at about its own level began: anything held from before is not this station's. */
+  get firstOwnMark(): number {
+    const levels = this.recent.map((m) => m.level).sort((a, b) => a - b);
+    const least = levels[levels.length >> 1] - lifeTuning.faint;
+    return this.recent.find((m) => m.level >= least)?.start ?? -Infinity;
+  }
+
   /** The dit the filter is sized for, seconds. */
   get ditSec(): number {
     return this.dit;
@@ -1712,7 +1721,8 @@ export class RadioDetector {
           this.onChannel?.({ ch: c.id, hz: c.hz, t: now, what: 'live' });
           out.push({ type: 'signal', ch: c.id, hz: c.hz, snr: c.snr, t: now });
           c.lastSignal = { t: now, hz: c.hz, snr: c.snr };
-          out.push(...c.held);
+          const first = c.firstOwnMark;
+          out.push(...c.held.filter((e) => e.t >= first));
           c.held = [];
         } else if (now - c.born > lifeTuning.tentative) {
           this.onChannel?.({ ch: c.id, hz: c.hz, t: now, what: 'unheard' });

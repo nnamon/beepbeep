@@ -360,7 +360,7 @@ describe('radio detector', () => {
   it('picks the same levels out of a list as sorting it would', () => {
     const rng = mulberry32(5);
     for (const n of [1, 2, 3, 10, 51, 1000]) {
-      const v = Float64Array.from({ length: n }, () => Math.round(20 * gaussian(rng)) / 2);
+      const v = Float64Array.from({ length: n }, () => Math.round(20 * gaussian(rng)) / 2 + 0);
       const sorted = [...v].sort((a, b) => a - b);
       for (const k of [0, Math.floor(0.2 * (n - 1)), n >> 1, Math.floor(0.97 * (n - 1)), n - 1]) expect(select(v.slice(), k)).toBe(sorted[k]);
     }
