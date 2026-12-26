@@ -160,15 +160,15 @@ function station(ch: number, hz: number, text: string, wpm: number, at: number, 
 
 const LAG = 0.35;
 
-/** Feeds the events to the join in batches up to `until`, as the worklet posts them; the page clock runs 5 seconds ahead of the detector's. */
-function run(join: SignalJoin, events: Out[], from: number, until: number) {
+/** Feeds the events to the join in batches up to `until`, as the worklet posts them; the page clock runs `ahead` ms (5 seconds) ahead of the detector's. */
+function run(join: SignalJoin, events: Out[], from: number, until: number, ahead = 5000) {
   const evs = [...events].sort((a, b) => a.out - b.out);
   let i = 0;
   while (i < evs.length && evs[i].out <= from) i++;
   for (let time = from + BATCH_SEC; time <= until + 1e-9; time += BATCH_SEC) {
     const batch: RadioEvent[] = [];
     while (i < evs.length && evs[i].out <= time) batch.push(evs[i++].e);
-    join.feed(batch, time, LAG, time * 1000 + 5000);
+    join.feed(batch, time, LAG, time * 1000 + ahead);
   }
 }
 
@@ -207,6 +207,32 @@ describe('the join, on scripted events', () => {
     run(join, events, 0, 4);
     const last = Math.max(...events.map((x) => (x.e.type === 'key' ? x.e.t : 0)));
     expect(join.list()[0].lastHeard).toBeCloseTo(last * 1000 + 5000, 6);
+  });
+
+  it('times each line on the page clock from its first mark, also for a signal taken up again after Stop and Start', () => {
+    const join = new SignalJoin(inPlace);
+    const first = station(0, 650, 'CQ DE G4ABC K', 20, 1);
+    const end = Math.max(...first.map((x) => x.out));
+    run(join, first, 0, end + 6);
+    join.stop();
+    // Started again 100 seconds later on the page clock: a new detector, whose time starts again from 0.
+    const second = station(0, 655, 'R R TU', 20, 1);
+    run(join, second, 0, 10, 105_000);
+    const [s] = join.list();
+    expect(s.text).toBe('CQ DE G4ABC K\nR R TU');
+    const firstMark = (evs: Out[]) => (evs.find((x) => x.e.type === 'key')!.e as { t: number }).t;
+    expect(s.lineTimes).toHaveLength(2);
+    expect(s.lineTimes[0]).toBeCloseTo(firstMark(first) * 1000 + 5000, 6);
+    expect(s.lineTimes[1]).toBeCloseTo(firstMark(second) * 1000 + 105_000, 6);
+    expect(s.dropped).toBe(0);
+    // The words still being read are timed the same way.
+    const third = station(0, 655, 'QRZ', 20, 11);
+    run(join, third, 10, 14.3, 105_000);
+    const [t] = join.list();
+    expect(t.pending).toBe('\nQRZ');
+    expect(t.pendingTimes).toHaveLength(2);
+    expect(t.pendingTimes[0]).toBeCloseTo(t.lineTimes[1], 6);
+    expect(t.pendingTimes[1]).toBeCloseTo(firstMark(third) * 1000 + 105_000, 6);
   });
 
   it('sends a channel its decoder’s dit when it changes by more than 8%', () => {

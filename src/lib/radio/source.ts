@@ -28,10 +28,27 @@ export interface RadioSignal {
    */
   text: string;
   /**
+   * Characters dropped from the front of `text` since the signal was first
+   * heard or since Clear. With it, what `text` added since it was last seen is
+   * known exactly, even when the same words come again.
+   */
+  dropped: number;
+  /**
+   * When each line of `text` began: when its first sound still in the text
+   * was heard, on the clock of `lastHeard`. One for each line, oldest first.
+   */
+  lineTimes: number[];
+  /**
    * The words still being read (they may change), starting with the space or
    * line break that puts them after `text`: show `text + pending`.
    */
   pending: string;
+  /**
+   * When each line of `pending` began, as `lineTimes`: one for each part of
+   * `pending.split('\n')`. The first is the line it goes on, which is the last
+   * line of `text` when there is text.
+   */
+  pendingTimes: number[];
 }
 
 export interface RadioSource {

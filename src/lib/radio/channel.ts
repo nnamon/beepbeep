@@ -26,7 +26,9 @@
 // In the browser the search runs in the shared worker (redecode.ts), one
 // search at a time for all channels: ends of overs first, then the rest.
 // Without workers (Node, tests) it runs in place and the text is up to date
-// as soon as a key event or tick returns.
+// as soon as a key event or tick returns. A search that fails, or is not
+// answered within `SEARCH_WAIT_MS`, is given up: the next one goes ahead, and
+// an over whose last search is given up keeps the words it showed.
 
 import { Decoder, isHeld, type DecodedChar, type DecoderModel, type DecoderOutput } from '../decoder/decoder';
 import { kmeans2 } from '../decoder/kmeans';
@@ -103,6 +105,17 @@ export const channelTuning = {
 
 /** Words after which the other station takes over: the next word starts a new line. */
 const HAND_OVER = new Set(['K', 'KN', '<KN>', '<SK>', 'BK', '<BK>']);
+
+/** The last word of a line. */
+const lastWord = (line: string) => line.slice(line.lastIndexOf(' ') + 1);
+
+/**
+ * A search not answered in this long is given up, ms, so a lost answer cannot
+ * hold the one search at a time that every channel shares. Far longer than a
+ * search takes: about 5 seconds for the full search of 400 marks on a busy
+ * computer, and a phone is slower.
+ */
+export const SEARCH_WAIT_MS = 30_000;
 
 /** A reading of an over: the whole-over search (settle.ts) with what is written down. */
 export type ChannelRead = (model: DecoderModel, marks: Mark[], until: number | undefined, keep: Kept[], full: boolean, prefer?: Kept[]) => DecoderOutput[] | Promise<DecoderOutput[]>;
@@ -244,8 +257,11 @@ function scaled(m: DecoderModel, s: number): DecoderModel {
 }
 
 interface Line {
+  /** When its first word began (its first mark, seconds of input time). */
   t: number;
   text: string;
+  /** When each of its words began, for when the text limit cuts the line's start. */
+  starts: number[];
 }
 
 interface Word {
@@ -310,10 +326,31 @@ interface Over {
   checked: number;
   /** Speed from its last marks. */
   fit: Speed | null;
+  /**
+   * Letters the live decoder read after the marks of its latest reading,
+   * shown after that reading's words. They stay while a search runs, and go
+   * when a reading that covers them comes back or the over's last words are
+   * written, so nothing shown leaves the screen while it is read again.
+   */
+  tail: DecoderOutput[];
+  /** End of the last mark its latest reading covers: the tail holds only letters after it. */
+  tailFrom: number;
 }
 
-function newOver(continues = false): Over {
-  return { marks: [], base: 0, written: [], writtenMarks: 0, last: [], read: 0, line: null, continues, closed: false, done: false, checked: 0, fit: null };
+function newOver(continues = false, tailFrom = -Infinity): Over {
+  return { marks: [], base: 0, written: [], writtenMarks: 0, last: [], read: 0, line: null, continues, closed: false, done: false, checked: 0, fit: null, tail: [], tailFrom };
+}
+
+/** A tail's letters as words, each with the time its first letter began. */
+function liveWords(tail: DecoderOutput[]): { text: string; start: number }[] {
+  const out: { text: string; start: number }[] = [];
+  let cur: { text: string; start: number } | null = null;
+  for (const o of tail) {
+    if (o.kind === 'space') cur = null;
+    else if (cur) cur.text += o.char.token ?? '⁇';
+    else out.push((cur = { text: o.char.token ?? '⁇', start: o.char.start }));
+  }
+  return out;
 }
 
 export interface ChannelOptions {
@@ -349,13 +386,13 @@ export class ChannelDecoder {
   private wordGaps: number[] = [];
   /** End of the last mark of the words written (for measuring how far the text trails). */
   private writtenTo = -Infinity;
-  /** Letters the live decoder read after the marks of the latest search, shown until the next. */
-  private tail: DecoderOutput[] = [];
-  private tailFrom = -Infinity;
   private known = false;
   private list: Line[] = [];
   private length = 0;
+  /** Characters cut from the front of the text by `channelTuning.textCap` since the start or reset. */
+  private cutOff = 0;
   private cache: string | null = '';
+  private timesCache: number[] | null = [];
 
   constructor(opts: ChannelOptions = {}) {
     this.live = new Decoder({ initialWpm: opts.initialWpm ?? 20 });
@@ -443,10 +480,11 @@ export class ChannelDecoder {
     }
   }
 
-  /** Letters from the live decoder, shown after the latest reading until the next one. */
+  /** Letters from the live decoder, shown after the current over's latest reading until a reading covers them. */
   private hear(out: DecoderOutput[]) {
-    for (const o of out) if (o.kind === 'space' || o.char.start > this.tailFrom) this.tail.push(o);
-    if (this.tail.length > 200) this.tail.splice(0, this.tail.length - 100);
+    const o = this.cur;
+    for (const x of out) if (x.kind === 'space' || x.char.start > o.tailFrom) o.tail.push(x);
+    if (o.tail.length > 200) o.tail.splice(0, o.tail.length - 100);
   }
 
   /** Words written down, newest last, a line for each over; capped at the last `channelTuning.textCap` characters. */
@@ -455,34 +493,60 @@ export class ChannelDecoder {
     return this.cache;
   }
 
+  /** Characters cut from the front of `text` (once it passed `channelTuning.textCap`) since the start or reset. */
+  get dropped(): number {
+    return this.cutOff;
+  }
+
+  /** When each line of `text` began (its first mark still in the text, seconds of input time): one for each line, oldest first. */
+  get lineTimes(): readonly number[] {
+    if (this.timesCache === null) this.timesCache = this.list.map((l) => l.t);
+    return this.timesCache;
+  }
+
   /**
    * The words still being read, which may change, with the space or line
    * break that puts them after `text`: show `text + pending`.
    */
   get pending(): string {
+    return this.shown().pending;
+  }
+
+  /**
+   * `pending`, and when each of its lines began (seconds of input time): one
+   * for each part of `pending.split('\n')`. The first is the line it goes on:
+   * the last line of `text` when there is text, else its own first word's.
+   */
+  shown(): { pending: string; times: number[] } {
     let s = '';
-    let after = this.list.length > 0;
-    let newLine = false;
+    const times: number[] = [];
+    const last = this.list[this.list.length - 1];
+    let after = !!last;
+    let lineT = last ? last.t : NaN;
+    let prev = last ? lastWord(last.text) : '';
     for (const o of [...this.closing, this.cur]) {
-      const words = this.unwritten(o);
-      newLine = !o.line && !(o.continues && after);
+      if (this.noise(o)) continue;
+      // The words of its latest reading not written yet, then the letters the live decoder read after them.
+      const words: { text: string; start: number }[] = this.unwritten(o);
+      words.push(...liveWords(o.tail));
       if (!words.length) continue;
+      // An over ended only for its length goes on the line before, unless that line handed over.
+      let newLine = !o.line && !(o.continues && after && !HAND_OVER.has(prev));
       for (const w of words) {
-        if (s || after) s += newLine ? '\n' : ' ';
+        if (!s && !after) lineT = w.start;
+        else if (newLine) {
+          s += '\n';
+          times.push(lineT);
+          lineT = w.start;
+        } else s += ' ';
         s += w.text;
         newLine = HAND_OVER.has(w.text);
+        prev = w.text;
       }
       after = true;
     }
-    // Letters the live decoder has read since, in the current over.
-    let live = '';
-    if (!this.noise(this.cur)) for (const o of this.tail) live += o.kind === 'space' ? ' ' : (o.char.token ?? '⁇');
-    live = live.trim().replace(/ +/g, ' ');
-    if (live) {
-      const newLine = !this.cur.line && !this.unwritten(this.cur).length && !(this.cur.continues && after);
-      s += (s || after ? (newLine ? '\n' : ' ') : '') + live;
-    }
-    return s;
+    if (s) times.push(lineT);
+    return { pending: s, times };
   }
 
   /** Character speed, wpm, once the marks have shown it. */
@@ -521,12 +585,14 @@ export class ChannelDecoder {
   reset(): void {
     this.epoch++;
     this.closing = [];
-    this.cur = newOver();
+    // Letters the live decoder still reads of marks before now are forgotten too.
+    this.cur = newOver(false, this.lastEnd);
     this.wantRead = false;
-    this.tail = [];
     this.list = [];
     this.length = 0;
+    this.cutOff = 0;
     this.cache = '';
+    this.timesCache = [];
   }
 
   /** No search running or waiting: the text is as up to date as the input. */
@@ -564,10 +630,9 @@ export class ChannelDecoder {
     const o = this.cur;
     o.closed = true;
     if (o.fit) this.prevFit = o.fit;
+    // It keeps its live letters until its last words are written.
     this.closing.push(o);
-    this.cur = newOver(continues);
-    this.tail = [];
-    this.tailFrom = this.lastEnd;
+    this.cur = newOver(continues, this.lastEnd);
     this.pump();
   }
 
@@ -598,8 +663,12 @@ export class ChannelDecoder {
     if (!best) return;
     // The marks before the gap end their over; the rest begin a new one.
     const after = atShift(best.fist, best.shift);
-    const next = newOver();
-    next.marks = o.marks.splice(best.at);
+    const marks = o.marks.splice(best.at);
+    const next = newOver(false, o.marks[o.marks.length - 1].end);
+    next.marks = marks;
+    // The live decoder's letters of the new over's marks go with it.
+    const k = o.tail.findIndex((x) => x.kind === 'char' && x.char.start >= marks[0].start);
+    if (k >= 0) next.tail = o.tail.splice(k);
     next.fit = after;
     next.checked = next.marks.length;
     o.fit = best.before;
@@ -609,8 +678,6 @@ export class ChannelDecoder {
     o.closed = true;
     this.closing.push(o);
     this.cur = next;
-    this.tail = [];
-    this.tailFrom = o.marks[o.marks.length - 1].end;
     this.pump();
   }
 
@@ -639,7 +706,14 @@ export class ChannelDecoder {
     if (!this.async) {
       this.busy = true;
       try {
-        while (this.closing.length || this.wantRead) void this.next();
+        while (this.closing.length || this.wantRead) {
+          const ending = this.closing[0];
+          try {
+            void this.next();
+          } catch {
+            this.fail(ending);
+          }
+        }
       } finally {
         this.busy = false;
       }
@@ -649,21 +723,34 @@ export class ChannelDecoder {
     this.busy = true;
     void shared.turn(this.closing.length ? 0 : 1).then(async (release) => {
       const ending = this.closing[0];
+      let timer: ReturnType<typeof setTimeout> | undefined;
       try {
-        await this.next();
+        const lost = new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new Error('The search was not answered.')), SEARCH_WAIT_MS)));
+        await Promise.race([this.next(), lost]);
       } catch {
-        // A failed search leaves the reading as it was, and the next one tries
-        // again; an ended over is given up, so one bad over cannot stop the rest.
-        if (ending && this.closing[0] === ending) {
-          ending.done = true;
-          this.closing.shift();
-        }
+        this.fail(ending);
       } finally {
+        clearTimeout(timer);
         release();
         this.busy = false;
         this.pump();
       }
     });
+  }
+
+  /**
+   * A search failed, or was not answered in time: it is given up, and its
+   * answer, should one still come, is not used. A reading while keying stays
+   * as it was, and the next one tries again. An ended over keeps the words it
+   * showed (its last reading's, then the live decoder's after them) and goes,
+   * so one bad over cannot stop the rest.
+   */
+  private fail(ending: Over | undefined) {
+    this.epoch++;
+    if (!ending || this.closing[0] !== ending) return;
+    this.closing.shift();
+    ending.done = true;
+    this.write(ending, [...wordsOf(ending.last), ...wordsOf(ending.tail)], Infinity);
   }
 
   /** The most urgent work: an ended over's last words, else a new reading of the current one. */
@@ -691,13 +778,19 @@ export class ChannelDecoder {
     const model = this.modelFor(o);
     const until = this.now;
     const epoch = this.epoch;
-    if (o === this.cur) {
-      this.tailFrom = marks[marks.length - 1].end;
-      this.tail = [];
-    }
+    const from = marks[marks.length - 1].end;
     const T = channelTuning;
-    const write = (out: DecoderOutput[]) => {
+    // The new reading is shown. The live decoder's letters stay on screen
+    // until now; those of the marks this reading covers give way to it.
+    const show = (out: DecoderOutput[]) => {
       o.last = out;
+      if (from <= o.tailFrom) return;
+      o.tailFrom = from;
+      const k = o.tail.findIndex((x) => x.kind === 'char' && x.char.start > from);
+      o.tail = k < 0 ? [] : o.tail.slice(k);
+    };
+    const write = (out: DecoderOutput[]) => {
+      show(out);
       const cut = this.cut(o, out);
       if (cut >= 0) this.write(o, wordsOf(out), cut);
     };
@@ -711,7 +804,7 @@ export class ChannelDecoder {
     return then(this.read(model, marks, until, keep, false), (quick) => {
       if (epoch !== this.epoch || o.done) return;
       if (!T.writeFull || this.cut(o, quick, undefined, due) < 0) {
-        if (T.writeFull) o.last = quick;
+        if (T.writeFull) show(quick);
         else write(quick);
         return;
       }
@@ -803,14 +896,18 @@ export class ChannelDecoder {
   }
 
   private append(o: Over, w: Word) {
-    if (!o.line && o.continues && this.list.length) o.line = this.list[this.list.length - 1];
+    const last = this.list[this.list.length - 1];
+    // An over ended only for its length goes on the line before, unless that line handed over.
+    if (!o.line && o.continues && last && !HAND_OVER.has(lastWord(last.text))) o.line = last;
     o.continues = false;
     if (!o.line) {
-      o.line = { t: w.start, text: w.text };
+      o.line = { t: w.start, text: w.text, starts: [w.start] };
       this.length += (this.list.length ? 1 : 0) + w.text.length;
       this.list.push(o.line);
+      this.timesCache = null;
     } else {
       o.line.text += ` ${w.text}`;
+      o.line.starts.push(w.start);
       this.length += 1 + w.text.length;
     }
     if (HAND_OVER.has(w.text)) o.line = null;
@@ -822,16 +919,26 @@ export class ChannelDecoder {
   private cap() {
     const cap = channelTuning.textCap;
     while (this.length > cap && this.list.length > 1) {
-      this.length -= this.list[0].text.length + 1;
+      const n = this.list[0].text.length + 1;
+      this.length -= n;
+      this.cutOff += n;
       this.list.shift();
+      this.timesCache = null;
     }
     if (this.length > cap) {
       const first = this.list[0];
       let cut = this.length - cap;
       const space = first.text.indexOf(' ', cut);
       cut = space >= 0 ? space + 1 : first.text.length;
+      // The line's time becomes that of its first word left.
+      let words = 0;
+      for (let i = 0; i < cut; i++) if (first.text.charCodeAt(i) === 32) words++;
+      first.starts.splice(0, words);
+      if (first.starts.length) first.t = first.starts[0];
       first.text = first.text.slice(cut);
       this.length -= cut;
+      this.cutOff += cut;
+      this.timesCache = null;
     }
   }
 

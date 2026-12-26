@@ -7,7 +7,10 @@
 //    come out up to `lag` seconds after the moment it times. Each decoder is
 //    told the time as `time - lag`, so it does not take for silence what the
 //    detector has not decided on yet. While a key is down, it is told no later
-//    than the key-down.
+//    than the key-down. The time each line of text began goes to the screen
+//    on the page clock (as `lastHeard`), worked out from the batches of the
+//    channel that carried it: Save's times are when the code was heard, not
+//    when the screen was told.
 //  - A mark the detector withdraws after its key-down (its pitch was wrong,
 //    or it was a stronger station's key clicks heard through the filter) gets
 //    its key-up at its own start. A key-down goes to its decoder together with
@@ -53,7 +56,17 @@ interface Track {
   sentDit: number;
   /** Marks since it began or since Clear. */
   heard: number;
+  /**
+   * Its decoder's time on the page clock: a time after `from` is `offset + t *
+   * 1000` ms. One for each channel that carried the signal, oldest first.
+   */
+  clocks: { from: number; offset: number }[];
+  /** Its decoder's line times on the page clock, as last worked out. */
+  times: { of: readonly number[]; page: number[] } | null;
 }
+
+/** Page clocks kept for a signal (each channel that took it up adds one): older lines take the oldest kept. */
+const KEEP_CLOCKS = 16;
 
 export interface JoinOptions {
   /** Told a channel's dit when it changes: the source sends it to the detector. */
@@ -85,7 +98,7 @@ export class SignalJoin {
   feed(events: RadioEvent[], time: number, lag: number, at = this.clock()): void {
     for (const e of events) {
       if (e.type === 'signal') {
-        this.onSignal(e.ch, e.hz, e.snr, e.t);
+        this.onSignal(e.ch, e.hz, e.snr, e.t, at - time * 1000);
         continue;
       }
       const k = this.live.get(e.ch);
@@ -134,7 +147,25 @@ export class SignalJoin {
   list(): RadioSignal[] {
     this.prune();
     const all = [...this.live.values()].filter((k) => k.heard > 0).concat(this.ended);
-    return all.map((k) => ({ ...k.signal, wpm: k.dec.wpm, text: k.dec.text, pending: k.dec.pending })).sort((a, b) => b.lastHeard - a.lastHeard);
+    return all
+      .map((k) => {
+        const p = k.dec.shown();
+        return { ...k.signal, wpm: k.dec.wpm, text: k.dec.text, dropped: k.dec.dropped, lineTimes: this.lineTimes(k), pending: p.pending, pendingTimes: p.times.map((t) => this.page(k, t)) };
+      })
+      .sort((a, b) => b.lastHeard - a.lastHeard);
+  }
+
+  /** A time of a signal's decoder on the page clock, ms. */
+  private page(k: Track, t: number): number {
+    let c = k.clocks[0];
+    for (const x of k.clocks) if (x.from < t) c = x;
+    return c ? c.offset + t * 1000 : NaN;
+  }
+
+  private lineTimes(k: Track): number[] {
+    const of = k.dec.lineTimes;
+    if (k.times?.of !== of) k.times = { of, page: of.map((t) => this.page(k, t)) };
+    return k.times.page;
   }
 
   /** Forgets every signal's text. Signals still on the air are listed again when next heard; their decoders keep the speed learned. */
@@ -166,7 +197,8 @@ export class SignalJoin {
     return { live: this.live.size, ended: this.ended.length };
   }
 
-  private onSignal(ch: number, hz: number, snr: number, t: number) {
+  /** A signal event; `page` is the page clock at detector time 0, ms. */
+  private onSignal(ch: number, hz: number, snr: number, t: number, page: number) {
     let k = this.live.get(ch);
     if (!k) {
       k = this.takeUp(hz) ?? this.make(hz);
@@ -174,6 +206,10 @@ export class SignalJoin {
       if (k.last > -Infinity) k.shift = Math.max(k.shift, k.last + BREAK - (t - BACKLOG));
       k.ch = ch;
       this.live.set(ch, k);
+      // Its decoder's times from here on, on the page clock.
+      k.clocks.push({ from: k.last, offset: page - k.shift * 1000 });
+      if (k.clocks.length > KEEP_CLOCKS) k.clocks.shift();
+      k.times = null;
     }
     k.signal.pitch = hz;
     k.signal.snr = snr;
@@ -196,7 +232,7 @@ export class SignalJoin {
   private make(hz: number): Track {
     const dec = new ChannelDecoder(this.opts.channel);
     return {
-      signal: { id: this.nextId++, pitch: hz, wpm: null, snr: 0, keying: false, lastHeard: 0, text: '', pending: '' },
+      signal: { id: this.nextId++, pitch: hz, wpm: null, snr: 0, keying: false, lastHeard: 0, text: '', dropped: 0, lineTimes: [], pending: '', pendingTimes: [] },
       dec,
       ch: null,
       shift: 0,
@@ -205,6 +241,8 @@ export class SignalJoin {
       // Nothing is known of the speed yet: the detector sizes its filter from the channel's own marks.
       sentDit: dec.dit,
       heard: 0,
+      clocks: [],
+      times: null,
     };
   }
 
