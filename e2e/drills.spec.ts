@@ -9,7 +9,7 @@ async function nextAudio(page: Page, n: number): Promise<string> {
 }
 
 async function typeText(page: Page, t: string) {
-  for (const c of t.replace(/ /g, '')) await page.keyboard.press(c);
+  for (const c of t) await page.keyboard.press(c === ' ' ? 'Space' : c);
 }
 
 /** A Copy drill round of 20, answered right (from the decoded audio) or wrong. */
@@ -34,11 +34,11 @@ test('Copy drill: Next lesson moves the drill on to the new lesson', async ({ pa
   await instrument(page);
   await settings(page, { ...BASE, track: 'koch', level: { koch: 'koch-1', licw: 'licw-bc1-REA' } });
   await page.goto('./#/practice/copy/groups');
-  await expect(page.locator('.intro p')).toContainText('the 2 characters you know');
+  await expect(page.locator('.intro p')).toContainText("your lesson\'s 2 characters");
   await copyRound(page, 'right');
   await page.getByRole('button', { name: 'Next lesson' }).click();
   await expect(page.locator('.eyebrow')).toContainText('Lesson 2');
-  await expect(page.locator('.intro p')).toContainText('the 3 characters you know');
+  await expect(page.locator('.intro p')).toContainText("your lesson\'s 3 characters");
 });
 
 test('Copy drill: Replay after the answer is shown does not take a second answer', async ({ page }) => {
@@ -50,7 +50,7 @@ test('Copy drill: Replay after the answer is shown does not take a second answer
   await page.keyboard.press('Q');
   await page.keyboard.press('Enter');
   await expect(page.getByText(/^(Right|Missed)$/)).toBeVisible();
-  await expect(page.locator('.count')).toHaveText('2 / 20');
+  await expect(page.locator('.count')).toHaveText('1 / 20');
   await page.getByRole('button', { name: 'Replay' }).click();
   await nextAudio(page, 1);
   await page.waitForTimeout(item.length * 300 + 500);
@@ -94,7 +94,8 @@ test('Copy drill: a double Enter at the start plays one item', async ({ page }) 
 test('Today ticks a step when you come back from it, without a reload', async ({ page }) => {
   test.setTimeout(180_000);
   await instrument(page);
-  await settings(page, { ...BASE, track: 'koch', level: { koch: 'koch-1', licw: 'licw-bc1-REA' } });
+  // A session short enough for one round of each step.
+  await settings(page, { ...BASE, track: 'koch', level: { koch: 'koch-1', licw: 'licw-bc1-REA' }, sessionMinutes: 10 });
   await page.goto('./#/practice');
   const step = page.locator('ol.steps li').filter({ hasText: 'Copy drill' });
   await expect(step.getByRole('checkbox')).toHaveAttribute('aria-checked', 'false');
@@ -464,7 +465,7 @@ for (const how of ['right', 'with a letter missed'] as const) {
     // Missing a letter puts a letter of the next word against the space.
     await typeText(page, how === 'right' ? item : item.replace(/(\S) /, ' '));
     await page.keyboard.press('Enter');
-    await expect(page.getByText(/^(Right|Missed)$/)).toBeVisible();
+    await expect(page.getByText(/^(Right|Missed)$/)).toHaveText(how === 'right' ? 'Right' : 'Missed');
     await expect.poll(() => itemKeys(page)).not.toEqual([]);
     const keys = await itemKeys(page);
     expect(keys.filter((k) => k.trim() !== k || k === 'rx:')).toEqual([]);

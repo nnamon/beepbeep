@@ -5,10 +5,14 @@
 
 <script lang="ts">
   // The round as one short bar for each prompt: which were right and which were
-  // missed. The count beside the title says the same in words.
+  // missed. A screen reader hears how each question went.
   let { answers, total }: { answers: Answered[]; total: number } = $props();
+  const last = $derived(answers[answers.length - 1]);
 </script>
 
+<p class="visually-hidden" role="status">
+  {#if last}Question {answers.length} of {total}. {last === 'ok' ? 'Right' : last === 'miss' ? 'Missed' : 'Answered'}.{/if}
+</p>
 <div class="round" aria-hidden="true">
   {#each { length: total }, i (i)}<span class="{answers[i] ?? ''}" class:now={i === answers.length}></span>{/each}
 </div>

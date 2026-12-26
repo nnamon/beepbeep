@@ -15,6 +15,11 @@
   import PocketListen from './PocketListen.svelte';
 
   const sub = $derived(route.path[1] ?? '');
+  /** Start was pressed here, so the round begins at once. A link to a round, or a reload, waits for its own Start. */
+  let now = $state(false);
+  $effect(() => {
+    if (sub !== 'round') now = false;
+  });
   const stageId = $derived(route.path[2] ?? 'characters');
   const level = $derived(currentLevel());
   const known = $derived(new Set(level.known));
@@ -28,6 +33,7 @@
   let custom = $state<{ chars: string[]; words: string[] }>({ chars: [], words: [] });
   let wordsText = $state('');
 
+  const size = $derived(new Set([...custom.chars, ...wordsText.toUpperCase().split(/[\s,]+/).filter(Boolean)]).size);
   onMount(async () => {
     // A stored set of the wrong shape reads as empty lists.
     custom = customSetOf(await getKv('pocket.custom', null).catch(() => null));
@@ -42,18 +48,18 @@
   // A round needs at least two different things to ask.
   const ROUNDS = $derived([
     { id: 'characters', name: 'Characters', count: level.known.length, unit: 'characters', note: level.name },
-    { id: 'chunks', name: 'Chunks', count: wordsFromKnown(CHUNKS, known).length, unit: 'chunks', note: 'Hear common chunks as one sound each, such as CQ, DE, TU, 5NN and ING.' },
-    { id: 'words', name: 'Words', count: wordsFromKnown([...QSO_WORDS, ...COMMON_WORDS], known).length, unit: 'words', note: 'Copy everyday and on-air words made from your lesson.' },
-    { id: 'callsigns', name: 'Callsigns', count: enough('callsigns', known) ? null : 0, unit: '', note: 'Copy generated callsigns with real prefixes.' },
+    { id: 'chunks', name: 'Chunks', count: wordsFromKnown(CHUNKS, known).length, unit: 'chunks', note: 'Copy short combinations such as CQ, DE, TU, 5NN and ING.' },
+    { id: 'words', name: 'Words', count: wordsFromKnown([...QSO_WORDS, ...COMMON_WORDS], known).length, unit: 'words', note: 'Copy everyday words, and words used on the radio.' },
+    { id: 'callsigns', name: 'Callsigns', count: enough('callsigns', known) ? null : 0, unit: '', note: 'Copy practice callsigns made with real prefixes.' },
     { id: 'phrases', name: 'Phrases', count: enough('phrases', known) ? null : 0, unit: '', note: 'Copy full lines from a QSO (a contact between two stations).' },
-    { id: 'custom', name: 'Custom', count: custom.chars.length + custom.words.length, unit: 'chosen', note: 'Practise the characters and words you choose.' },
+    { id: 'custom', name: 'Custom', count: size, unit: 'chosen', note: 'Practise the characters and words you choose.' },
   ]);
 
   /** The first lesson with enough characters for a round of these. */
   function opensAt(id: string): string {
     const list = id === 'chunks' ? CHUNKS : [...QSO_WORDS, ...COMMON_WORDS];
     const l = levels.find((x) => (id === 'callsigns' || id === 'phrases' ? enough(id, new Set(x.known)) : wordsFromKnown(list, new Set(x.known)).length >= 2));
-    return l ? `available from ${l.name}` : 'needs a later lesson';
+    return l ? `Opens at ${l.name}` : 'Needs a later lesson';
   }
 
   function toggle(t: string) {
@@ -61,7 +67,8 @@
     void save();
   }
 
-  const size = $derived(custom.chars.length + wordsText.split(/[\s,]+/).filter(Boolean).length);
+  /** The browser could not keep the last change. */
+  let unsaved = $state(false);
 
   function preset(chars: readonly string[]) {
     custom.chars = [...chars];
@@ -70,12 +77,12 @@
 
   async function save() {
     custom.words = wordsText.toUpperCase().split(/[\s,]+/).filter(Boolean).slice(0, 200);
-    await setKv('pocket.custom', $state.snapshot(custom)).catch(() => undefined);
+    unsaved = !(await setKv('pocket.custom', $state.snapshot(custom)).then(() => true).catch(() => false));
   }
 </script>
 
 {#if sub === 'round'}
-  {#key stageId}<PocketRound stage={stageId} customSet={custom} />{/key}
+  {#key stageId}<PocketRound stage={stageId} customSet={custom} {now} />{/key}
 {:else if sub === 'listen'}
   <PocketListen />
 {:else if sub === 'custom'}
@@ -83,9 +90,9 @@
     <div class="head">
       <a class="back" href={href('pocket')} aria-label="Back to Pocket"><Icon name="back" size={18} /></a>
       <h1>Custom set</h1>
-      <Button kind="primary" disabled={size < 2} onclick={() => go('pocket', 'round', 'custom')}>Start a round</Button>
+      <Button kind="primary" disabled={size < 2} onclick={() => ((now = true), go('pocket', 'round', 'custom'))}>Start a round</Button>
     </div>
-    <p class="muted" role="status">{size < 2 ? 'Choose at least 2 characters or words to start a round.' : `${size} in the set. It is saved on this device.`}</p>
+    <p class="muted" role="status">{size < 2 ? 'Choose at least 2 different characters or words to start a round.' : `Your set has ${size} characters and words.`}{unsaved ? " Your changes couldn't be saved. You can still use them until you close BeepBeep." : ''}</p>
     <h3>Characters</h3>
     <div class="presets">
       <Button onclick={() => preset(level.known)}>Your lesson's characters</Button>
@@ -129,32 +136,41 @@
       </div>
     </div>
     <p class="muted lead">
-      Practise by ear with no key needed. Each round asks 20 questions drawn from your current lesson (or your own set
-      in Custom). Score {settings.track === 'licw' ? '80' : '90'}% or more on a Characters round to move on to the next lesson.
+      Listen, then type what you heard. You don't need a key. Each round has 20 questions. A Characters round with at
+      least {settings.track === 'licw' ? '80' : '90'}% right opens the next lesson.
     </p>
     <div class="first">
       <div>
         <span class="label">{level.name}</span>
         <p class="big">Characters</p>
-        <p class="muted">This round tests the {level.known.length} characters you know. The ones you miss come up more often.</p>
+        <p class="muted">The round uses the {level.known.length} characters in your lessons so far. The ones you miss come up more often.</p>
       </div>
-      <Button kind="primary" href={href('pocket', 'round', 'characters')}>Start</Button>
+      <Button kind="primary" href={href('pocket', 'round', 'characters')} onclick={() => (now = true)}>Start</Button>
     </div>
     <h2>Other rounds</h2>
     <ul class="stages">
       <li>
         <a href={href('pocket', 'listen')}>
           <span class="name">Listen only</span>
-          <span class="muted">Each character plays, then a voice names it. There is nothing to press.</span>
+          <span class="muted">Each character plays, then a voice names it. After Start there is nothing to press.</span>
         </a>
       </li>
       {#each ROUNDS.slice(1) as s (s.id)}
         <li>
-          <a href={href('pocket', 'round', s.id)}>
-            <span class="name">{s.name}</span>
-            <span class="muted">{s.note}</span>
-            {#if s.count !== null}<span class="muted count">{s.count < 2 && s.id !== 'custom' ? opensAt(s.id) : `${s.count} ${s.unit}`}</span>{/if}
-          </a>
+          {#if s.count !== null && s.count < 2 && s.id !== 'custom'}
+            <!-- Not enough characters yet: it says when, and is no link. -->
+            <div class="closed">
+              <span class="name">{s.name}</span>
+              <span class="muted">{s.note}</span>
+              <span class="muted count">{opensAt(s.id)}</span>
+            </div>
+          {:else}
+            <a href={s.id === 'custom' && size < 2 ? href('pocket', 'custom') : href('pocket', 'round', s.id)}>
+              <span class="name">{s.name}</span>
+              <span class="muted">{s.note}</span>
+              {#if s.count !== null}<span class="muted count">{s.count} {s.unit}</span>{/if}
+            </a>
+          {/if}
         </li>
       {/each}
     </ul>
@@ -255,7 +271,8 @@
     border-top: var(--hairline) solid var(--line);
   }
 
-  .stages a {
+  .stages a,
+  .closed {
     display: grid;
     grid-template-columns: 9rem 1fr auto;
     gap: var(--s-2);
@@ -264,6 +281,11 @@
     padding: var(--s-2) 0;
     border-bottom: var(--hairline) solid var(--line);
     text-decoration: none;
+  }
+
+  .closed .name {
+    color: var(--muted);
+    font-weight: var(--weight-regular);
   }
 
   .stages a:hover .name {
@@ -329,13 +351,14 @@
       flex: 1 1 100%;
     }
 
-    .stages a {
+    .stages a,
+    .closed {
       row-gap: 0;
       padding: var(--s-1) 0;
       grid-template-columns: 1fr auto;
     }
 
-    .stages a .muted:not(.count) {
+    .stages :is(a, .closed) .muted:not(.count, .name) {
       grid-column: 1;
       grid-row: 2;
       font-size: var(--size-s);

@@ -24,6 +24,8 @@
   onMount(async () => (texts = await listTexts().catch(() => [])));
 
   const chosen = $derived(texts.find((t) => t.id === value) ?? texts[0]);
+  /** What it will play: the lines or words with Morse in them. */
+  const playable = $derived(chosen ? cardsFromText(chosen.text, perLine).filter((c) => c.cw) : []);
   let adding = $state(false);
   let newName = $state('');
   let newText = $state('');
@@ -45,9 +47,24 @@
   }
 
   async function open(e: Event) {
-    const f = (e.currentTarget as HTMLInputElement).files?.[0];
+    const input = e.currentTarget as HTMLInputElement;
+    const f = input.files?.[0];
     if (!f) return;
-    await add(f.name.replace(/\.[^.]+$/, ''), await f.text());
+    let text: string;
+    try {
+      text = await f.text();
+    } catch {
+      error = 'That file could not be read. Nothing was saved.';
+      return;
+    } finally {
+      // The same file can be chosen again after it has been changed.
+      input.value = '';
+    }
+    if (!cardsFromText(text, false).some((c) => c.cw)) {
+      error = 'That file has no characters BeepBeep can play. Nothing was saved.';
+      return;
+    }
+    await add(f.name.replace(/\.[^.]+$/, ''), text);
   }
 
   async function remove() {
@@ -70,9 +87,18 @@
       <Select label="Text" options={texts.map((t) => ({ value: t.id, label: t.name }))} value={chosen?.id ?? texts[0].id} {onchange} />
       <Button kind="quiet" onclick={remove}>Delete</Button>
     </div>
-    {#if chosen}<p class="muted small">{cardsFromText(chosen.text, perLine).length} {perLine ? 'lines' : 'words'}. Each {perLine ? 'line' : 'word'} plays on its own.</p>{/if}
+    {#if chosen}
+      {#if playable.length}
+        <p class="preview mono">{playable[0].cw}</p>
+        <p class="muted small">
+          {playable.length === 1 ? `1 ${perLine ? 'line' : 'word'} of Morse` : `${playable.length} ${perLine ? 'lines' : 'words'} of Morse, each played on its own`}. The first is shown above.
+        </p>
+      {:else}
+        <p class="warn">This text has no characters BeepBeep can play. Paste or open another one.</p>
+      {/if}
+    {/if}
   {:else}
-    <p class="muted">No texts yet. Paste one or open a .txt file{settings.licwEnrolled ? ' (such as a class handout)' : ''}; Morse Browser files work too.</p>
+    <p class="muted">No texts yet. Paste one or open a .txt file{settings.licwEnrolled ? ' (such as a class handout)' : ''}. You can also use Morse Browser files.</p>
   {/if}
   {#if adding}
     <label class="field"><span class="label">Name</span><input bind:value={newName} placeholder="BC2 phrases" /></label>
@@ -91,6 +117,16 @@
 </div>
 
 <style>
+  /* The first line or word it plays, up to two lines of it. */
+  .preview {
+    display: -webkit-box;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+
   .texts {
     display: flex;
     flex-direction: column;
@@ -151,6 +187,10 @@
 
   .small {
     font-size: var(--size-s);
+  }
+
+  p.small {
+    font-size: var(--size-m);
   }
 
   .warn {

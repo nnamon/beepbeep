@@ -14,11 +14,12 @@
   import { mulberry32, pick, randomSeed, shuffle } from '../../lib/util/random';
   import { keepAwake } from '../../lib/util/wakelock';
   import { forControl } from '../../lib/util/keys';
+  import { practiceClock } from '../../lib/util/clock';
 
   const level = currentLevel();
   const targets = level.added;
   const rng = mulberry32(randomSeed());
-  const startedAt = Date.now();
+  const practice = practiceClock(Date.now, 90_000);
   signal.receiving = true;
 
   let idx = $state(0);
@@ -28,9 +29,14 @@
   let extra = $state(0);
   let taps: number[] = [];
   let startTime = 0;
+  /** Which of the three it is on, while it plays alone. */
+  let example = $state(0);
   let rounds = 0;
   /** Bumped on each play and on leaving, so a stream still to come doesn't start. */
   let run = 0;
+  /** Of the 20 sounds, how many are the new one, and how many of those to catch. */
+  const TIMES = 7;
+  const NEED = 6;
   const target = $derived(targets[idx]);
 
   function stream(t: string): string[] {
@@ -38,7 +44,7 @@
     const pool = others.length ? others : ['E', 'T', 'M', 'I'];
     const seq: string[] = [];
     const n = 20;
-    const want = Math.max(6, Math.round(n * 0.35));
+    const want = TIMES;
     const slots = shuffle(rng, Array.from({ length: n }, (_, k) => k)).slice(0, want);
     for (let k = 0; k < n; k++) seq.push(slots.includes(k) ? t : pick(rng, pool));
     return seq;
@@ -47,16 +53,20 @@
   async function play() {
     if (stage === 'intro' || stage === 'playing') return;
     const me = ++run;
+    if (!rounds) practice.start();
+    else practice.touch();
     const seq = stream(target);
     taps = [];
     void keepAwake(true);
     const sp = receiveSpeeds();
     // The one to catch, on its own first.
     stage = 'intro';
-    const intro = await playCw(`${target} ${target} ${target}`, { charWpm: sp.charWpm, effectiveWpm: sp.effectiveWpm, plain: true });
-    await intro.done;
-    await wait(1500);
-    if (me !== run) return;
+    for (example = 1; example <= 3; example++) {
+      await (await playCw(target, { charWpm: sp.charWpm, effectiveWpm: sp.effectiveWpm, plain: true })).done;
+      if (me !== run) return;
+      await wait(example < 3 ? 700 : 1500);
+      if (me !== run) return;
+    }
     stage = 'playing';
     const pb = await playCw(seq.join(' '), { charWpm: sp.charWpm, effectiveWpm: sp.effectiveWpm, plain: true });
     startTime = pb.startTime;
@@ -81,7 +91,7 @@
     occurrences = windows.length;
     hits = windows.filter((w) => w.hit).length;
     extra = falseTaps;
-    if (hits / occurrences >= 0.8 && falseTaps <= 2) {
+    if (hits >= NEED && falseTaps <= 2) {
       stage = 'revealed';
       void say(target);
     } else stage = 'scored';
@@ -107,7 +117,7 @@
     void keepAwake(false);
     void saveSession({
       mode: 'familiarity',
-      seconds: Math.round((Date.now() - startedAt) / 1000),
+      seconds: practice.seconds(),
       sending: false,
       items: rounds,
       accuracy: occurrences ? hits / occurrences : null,
@@ -149,17 +159,17 @@
   {#if !targets.length}
     <p class="lead">{level.name} doesn't add any new characters, so there is nothing to spot here.</p>
   {:else if stage === 'ready'}
-    <p class="lead">A new character from this lesson plays 3 times on its own first.</p>
-    <p class="muted lead">Then it plays mixed in with other characters. Tap whenever you hear it, and its name is revealed once you catch most of them.</p>
+    <p class="lead">Listen to the same sound 3 times. Then tap whenever you hear it among the other sounds.</p>
+    <p class="muted lead">It is one of your lesson's new characters. You learn its name when you catch at least {NEED} of its {TIMES} sounds and tap no more than twice by mistake.</p>
   {:else if stage === 'intro' || stage === 'playing'}
     <Display label="Receiving" tone="rx" live>
       <p class="big">{stage === 'intro' ? 'Listen for this sound.' : 'Tap whenever you hear it.'}</p>
-      <p class="muted">{stage === 'intro' ? 'It plays 3 times on its own. Then tap the pad each time it comes up among the others.' : 'It is mixed in with other characters now.'}</p>
+      <p class="muted">{stage === 'intro' ? `Playing ${Math.min(example, 3)} of 3` : 'It is mixed in with other characters now.'}</p>
     </Display>
     <button type="button" class="tap" aria-disabled={stage === 'intro'} onpointerdown={tap}>Tap<span class="muted">{stage === 'intro' ? 'Wait for the mix' : 'Space'}</span></button>
   {:else if stage === 'scored'}
     <p class="big">You caught {hits} of {occurrences}{extra ? `, with ${extra} extra ${extra === 1 ? 'tap' : 'taps'}` : ''}.</p>
-    <p class="muted">Catch at least 8 in 10 (with 2 or fewer extra taps) to hear its name. Press Again to hear the target sound first.</p>
+    <p class="muted">Catch at least {NEED} of the {occurrences} sounds, with no more than 2 extra taps, to learn its name. Press Again to hear the sound on its own first.</p>
   {:else if stage === 'revealed'}
     <Display label="It was" tone="ok">
       <TokenText tokens={[{ t: target }]} size="display" />
@@ -167,7 +177,6 @@
     </Display>
   {:else}
     <p class="big">You spotted all {targets.length} new {targets.length === 1 ? 'character' : 'characters'}.</p>
-    <p class="muted">Move on to Copy drill or Time to recognise (TTR) to practise with this lesson.</p>
   {/if}
 
   {#snippet footer()}

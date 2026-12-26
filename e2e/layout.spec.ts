@@ -110,8 +110,8 @@ const REVEAL_PHONES = [
 for (const phone of REVEAL_PHONES) for (const stage of ['characters', 'words', 'callsigns']) {
   test(`${phone.name}, Pocket ${stage}: after a miss the answer is in view`, async ({ page }) => {
     await page.setViewportSize({ width: phone.width, height: phone.height });
-    // Lesson 20 does not have Q yet, so Q is always wrong.
-    await page.addInitScript(() => localStorage.setItem('beepbeep.settings.v1', JSON.stringify({ voice: 'off', guideSeen: true, level: { koch: 'koch-20', licw: 'licw-bc1-REA' } })));
+    // Lesson 20 does not have Q yet, so Q is always wrong. All keys, since the lesson's own keys have no Q.
+    await page.addInitScript(() => localStorage.setItem('beepbeep.settings.v1', JSON.stringify({ voice: 'off', guideSeen: true, lessonKeys: false, level: { koch: 'koch-20', licw: 'licw-bc1-REA' } })));
     await page.goto(`./#/pocket/round/${stage}`);
     await safeAreas(page, phone);
     // iOS shows a sound banner until the first tap; on a phone the Start tap clears it. Clear it here
@@ -268,7 +268,7 @@ test('Practice: tapping the guide link on a phone opens the Guide', async ({ pag
     await page.goto('./#/practice');
     const box = (await page.locator('p.first a').boundingBox())!;
     const hit = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('a, button')?.textContent?.trim(), [box.x + box.width / 2, box.y + box.height / 2]);
-    expect(hit, `${width} px`).toBe('guide');
+    expect(hit, `${width} px`).toBe('Guide');
   }
   await page.locator('p.first a').tap();
   await expect(page).toHaveURL(/#\/guide$/);

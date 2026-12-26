@@ -27,7 +27,7 @@ test('decodes PARIS and follows it at its pitch and speed', async ({ page }) => 
   expect(Math.abs(hz - 650), `pitch ${hz} Hz`).toBeLessThan(20);
   await expect(line).toContainText(/\b(19|20|21) wpm/, { timeout: 10_000 });
   // One station: nothing else is listed.
-  await expect(page.getByText('No other signals heard yet.')).toBeVisible();
+  await expect(page.getByText("BeepBeep hasn't heard another signal yet.")).toBeVisible();
   // The signal bar shows the microphone listening, with no pitch (there may be many signals) and no speed of yours.
   const bar = page.getByRole('link', { name: /Open input setup/ }).first();
   await expect(bar).toContainText('Listening');
@@ -106,7 +106,7 @@ test('Copy text copies the followed signal, and Save writes every signal with ti
   expect(lines[head + 1]).toMatch(/^\d\d:\d\d {2}PARIS PARIS/);
   // The browser may still ask, so the sentence says the file was handed over, and where to look.
   await expect(
-    page.getByRole('status').filter({ hasText: `Exported ${download.suggestedFilename()} with timestamps for every signal. Check your downloads.` }),
+    page.getByRole('status').filter({ hasText: `BeepBeep has prepared ${download.suggestedFilename()}, with the time of every line. Check your downloads.` }),
   ).toBeVisible();
 });
 

@@ -63,8 +63,8 @@ export interface Settings {
   you: { call: string; name: string; qth: string; state: string; skcc: string };
   voice: 'builtin' | 'system' | 'recorded' | 'off';
   voiceURI: string;
-  /** Pulse a light with the app's tone (noisy rooms, hard of hearing). */
-  visualCue: boolean;
+  /** A light while the app plays Morse: steady, so it gives no answer away, or flashing with each dit and dah (noisy rooms, hard of hearing). */
+  visualCue: 'off' | 'steady' | 'flash';
   /** Spoken-answer delay for TTR drills, seconds. */
   ttrDelay: number;
   /** Comfort and stretch speeds (WPM). */
@@ -92,6 +92,8 @@ export interface Settings {
   /** Learn QSOs: how much of what to send is shown, and whether you key or type it. */
   qsoHelp: 'text' | 'outline' | 'none';
   qsoInput: 'key' | 'type';
+  /** Radio: size of the text it writes. Auto goes by the width of the screen. */
+  radioText: 'auto' | 'small' | 'medium' | 'large';
   /** Where the stations you hear come from; auto works it out from your callsign or region. */
   stationMix: 'auto' | 'asia' | 'europe' | 'americas' | 'world';
 }
@@ -125,7 +127,7 @@ const DEFAULTS: Settings = {
   you: { call: '', name: '', qth: '', state: '', skcc: '' },
   voice: 'builtin',
   voiceURI: '',
-  visualCue: false,
+  visualCue: 'off',
   ttrDelay: 1.0,
   comfortWpm: 15,
   stretchWpm: 19,
@@ -140,6 +142,7 @@ const DEFAULTS: Settings = {
   screenKeys: false,
   lessonKeys: true,
   stationMix: 'auto',
+  radioText: 'auto',
   qsoHelp: 'text',
   qsoInput: 'key',
 };
@@ -156,6 +159,8 @@ const CHOICES: Partial<Record<keyof Settings, readonly string[]>> = {
   input: ['mic', 'touch', 'straight', 'iambicA', 'iambicB'],
   voice: ['builtin', 'system', 'recorded', 'off'],
   sendTolerance: ['tight', 'normal', 'loose'],
+  visualCue: ['off', 'steady', 'flash'],
+  radioText: ['auto', 'small', 'medium', 'large'],
   qsoHelp: ['text', 'outline', 'none'],
   qsoInput: ['key', 'type'],
   stationMix: ['auto', 'asia', 'europe', 'americas', 'world'],
@@ -207,6 +212,11 @@ function normalize(raw: unknown): Settings {
     const v = s[k];
     const d = DEFAULTS[k];
     if (v === undefined || v === null) continue;
+    // Before 0.6.0 the light was on or off, and on meant flashing.
+    if (k === 'visualCue' && v === true) {
+      set[k] = 'flash';
+      continue;
+    }
     if (typeof d === 'object' && d !== null) continue; // nested parts below
     const range = RANGES[k];
     if (range) set[k] = inRange(v, range, (d as number | null) ?? NaN);

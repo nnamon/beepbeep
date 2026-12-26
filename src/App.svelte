@@ -163,7 +163,7 @@
       <a href={href('guide')} class:on={top === 'guide'} aria-current={top === 'guide' ? 'page' : undefined}>Guide</a>
     </nav>
     <!-- The visual cue light sits in the header's free space, clear of every control. -->
-    <span class="cue-slot">{#if settings.visualCue}<VisualCue />{/if}</span>
+    <span class="cue-slot">{#if settings.visualCue !== 'off'}<VisualCue />{/if}</span>
     <div class="signal" class:radio={top === 'radio'}><SignalBar /></div>
     <a class="guide-link" href={href('guide')} class:on={top === 'guide'}>Guide</a>
     <a class="gear" href={href('settings')} aria-label="Settings"><Icon name="settings" /></a>

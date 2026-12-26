@@ -16,6 +16,7 @@
     review = false,
     back = 'practice',
     side,
+    sideFirst = false,
     children,
     footer,
   }: {
@@ -33,6 +34,8 @@
     review?: boolean;
     back?: string;
     side?: Snippet;
+    /** The side holds settings to look at before Start: on a phone it comes before the buttons. */
+    sideFirst?: boolean;
     children: Snippet;
     footer?: Snippet;
   } = $props();
@@ -65,7 +68,7 @@
   {:else if progress !== null}<div class="progress" aria-hidden="true"><span style:width="{Math.min(1, progress) * 100}%"></span></div>{/if}
   <div class="body" class:has-side={!!side}>
     <div class="main">{@render children()}</div>
-    {#if side}<aside class="side">{@render side()}</aside>{/if}
+    {#if side}<aside class="side" class:first={sideFirst}>{@render side()}</aside>{/if}
   </div>
   {#if footer}<div class="footer">{@render footer()}</div>{/if}
 </section>
@@ -179,6 +182,16 @@
       border-top: var(--hairline) solid var(--line);
       padding-top: var(--s-2);
     }
+
+    .side.first {
+      padding-top: 0;
+      border-top: 0;
+    }
+
+    /* The answers so far: only where there is room beside the drill. */
+    .side:has(> :global(.log)) {
+      display: none;
+    }
   }
 
   @media (max-width: 600px) {
@@ -214,6 +227,10 @@
 
     .side {
       order: 3;
+    }
+
+    .side.first {
+      order: 1;
     }
 
     .drill:has(.main > :global(.kb)),

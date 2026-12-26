@@ -13,17 +13,17 @@
 <div class="panel">
   <div>
     <h3>Timing note</h3>
-    <p class="note">{note || 'Send a few characters to see timing feedback.'}</p>
+    <p class="note">{note || 'Send a few characters to see your timing.'}</p>
   </div>
   {#if report}
     <div class="gauges">
       <TimingGauge label="Gap between words" value={report.wordGap} aim={7} low={ok.wordGap[0]} high={ok.wordGap[1]} unit="units" />
       <TimingGauge label="Gap between letters" value={report.charGap} aim={3} low={ok.charGap[0]} high={ok.charGap[1]} unit="units" />
       <TimingGauge label="Dah length in dits" value={report.dahRatio} aim={3} low={ok.dahRatio[0]} high={ok.dahRatio[1]} none="not measured" />
-      <TimingGauge label="Dit to inner gap" value={report.weighting} aim={1} low={ok.weighting[0]} high={ok.weighting[1]} digits={2} none="not measured" />
+      <TimingGauge label="Dit against the gap inside a letter" value={report.weighting} aim={1} low={ok.weighting[0]} high={ok.weighting[1]} digits={2} none="not measured" />
     </div>
     <dl>
-      <div><dt>Characters read cleanly</dt><dd class="num">{Math.round(report.clean * 100)}%</dd></div>
+      <div><dt>Characters BeepBeep could read</dt><dd class="num">{Math.round(report.clean * 100)}%</dd></div>
       <div><dt>Speed</dt><dd><span class="num">{report.wpm.toFixed(0)}</span> wpm</dd></div>
     </dl>
   {/if}

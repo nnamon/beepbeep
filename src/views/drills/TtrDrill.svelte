@@ -6,6 +6,7 @@
   import { onDestroy } from 'svelte';
   import DrillFrame from '../../ui/DrillFrame.svelte';
   import Display from '../../ui/Display.svelte';
+  import RoundLog from '../../ui/RoundLog.svelte';
   import SpeedSteps from '../../ui/SpeedSteps.svelte';
   import Button from '../../ui/Button.svelte';
   import Keyboard from '../../ui/Keyboard.svelte';
@@ -19,11 +20,14 @@
   import { mulberry32, randomSeed } from '../../lib/util/random';
   import { keepAwake } from '../../lib/util/wakelock';
   import { forControl } from '../../lib/util/keys';
+  import { practiceClock } from '../../lib/util/clock';
 
   const MAX = 40;
+  /** With spoken answers off there is no voice to beat, only the time. */
+  const voiced = $derived(settings.voice !== 'off');
   const level = currentLevel();
   const rng = mulberry32(randomSeed());
-  const startedAt = Date.now();
+  const practice = practiceClock();
   signal.receiving = true;
 
   let running = $state(false);
@@ -48,6 +52,7 @@
     running = true;
     stopFlag = false;
     results = [];
+    practice.start();
     got = 0;
     map = await stats('rx:');
     if (stopFlag) return finish();
@@ -78,6 +83,7 @@
       const right = key === ch;
       outcome = !key ? 'late' : right ? 'before' : 'wrong';
       pressed = key;
+      practice.touch();
       results.push({ ch, outcome, pressed: key });
       // Strict mode: the voice names it, but nothing is shown until the end.
       if (!strict()) shown = ch;
@@ -106,7 +112,8 @@
     if (!n) return;
     void saveSession({
       mode: 'ttr',
-      seconds: Math.round((Date.now() - startedAt) / 1000),
+      seconds: practice.seconds(),
+      partial: results.length < MAX * 0.8,
       sending: false,
       items: n,
       accuracy: n ? got / n : null,
@@ -134,18 +141,24 @@
   });
 </script>
 
+{#snippet beside()}
+  {#if running}<RoundLog rows={results.map((r) => ({ sent: [{ t: r.ch, state: r.outcome === 'before' ? 'ok' : 'miss' }], got: r.outcome === 'late' ? 'nothing in time' : (r.pressed ?? ''), ok: r.outcome === 'before' }))} />
+  {:else}<div class="speed"><h2>Speed</h2><SpeedSteps overall={false} /></div>{/if}
+{/snippet}
+
 <DrillFrame
   title="Time to recognise (TTR)"
   eyebrow="{level.name} · {receiveSpeeds().charWpm} wpm characters"
-  count={running ? `${n + 1} / ${MAX}` : ''}
+  count={running ? `${shown ? results.length : n + 1} / ${MAX}` : ''}
   {running}
   answers={running || results.length ? results.map((r) => (strict() && running ? 'in' : r.outcome === 'before' ? 'ok' : 'miss')) : undefined}
   total={MAX}
+  side={running ? (strict() ? undefined : beside) : results.length ? undefined : beside}
+  sideFirst={!running}
 >
-  {#if !running && !results.length}<SpeedSteps overall={false} />{/if}
   <div class="row">
     <div class="delay">
-      <span class="label">Time before the voice</span>
+      <span class="label">{voiced ? 'Time before the voice' : 'Time to answer'}</span>
       <p class="figure"><span class="num">{delay.toFixed(2)}</span> s</p>
       <!-- Before a round, where the delay sits between 0.3 and 3 seconds. In one, it empties from the end of the character to the voice. -->
       <span class="scale" class:running aria-hidden="true"
@@ -153,14 +166,14 @@
       >
     </div>
     <div class="answer" aria-live="polite">
-    <Display label={shown ? (outcome === 'before' ? 'Right' : outcome === 'late' ? 'Too late' : 'Missed') : running ? 'Receiving' : results.length ? 'Your round' : ''} tone={shown ? (outcome === 'before' ? 'ok' : 'miss') : running ? 'rx' : ''} live={running && !shown}>
+    <Display label={shown ? (outcome === 'before' ? 'Right' : outcome === 'late' ? 'Too late' : 'Missed') : running ? (counting ? 'Type what you heard' : 'Listen') : results.length ? 'Your round' : ''} tone={shown ? (outcome === 'before' ? 'ok' : 'miss') : running ? 'rx' : ''} live={running && !shown}>
       {#if shown}
         <TokenText tokens={[{ t: shown, state: outcome === 'before' ? 'ok' : 'miss' }]} size="display" graded />
-        <span class="muted">{outcome === 'before' ? 'Before the voice' : outcome === 'late' ? 'After the voice' : `You typed ${pressed}`}</span>
+        <span class="muted">{outcome === 'before' ? 'In time' : outcome === 'late' ? 'You did not answer in time.' : `You typed ${pressed}`}</span>
       {:else if running}
-        <span class="big">Listen</span>
+        <span class="big">{counting ? 'Type it' : 'Listen'}</span>
       {:else if results.length}
-        <p>You beat the voice on {results.filter((r) => r.outcome === 'before').length} of {results.length}.</p>
+        <p>You recognised {results.filter((r) => r.outcome === 'before').length} of {results.length} characters in time.</p>
         {#if results.some((r) => r.outcome !== 'before')}
           <p class="muted">
             Missed:
@@ -171,7 +184,7 @@
           </p>
         {/if}
       {:else}
-        <p class="muted">Each character plays, then a voice names it. Type the character before you hear the voice; as you speed up, the delay tightens to keep you beating it about 2 times in 3.</p>
+        <p class="muted">{voiced ? 'Each character plays, then a voice names it. Type the character before the voice does.' : 'Type each character before its time runs out. Spoken answers are off, so its name appears on screen.'} The time gets shorter or longer with your recent answers.</p>
       {/if}
     </Display>
     </div>
@@ -200,6 +213,16 @@
 />
 
 <style>
+  .speed {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-1);
+  }
+
+  .speed h2 {
+    font-size: var(--size-m);
+  }
+
   .row {
     display: flex;
     flex-direction: column;

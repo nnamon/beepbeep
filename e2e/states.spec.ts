@@ -72,7 +72,7 @@ const STATES: { name: string; route: string; set?: Record<string, unknown>; go: 
       await start(page);
       await expect(page.getByRole('button', { name: 'Done' })).toBeVisible();
       await keySpace(page, 'KM', 15);
-      await expect(page.getByText('Decoded so far')).toBeVisible();
+      await expect(page.getByText('Read so far')).toBeVisible();
     },
   },
   {
@@ -104,7 +104,7 @@ const STATES: { name: string; route: string; set?: Record<string, unknown>; go: 
     set: KEYED,
     go: async (page) => {
       await start(page);
-      await expect(page.getByText('Listen', { exact: true })).toBeVisible();
+      await expect(page.getByText('Listen', { exact: true }).first()).toBeVisible();
     },
   },
   {
@@ -112,7 +112,7 @@ const STATES: { name: string; route: string; set?: Record<string, unknown>; go: 
     route: 'practice/ttr',
     go: async (page) => {
       await start(page);
-      await expect(page.getByText('Listen', { exact: true })).toBeVisible();
+      await expect(page.getByText('Listen', { exact: true }).first()).toBeVisible();
     },
   },
   {
@@ -175,7 +175,7 @@ const STATES: { name: string; route: string; set?: Record<string, unknown>; go: 
       await seed(page);
       await page.reload();
       await page.getByRole('checkbox').first().click();
-      await expect(page.getByRole('link', { name: 'Continue' })).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Continue', exact: true })).toBeVisible();
     },
   },
 ];

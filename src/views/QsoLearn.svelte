@@ -1,3 +1,9 @@
+<script module lang="ts">
+  /** Practice details for someone with no callsign yet: used by the lessons only, never written to Settings. */
+  const SAMPLE = { call: 'N0CALL', name: 'SAM', qth: 'SINGAPORE', state: '' };
+  const practice = $state({ on: false });
+</script>
+
 <script lang="ts">
   // Learn QSOs: guided lessons that take a standard contact apart. Each step
   // explains one part, plays what the other station sends or shows what you
@@ -33,7 +39,7 @@
   const lesson = $derived(LESSONS.find((l) => l.id === lessonId) ?? null);
 
   // Your station: what you send in the lessons.
-  const me = $derived<Me>({ call: settings.you.call, name: settings.you.name, qth: settings.you.qth, state: settings.you.state });
+  const me = $derived<Me>(practice.on ? SAMPLE : { call: settings.you.call, name: settings.you.name, qth: settings.you.qth, state: settings.you.state });
   const ready = $derived(!!(me.call.trim() && me.name.trim() && me.qth.trim()));
 
   let done = $state<Record<string, number>>({});
@@ -80,12 +86,14 @@
     idx: number;
     firstTry: number;
     at: number;
+    /** Run with the practice details. */
+    practice?: boolean;
   }
 
   function saveRun() {
     if (!lesson || !them) return;
     try {
-      sessionStorage.setItem(RUN, JSON.stringify({ lesson: lesson.id, them, idx, firstTry, at: Date.now() } satisfies Saved));
+      sessionStorage.setItem(RUN, JSON.stringify({ lesson: lesson.id, them, idx, firstTry, at: Date.now(), practice: practice.on } satisfies Saved));
     } catch {
       /* private mode: the run just isn't kept */
     }
@@ -115,6 +123,7 @@
       const l = LESSONS.find((x) => x.id === id);
       const s = l ? savedRun(id) : null;
       silence();
+      if (s?.practice) practice.on = true;
       them = s?.them ?? null;
       steps = s && l ? stepsFor(l, s.them) : [];
       idx = s?.idx ?? 0;
@@ -401,34 +410,34 @@
       : { value: 'straight' as const, label: 'Straight key' },
   ]);
 
-  /** Fills what is still empty, for someone with no callsign yet. They can change it at any time. */
-  function practiceDetails() {
-    const you = settings.you;
-    you.call ||= 'N0CALL';
-    you.name ||= 'SAM';
-    you.qth ||= 'SINGAPORE';
-  }
-
   const headline = (v: Verdict) => (v.result === 'pass' ? 'Right.' : v.result === 'almost' ? 'Almost.' : 'Not yet.');
 </script>
 
 <svelte:window onkeydown={onkey} onkeyup={(e) => press(e, false)} onpointerdown={(e) => press(e, true)} onpointerup={(e) => press(e, false)} />
 
 {#snippet station()}
+      {#if practice.on}
+        <p>
+          You are using practice details: callsign <span class="mono">{SAMPLE.call}</span>, name <span class="mono">{SAMPLE.name}</span>, location
+          <span class="mono">{SAMPLE.qth}</span>. They are only for these lessons. Your station settings stay the same.
+        </p>
+        <div><Button onclick={() => (practice.on = false)}>Use my own details</Button></div>
+      {:else}
       {#if !ready}
-        <p>The lessons build your replies from your callsign, name and QTH. Fill them in, or start with practice details: N0CALL, SAM and SINGAPORE. You can change them at any time.</p>
-        <div><Button kind="primary" onclick={practiceDetails}>Use practice details</Button></div>
+        <p>The lessons build your replies from your callsign, name and location. Fill them in, or use practice details.</p>
+        <div><Button kind="primary" onclick={() => (practice.on = true)}>Use practice details</Button></div>
       {/if}
       <div class="fields">
         <label><span class="label">Callsign</span><input bind:value={settings.you.call} autocapitalize="characters" autocomplete="off" spellcheck="false" /></label>
         <label><span class="label">Name</span><input bind:value={settings.you.name} autocapitalize="characters" autocomplete="off" spellcheck="false" /></label>
-        <label><span class="label">QTH, where you are</span><input bind:value={settings.you.qth} autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="SINGAPORE" /></label>
+        <label><span class="label">Location (QTH)</span><input bind:value={settings.you.qth} autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="SINGAPORE" /></label>
         <label><span class="label">Region: state, province or country (optional)</span><input bind:value={settings.you.state} autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="NSW, ON, JAPAN" /></label>
       </div>
       <p class="muted small">
-        The lessons put these details into the replies you send. If you don't have a licence yet, make one up (like
-        N0CALL). Leave Region blank for a city-state like Singapore.
+        The lessons put these details into the replies you send, and they are saved in Settings. Leave Region blank for a
+        city-state like Singapore.
       </p>
+      {/if}
 {/snippet}
 
 {#if !lesson}
@@ -439,8 +448,8 @@
     </div>
     <p class="lead">
       A QSO is a contact between two stations, and each turn is called an over. These lessons break a standard contact
-      into small steps: copy what the other station sends or key your own reply, and get feedback on every part. Each run
-      pairs you with a new station.
+      into small steps. You copy what the other station sends, or send your own reply, and BeepBeep checks each answer. It
+      chooses a station when you start a lesson.
     </p>
 
     <div class="you">
@@ -458,7 +467,7 @@
         <Segmented label="Your part" bind:value={settings.qsoInput} options={[{ value: 'key', label: 'Key it' }, { value: 'type', label: 'Type it' }]} />
       </div>
     </div>
-    <p class="muted small">Type your replies to practise what goes in them, or key them to practise sending. Show the full text, an outline of it, or nothing.</p>
+    <p class="muted small">You can type your reply or send it with a key. Choose how much of the reply you want to see.</p>
 
     <ol class="lessons">
       {#each LESSONS as l, i (l.id)}
@@ -484,11 +493,11 @@
       <div class="you"><h2>Your station</h2>{@render station()}</div>
     {:else if !steps.length}
       <p class="lead">{lesson.summary}</p>
-      <p class="muted">Each run pairs you with a new station, and you can retry any step.</p>
+      <p class="muted">BeepBeep chooses a station when you start, and you can try any step again.</p>
     {:else if finished}
       <p class="big">You finished this lesson.</p>
       <p>You got {firstTry} of {checked} {checked === 1 ? 'step' : 'steps'} right on the first try.</p>
-      <p class="muted">Start again to work a different station.</p>
+      <p class="muted">Press Again to repeat the lesson with another station.</p>
     {:else if step}
       <div class="explain">
         {#each step.explain as p (p)}<p>{p}</p>{/each}
@@ -515,7 +524,7 @@
               />
               {#if fieldResults?.[f.key]}
                 {@const r = fieldResults[f.key]}
-                <span class="verdict {r.result}">{r.result === 'right' ? 'Right' : r.result === 'close' ? `Close: it was ${r.answer}` : revealed ? `It was ${r.answer}` : 'Not quite. Have another listen.'}</span>
+                <span class="verdict {r.result}">{r.result === 'right' ? 'Right' : r.result === 'close' ? `Close: it was ${r.answer}` : revealed ? `It was ${r.answer}` : "That didn't match. Press Play again to hear it."}</span>
               {/if}
             </label>
           {/each}
@@ -551,9 +560,9 @@
           <div class="keyed {verdict ? (verdict.result === 'pass' ? 'ok' : 'miss') : ''}" aria-live="polite">
             <span class="label">{verdict ? 'You sent' : 'Decoded'}</span>
             {#if verdict || !strict()}
-              {#if keyed.length}<TokenText tokens={keyed} size="l" />{:else}<p class="muted">Key your reply whenever you are ready. It checks automatically {settings.overTimeout} seconds after you stop, or when you press Done.</p>{/if}
+              {#if keyed.length}<TokenText tokens={keyed} size="l" />{:else}<p class="muted">Send your reply. BeepBeep checks it {settings.overTimeout} seconds after you stop, or when you press Done.</p>{/if}
             {:else}
-              <p class="muted">Key your reply whenever you are ready. Decoded text appears after you finish.</p>
+              <p class="muted">Send your reply. What BeepBeep read appears after you finish.</p>
             {/if}
           </div>
           {#if !verdict}
@@ -587,7 +596,7 @@
       {#if !ready}
         <Button href={href('qso', 'learn')}>Back</Button>
       {:else if !steps.length || finished}
-        <Button kind={finished ? againKind() : 'primary'} onclick={begin} hint="Enter">{finished ? 'Again, new station' : 'Start'}</Button>
+        <Button kind={finished ? againKind() : 'primary'} onclick={begin} hint="Enter">{finished ? 'Again' : 'Start'}</Button>
         {#if finished}
           {@const at = LESSONS.findIndex((l) => l.id === lesson.id)}
           {#if LESSONS[at + 1]}<Button href={href('qso', 'learn', LESSONS[at + 1].id)}>Next: {LESSONS[at + 1].name}</Button>{/if}
@@ -762,6 +771,10 @@
 
   .small {
     font-size: var(--size-s);
+  }
+
+  p.small {
+    font-size: var(--size-m);
   }
 
   .row {

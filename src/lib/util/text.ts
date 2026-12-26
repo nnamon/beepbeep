@@ -45,6 +45,12 @@ export function textTokens(text: string): string[] {
   return out;
 }
 
+/** Whether an answer is right: the same characters with the same gaps between words. An alias (= for BT) is the same character. */
+export function sameText(want: string, got: string): boolean {
+  const a = textTokens(want).join('').trim();
+  return a === textTokens(got).join('').trim();
+}
+
 /** Character error rate of `got` against `want` over Morse tokens, 0..1+. */
 export function cer(want: string, got: string): number {
   const a = textTokens(want);

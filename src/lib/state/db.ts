@@ -4,7 +4,8 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import type { ItemStat } from '../train/srs';
 import type { FistReport } from '../train/fist';
-import { confusionRow, DAMAGED, itemRow, kvRow, qsoRow, sessionRow } from './records';
+import { localDay } from '../util/day';
+import { confusionRow, DAMAGED, itemRow, kvRow, qsoRow, sessionRow, textsOf } from './records';
 
 export interface SessionRecord {
   id?: number;
@@ -27,6 +28,10 @@ export interface SessionRecord {
   fist?: FistReport | null;
   stretch?: boolean;
   comfort?: boolean;
+  /** Stopped before the end of the round: it counts as practice, and does not finish a step of Today. */
+  partial?: boolean;
+  /** Copy drill on chosen characters only. */
+  only?: boolean;
 }
 
 export interface QsoRecord {
@@ -49,11 +54,22 @@ export interface QsoRecord {
   wpm: number;
 }
 
+export interface ConfusionRow {
+  pair: string;
+  want: string;
+  got: string;
+  /** Every time so far. */
+  count: number;
+  last: number;
+  /** How many on each day, by local day number, for the last 60 days. Rows from before 0.6.0 have none. */
+  days?: Record<string, number>;
+}
+
 interface Schema extends DBSchema {
   items: { key: string; value: ItemStat };
   sessions: { key: number; value: SessionRecord; indexes: { at: number; mode: string } };
   qsos: { key: number; value: QsoRecord; indexes: { at: number } };
-  confusions: { key: string; value: { pair: string; want: string; got: string; count: number; last: number } };
+  confusions: { key: string; value: ConfusionRow };
   voice: { key: string; value: { token: string; blob: Blob } };
   kv: { key: string; value: { key: string; value: unknown } };
 }
@@ -96,6 +112,13 @@ export async function putItem(s: ItemStat) {
   await (await db()).put('items', plain(s));
 }
 
+/** A gist of what an export file would replace, to show before it does. */
+export async function stored() {
+  const d = await db();
+  const texts = textsOf((await d.get('kv', 'texts'))?.value);
+  return { sessions: await d.count('sessions'), qsos: await d.count('qsos'), texts: texts.length };
+}
+
 /** Told each time a session or a QSO is saved, so Today can tick its steps while a drill is still open. */
 export const onRecorded = new Set<() => void>();
 
@@ -123,7 +146,10 @@ export async function addConfusion(want: string, got: string) {
   const d = await db();
   const pair = `${want}>${got}`;
   const cur = await d.get('confusions', pair);
-  await d.put('confusions', { pair, want, got, count: (cur?.count ?? 0) + 1, last: Date.now() });
+  const today = localDay();
+  const days = Object.fromEntries(Object.entries(cur?.days ?? {}).filter(([k]) => Number(k) > today - 60));
+  days[today] = (days[today] ?? 0) + 1;
+  await d.put('confusions', { pair, want, got, count: (cur?.count ?? 0) + 1, last: Date.now(), days });
 }
 
 export async function confusions() {

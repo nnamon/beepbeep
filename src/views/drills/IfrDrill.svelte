@@ -7,6 +7,7 @@
   import { onDestroy } from 'svelte';
   import DrillFrame from '../../ui/DrillFrame.svelte';
   import Display from '../../ui/Display.svelte';
+  import Typed from '../../ui/Typed.svelte';
   import Readout from '../../ui/Readout.svelte';
   import SpeedSteps from '../../ui/SpeedSteps.svelte';
   import Button from '../../ui/Button.svelte';
@@ -24,6 +25,7 @@
   import { mulberry32, randomSeed } from '../../lib/util/random';
   import { keepAwake } from '../../lib/util/wakelock';
   import { forControl } from '../../lib/util/keys';
+  import { practiceClock } from '../../lib/util/clock';
   import type { Playback } from '../../lib/audio/engine';
 
   const level = currentLevel();
@@ -37,7 +39,7 @@
   let typed = $state<string[]>([]);
   let text = '';
   let result = $state<CopyResult | null>(null);
-  let startedAt = 0;
+  const practice = practiceClock(Date.now, Infinity);
   let playback: Playback | null = null;
   /** Bumped on each start and on leaving, so an earlier stream can't finish this one. */
   let run = 0;
@@ -66,7 +68,7 @@
     result = null;
     stage = 'playing';
     gone = 0;
-    startedAt = Date.now();
+    practice.start();
     void keepAwake(true);
     const sp = receiveSpeeds();
     playback = null;
@@ -113,7 +115,8 @@
     result = compareCopy(text, typed.join(''));
     void saveSession({
       mode: 'ifr',
-      seconds: Math.round((Date.now() - startedAt) / 1000),
+      seconds: practice.seconds(),
+      partial: gone < 0.8,
       sending: false,
       items: result.total,
       accuracy: result.accuracy,
@@ -150,13 +153,13 @@
         options={[{ value: '45', label: '45 s' }, { value: '90', label: '90 s' }, { value: '180', label: '3 min' }]}
       />
       <p class="muted">
-        A steady stream plays with no extra spacing between characters. Type along as you listen: if you miss a
-        character, drop it and catch the next one. Your results appear at the end.
+        A steady stream plays with no extra space between characters. Type along as you listen. If you miss a character,
+        continue with the next one. Your results appear at the end.
       </p>
     </div>
   {:else if stage === 'playing'}
     <Display label="Receiving" tone="rx" live meta="{receiveSpeeds().charWpm} wpm">
-      <p class="typed mono" aria-live="off">{typed.slice(-14).join('')}<span class="caret" aria-hidden="true"></span></p>
+      <div aria-live="off"><Typed typed={typed.slice(-14)} /></div>
     </Display>
     <Keyboard {onkey} showDone={false} keys={level.known} />
   {:else if result}
@@ -165,14 +168,13 @@
       items={[
         { label: 'Copied', value: `${Math.round(result.accuracy * 100)}%`, tone: result.accuracy >= 0.9 ? 'ok' : '' },
         { label: 'Times you fell behind', value: result.missRuns.length },
-        { label: 'Missed in a row', value: rec === null ? 'No misses' : rec.toFixed(1), unit: rec === null ? '' : 'on average' },
+        { label: 'Missed before recovering', value: rec === null ? 'none' : rec.toFixed(1), unit: rec === null ? '' : rec === 1 ? 'character' : 'characters' },
       ]}
     />
     <p class="muted">
-      Missed in a row measures how many characters you lost each time you fell behind before catching back up (1.0 means
-      you dropped only a single character; lower is better).
+      {rec === null ? 'You copied every character.' : `After a mistake, you missed ${rec.toFixed(1)} characters on average before you copied one correctly.`}
     </p>
-    {#if tapered}<p>Overall speed moved up to {tapered} wpm, with slightly tighter spacing between characters.</p>{/if}
+    {#if tapered}<p>Overall speed went up to {tapered} wpm. The gaps between characters are a little shorter.</p>{/if}
     <TokenText tokens={marked} size="l" graded label="Sent text, misses underlined" />
   {/if}
 
@@ -207,17 +209,5 @@
     max-width: var(--reading);
   }
 
-  /* The newest at the right edge; what no longer fits goes off to the left. */
-  .typed {
-    display: flex;
-    justify-content: flex-end;
-    align-items: center;
-    align-self: stretch;
-    min-height: 1.2em;
-    overflow: hidden;
-    font-size: var(--size-xl);
-    font-weight: var(--weight-strong);
-    white-space: pre;
-  }
 
 </style>

@@ -17,6 +17,7 @@
   import { pickNext, type ItemStat } from '../lib/train/srs';
   import { mulberry32, randomSeed } from '../lib/util/random';
   import { forControl } from '../lib/util/keys';
+  import { practiceClock } from '../lib/util/clock';
   import { keepAwake } from '../lib/util/wakelock';
 
   const rng = mulberry32(randomSeed());
@@ -27,16 +28,18 @@
   let ch = $state('');
   let named = $state(false);
   let heard = $state(0);
-  let startedAt = 0;
+  /** Nothing would name the characters: strict mode does not show them, and the voice is off. */
+  const silent = $derived(settings.voice === 'off' && strict());
+  const practice = practiceClock(Date.now, Infinity);
   /** Bumped on each start and stop, so an earlier run plays nothing more. */
   let run = 0;
 
   async function start() {
-    if (running) return;
+    if (running || silent) return;
     const me = ++run;
     running = true;
     heard = 0;
-    startedAt = Date.now();
+    practice.start();
     void keepAwake(true);
     const map = new Map<string, ItemStat>([...(await stats('rx:'))].map(([k, v]) => [k.slice(3), v]));
     let last: string[] = [];
@@ -65,7 +68,7 @@
     if (!heard) return;
     void saveSession({
       mode: 'pocket-listen',
-      seconds: Math.round((Date.now() - startedAt) / 1000),
+      seconds: practice.seconds(),
       sending: false,
       items: heard,
       accuracy: null,
@@ -97,19 +100,22 @@
       {#if named && !strict()}
         <TokenText tokens={[{ t: ch }]} size="display" />
         {#if signName(ch)}<p class="muted">{signName(ch)}</p>{/if}
-      {:else}<p class="muted">{named ? 'The voice names it.' : 'Say it to yourself before the voice does.'}</p>{/if}
+      {:else}<p class="muted">{named ? 'The voice names it.' : settings.voice === 'off' ? 'Its name appears next.' : 'The voice names it next.'}</p>{/if}
     </Display>
   {:else}
     {#if heard}<Readout big items={[{ label: 'Heard', value: heard, unit: heard === 1 ? 'character' : 'characters' }]} />{/if}
     <p>
-      The {level.known.length} characters of your lesson play in a mixed order. After each one there is a short pause, then a
-      voice names it. It goes on until you press Stop.
+      The {level.known.length} characters of your lesson play in a mixed order. After each one there is a short pause, then
+      {settings.voice === 'off' ? 'its name appears on screen' : 'a voice names it'}. It goes on until you press Stop.
     </p>
-    {#if settings.voice === 'off'}<p class="muted">Spoken answers are off in Settings, so the name only appears on screen.</p>{/if}
-    <p class="muted">Keep BeepBeep open on the screen: phones stop the sound when the screen locks.</p>
+    {#if settings.voice === 'off'}
+      <p>{silent ? "Spoken answers are off, and strict mode doesn't show the characters, so nothing would name them. Turn spoken answers on to start." : "Spoken answers are off. Turn them on to hear each character's name."}</p>
+      <div><Button kind={silent ? 'primary' : 'secondary'} onclick={() => (settings.voice = 'builtin')}>Turn on spoken answers</Button></div>
+    {/if}
+    <p class="muted">Keep BeepBeep open. Your phone may stop the sound when the screen locks.</p>
   {/if}
 
   {#snippet footer()}
-    {#if running}<Button onclick={stop} hint="Esc">Stop</Button>{:else}<Button kind="primary" onclick={start} hint="Enter">{heard ? 'Listen again' : 'Start'}</Button>{/if}
+    {#if running}<Button onclick={stop} hint="Esc">Stop</Button>{:else}<Button kind={silent ? 'secondary' : 'primary'} onclick={start} hint="Enter" disabled={silent}>{heard ? 'Listen again' : 'Start'}</Button>{/if}
   {/snippet}
 </DrillFrame>

@@ -30,16 +30,16 @@
 <section class="start" aria-labelledby="start-h">
   <h2 id="start-h">Start here</h2>
   <p class="first">
-    <span class="first-text">Press Start to learn your first sounds by ear. You don't need a Morse key yet. The <a href={href('guide')}>guide</a> explains the rest.</span>
+    <span class="first-text">Press Start to hear your first Morse sound. You can practise without a key. The <a href={href('guide')}>Guide</a> explains the rest.</span>
     <button type="button" class="dismiss" onclick={() => (settings.guideSeen = true)}>Dismiss</button>
   </p>
   <div class="send">
-    {#if !soundGate.shut}<Button onclick={() => playCw('V', { plain: true })}>Play a test sound</Button>{/if}
+    {#if !soundGate.shut}<Button onclick={() => playCw('V', { plain: true })}>Check sound</Button>{/if}
     <!-- A phone has room for the sound and one line; the choice itself is in Setup. -->
     {#if narrow}
-      <p class="muted how">Later, you'll send with {name}. <a href={href('setup')}>Change</a></p>
+      <p class="muted how">You will send with {name}. <a href={href('setup')}>Change</a></p>
     {:else}
-      <span class="label">Later, send with</span>
+      <span class="label">How you will send</span>
       <Segmented label="How you will send" bind:value={settings.input} options={inputs} />
       <p class="muted how">{how[settings.input] ?? how.straight}</p>
     {/if}

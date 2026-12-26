@@ -175,9 +175,11 @@ test.describe('phone', () => {
       for (let i = 0; i < 12; i++) {
         await expect(playAgain).toBeEnabled({ timeout: 20_000 });
         await page.waitForTimeout(600);
+        const before = await page.locator('main').innerText();
         await kb.getByRole('button', { name: 'M', exact: true }).click();
-        await expect(playAgain).toBeDisabled();
-        await expect(youTyped.or(page.locator('button[aria-label="Play again"]:enabled'))).toBeVisible({ timeout: 10_000 });
+        // Right: the count in the corner goes up. Wrong: what you typed shows, and stays.
+        const count = /\d+ \/ \d+/.exec(before)?.[0] ?? '';
+        await expect.poll(async () => (await youTyped.isVisible()) || !(await page.locator('main').innerText()).includes(count), { timeout: 10_000 }).toBe(true);
         if (await youTyped.isVisible()) break;
       }
       await expect(youTyped).toBeVisible();

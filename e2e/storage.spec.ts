@@ -149,17 +149,14 @@ test("a damaged import changes nothing; a good one asks first", async ({ page })
   await expect(page.getByText('That is not a BeepBeep export file. Nothing was changed.')).toBeVisible();
   // A good file: declining keeps everything.
   const good = { app: 'beepbeep', version: 1, items: [], sessions: [{ at: Date.now(), mode: 'copy', seconds: 60, sending: false, items: 20, accuracy: 0.9, wpm: 12 }], qsos: [], confusions: [], kv: [] };
-  page.once('dialog', (d) => d.dismiss());
   await importFile(page, good);
+  await page.getByRole('button', { name: 'Cancel' }).click();
   await expect(page.getByText('Nothing was changed.', { exact: true })).toBeVisible();
   expect((await all(page, 'sessions')).length).toBe(before);
   // Accepting replaces it, and says what came in.
-  page.once('dialog', (d) => {
-    expect(d.message()).toContain("the file's 1 session and 0 QSOs");
-    void d.accept();
-  });
   await importFile(page, good);
-  await expect(page.getByText('Imported 1 session and 0 QSOs.')).toBeVisible();
+  await page.getByRole('button', { name: 'Replace data' }).click();
+  await expect(page.getByText('Imported 1 session, 0 QSOs and 0 saved texts.')).toBeVisible();
   expect((await all(page, 'sessions')).length).toBe(1);
 });
 
@@ -167,8 +164,8 @@ test('an import with old or partial settings keeps every screen working', async 
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await open(page, 'settings');
-  page.once('dialog', (d) => void d.accept());
   await importFile(page, { app: 'beepbeep', settings: { you: { call: 'K1ABC' }, level: { licw: 'licw-bc1-2' }, exercisePrefs: null, theme: 'dark' } });
+  await page.getByRole('button', { name: 'Replace data' }).click();
   await expect(page.getByText(/^Imported/)).toBeVisible();
   for (const r of ['settings', 'qso', 'qso/learn', 'practice/class/bc1/vet']) {
     await page.goto(`./#/${r}`);
@@ -229,8 +226,9 @@ for (const [label, body, note] of ODD) {
     await open(page, 'progress');
     await seed(page);
     await page.goto('./#/settings');
-    page.on('dialog', (d) => void d.accept());
     await importFile(page, { app: 'beepbeep', ...body });
+    // A file it can mend asks first; one it can't is refused at once.
+    if (note !== DAMAGED) await page.getByRole('button', { name: 'Replace data' }).click();
     await expect(page.getByText(note)).toBeVisible();
     expect(await visitProgressScreens(page)).toEqual([]);
   });

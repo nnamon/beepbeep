@@ -143,9 +143,9 @@ export function spacingIssues(intended: string, received: string): SendIssue[] {
 export function describeIssue(i: SendIssue): string {
   switch (i.kind) {
     case 'merged-words':
-      return i.detail ? `Two words heard as one: ${i.detail}.` : 'Two words heard as one.';
+      return i.detail ? `2 words read as 1: ${i.detail}.` : '2 words read as 1.';
     case 'split-word':
-      return i.detail ? `One word heard as two: ${i.detail}.` : 'One word heard as two.';
+      return i.detail ? `1 word read as 2: ${i.detail}.` : '1 word read as 2.';
     case 'merged-letters':
       return `Letters ran together: ${i.detail}.`;
     case 'split-letter':
@@ -176,15 +176,17 @@ export function okRanges(tolerance: Tolerance = 'normal') {
 export const gaugeAt = (v: number, aim: number) => Math.max(0, Math.min(100, ((v / aim - 0.35) / 1.5) * 100));
 
 /** What the note says when there is nothing to correct. */
-export const WITHIN = 'Timing within range.';
+export const WITHIN = 'Your timing is within range.';
 
 /** One actionable adjustment, the most important first, with its measurement. */
 export function oneNote(report: FistReport | null, issues: SendIssue[] = [], tolerance: Tolerance = 'normal'): string {
   const has = (k: SendIssue['kind']) => issues.some((i) => i.kind === k);
-  if (has('merged-words')) return 'Word gap too short: two words ran together.';
-  if (has('merged-letters')) return 'Letter gap too short: two letters ran together.';
-  if (has('split-letter')) return 'Gap inside a letter too long: it split in two.';
-  if (has('split-word')) return 'Gap inside a word too long: it split in two.';
+  // With the measurement where there is one that shows it, or what was read where there is not.
+  const at = (v: number | null | undefined, aim: number, short: boolean) => (v !== null && v !== undefined && (short ? v < aim : v > aim) ? ` The gaps average ${v.toFixed(1)} units, aim ${aim}.` : '');
+  if (has('merged-words')) return `Word gap short: 2 words were read as 1.${at(report?.wordGap, 7, true)}`;
+  if (has('merged-letters')) return `Letter gap short: 2 letters were read as 1.${at(report?.charGap, 3, true)}`;
+  if (has('split-letter')) return 'Gap inside a letter long: it was read as 2 letters.';
+  if (has('split-word')) return `Gap inside a word long: it was read as 2 words.${at(report?.charGap, 3, false)}`;
   if (!report) return 'Not enough sending to measure.';
   const t = TOL[tolerance];
   const ok = okRanges(tolerance);

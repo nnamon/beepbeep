@@ -22,7 +22,8 @@ export interface ItemStat {
   log?: [number, number, number][];
 }
 
-const LOG_SIZE = 120;
+/** Answers kept for each character, enough for 30 days of daily practice. */
+export const LOG_SIZE = 500;
 
 export const NEW_HEAT = 3;
 const MAX_HEAT = 10;
@@ -43,7 +44,8 @@ export function recordAnswer(s: ItemStat, right: boolean, ms: number, slowMs: nu
   next.lastSeen = now;
   if (right) {
     next.correct += 1;
-    next.avgMs = next.avgMs ? next.avgMs * 0.7 + ms * 0.3 : ms;
+    // 0 is an answer with no time of its own: one character of a group.
+    if (ms > 0) next.avgMs = next.avgMs ? next.avgMs * 0.7 + ms * 0.3 : ms;
     const fast = ms < slowMs;
     next.heat = Math.max(MIN_HEAT, next.heat * (fast ? 0.65 : 0.9));
   } else {

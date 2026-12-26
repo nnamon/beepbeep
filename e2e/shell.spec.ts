@@ -163,7 +163,7 @@ test('An LICW exercise left part-way can carry on from there', async ({ page }) 
 test('Pocket says which rounds need a later lesson: those the lesson has too little for', async ({ page }) => {
   await settings(page, { ...BASE, track: 'koch', level: { koch: 'koch-1', licw: 'licw-bc1-REA' } });
   await page.goto('./#/pocket');
-  await expect(page.getByRole('link', { name: /Chunks/ })).toContainText('available from Lesson 2');
+  await expect(page.locator('.closed', { hasText: 'Chunks' })).toContainText('Opens at Lesson 2');
 });
 
 test('a later LICW stage stands in for the lesson, and your carousel lesson is kept', async ({ page }) => {
@@ -247,10 +247,10 @@ test('TTR in strict mode shows no answer after each character, and the misses at
     await expect.poll(async () => (await played(page)).filter((p) => p.kind === 'cw').length, { timeout: 10_000 }).toBeGreaterThan(k);
     await page.keyboard.press('Q');
     await page.waitForTimeout(300);
-    await expect(page.getByText(/You typed Q|Before the voice|After the voice/)).toHaveCount(0);
+    await expect(page.getByText(/You typed Q|In time|You did not answer in time/)).toHaveCount(0);
   }
   await page.getByRole('button', { name: /Stop/ }).click();
-  await expect(page.getByText(/You beat the voice on \d+ of \d+\./)).toBeVisible();
+  await expect(page.getByText(/You recognised \d+ of \d+ characters in time\./)).toBeVisible();
   await expect(page.getByText(/Missed:[\s\S]*you typed Q/)).toBeVisible();
 });
 
@@ -259,7 +259,7 @@ test('the Send drill says when your lesson cannot make the chosen material yet',
   await page.goto('./#/practice/send');
   await page.getByRole('radio', { name: 'Callsigns' }).click();
   await page.getByRole('button', { name: /Start/ }).click();
-  await expect(page.getByText("Your lesson doesn't have enough characters for callsigns yet, so you get character groups instead.")).toBeVisible();
+  await expect(page.getByText("Your lesson doesn't have enough characters for callsigns yet, so the drill uses groups.")).toBeVisible();
 });
 
 test('the version number opens the version history, and Back returns', async ({ page }) => {

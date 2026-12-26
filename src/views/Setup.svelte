@@ -4,6 +4,7 @@
   import Button from '../ui/Button.svelte';
   import Segmented from '../ui/Segmented.svelte';
   import TokenText from '../ui/TokenText.svelte';
+  import KeyTest from '../ui/KeyTest.svelte';
   import SampleRecorder from '../ui/SampleRecorder.svelte';
   import Icon from '../ui/Icon.svelte';
   import { engine } from '../lib/audio/engine';
@@ -165,17 +166,17 @@
     const inner = model.gapModel ? model.elemGap / model.dit : null;
     if (!marks) {
       calNote = mic
-        ? 'Nothing heard. Check that your sidetone is loud enough and move the mic closer.'
-        : 'Nothing keyed. Hold the key down for each dit and dah.';
+        ? "The microphone didn't pick up a clear tone. Turn up the sound from your key or move the microphone closer."
+        : "BeepBeep didn't detect any keying. Hold the key down for each dit and dah.";
     } else if (vs >= 2 && (!mic || marks <= vs * 4 + 2)) {
       settings.sendWpm = Math.round(wpm);
       const where = mic && signal.pitch ? ` at ${Math.round(signal.pitch)} Hz` : '';
       const gaps = inner !== null && inner >= 1.8 ? ` The gaps inside your letters are ${inner.toFixed(1)} dits long; the standard is 1.` : '';
-      calNote = `Heard ${vs} V's at ${Math.round(wpm)} wpm${where}. Saved as your sending speed.${gaps}`;
+      calNote = `BeepBeep read ${vs} Vs at ${Math.round(wpm)} wpm${where} and saved that as your sending speed.${gaps}`;
     } else if (mic && marks > (vs || 3) * 4 + 2) {
-      calNote = 'The tone is breaking up. Lower your sidetone volume, adjust mic placement, or use a wired mic.';
+      calNote = 'The tone is breaking up. Turn your sidetone down a little, move the microphone, or use a wired one.';
     } else {
-      calNote = `Decoded ${calText || 'nothing clear'}. V is di-di-di-dah; keep gaps inside each V shorter than the gaps between V's.`;
+      calNote = `BeepBeep read ${calText || 'nothing clear'}. V is 3 dits and a dah. Keep the gaps inside each V shorter than the gaps between one V and the next.`;
     }
     if (mic) checkLevels(vs >= 2 && marks <= vs * 4 + 2);
     cal = 'done';
@@ -200,7 +201,7 @@
     } else {
       calLevelNote = `Tone is ${rise} dB above room noise. Squelch stayed at ${settings.squelchDb ? `${settings.squelchDb} dB` : 'the default'}.`;
     }
-    if (rise < 15) calLevelNote += ' Signal is weak: turn up the sidetone or move the mic closer.';
+    if (rise < 15) calLevelNote += ' The tone is faint. Turn up the sound from your key or move the microphone closer.';
     engine.command({ type: 'squelch', db: settings.squelchDb });
     if (good && signal.pitch && (!settings.pinnedHz || Math.abs(settings.pinnedHz - signal.pitch) > 10)) calPin = Math.round(signal.pitch);
   }
@@ -239,6 +240,11 @@
 
   const ON = (v: boolean | null) => (v === null ? 'not reported' : v ? 'on' : 'off');
 
+  const DRILL: Record<string, string> = {
+    live: 'Live decoder', send: 'Send drill', 'hear-send': 'Hear it, send it', copy: 'Copy drill', familiarity: 'Spot the new character',
+    pair: 'Tell two apart', ttr: 'Time to recognise', ifr: 'Sound surfing', 'head-copy': 'Head copy', sprint: 'the sprint', class: 'the exercise',
+  };
+
   // A way back to the screen you came from: a lesson, a drill, a QSO.
   const back = $derived.by(() => {
     const p = route.prev;
@@ -249,7 +255,7 @@
         : p[0] === 'qso'
           ? 'Back to the QSO'
           : p[0] === 'practice' && p[1]
-            ? 'Back to the drill'
+            ? DRILL[p[1]] ? `Back to ${DRILL[p[1]]}` : 'Back to the drill'
             : 'Back to where you were';
     return { path: p, label };
   });
@@ -367,9 +373,8 @@
           {/if}
         </div>
         <p class="muted small">
-          Pinning locks the decoder to your sidetone frequency so room noise at other pitches is ignored (it still shifts
-          automatically if you consistently key at another frequency). Send a few V's and pin the detected pitch, or type
-          it in.
+          Pin a pitch to make BeepBeep listen near it first. If you keep sending at a different pitch, BeepBeep can move to
+          it. Send a few Vs and pin the pitch it hears, or type one in.
         </p>
         <div class="row between">
           <p class="muted small">
@@ -383,11 +388,19 @@
     {#if __DEBUG__}<SampleRecorder />{/if}
   {/if}
 
+  <!-- One decoder at a time: calibrating has the key to itself. -->
+  {#if cal !== 'listening' && cal !== 'settling' && (settings.input !== 'mic' || signal.micOn)}
+    <div class="block">
+      <h2>Test your input</h2>
+      {#key sendInput()}<KeyTest source={sendInput()} />{/key}
+    </div>
+  {/if}
+
   <div class="block">
     <h2>Calibrate</h2>
     <p class="muted">Send <span class="mono">V V V</span> to measure your sending speed and check your tone.</p>
     {#if cal === 'listening'}
-      <p class="muted">Listening, {calLeft} s left</p>
+      <p class="muted">Listening for <span class="mono">V V V</span>, {calLeft} seconds left</p>
       <div class="left" aria-hidden="true"><span style:width="{(calLeft / CAL_SECONDS) * 100}%"></span></div>
       <KeyTape live={() => calLive} />
     {/if}
@@ -588,6 +601,10 @@
 
   .small {
     font-size: var(--size-s);
+  }
+
+  p.small {
+    font-size: var(--size-m);
   }
 
   .notes ul {

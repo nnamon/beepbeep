@@ -40,8 +40,8 @@ describe('an answer beside what it should have been', () => {
     expect(firstMistake('.', 'Q', 'typed')).toBe('You typed Q instead of a full stop.');
     expect(firstMistake('K?', 'K', 'typed')).toBe('The last question mark was missing.');
     expect(firstMistake('K', '', 'typed')).toBe('You typed nothing.');
-    expect(firstMistake('K', '', 'sent')).toBe('Nothing was decoded.');
-    expect(firstMistake('KMR', 'QMS', 'typed')).toBe('You typed Q instead of K. There is 1 more mistake.');
-    expect(firstMistake('KMRS', 'QMUA', 'typed')).toBe('You typed Q instead of K. There are 2 more mistakes.');
+    expect(firstMistake('K', '', 'sent')).toBe("BeepBeep didn't read any Morse.");
+    expect(firstMistake('KMR', 'QMS', 'typed')).toBe('You typed Q instead of K. There is 1 other difference.');
+    expect(firstMistake('KMRS', 'QMUA', 'typed')).toBe('You typed Q instead of K. There are 2 other differences.');
   });
 });

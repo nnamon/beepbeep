@@ -12,7 +12,7 @@
   import Exercise from './drills/Exercise.svelte';
   import { courseSpeedsInUse, currentLevel, laterStage, receiveSpeeds, trackLevels } from '../lib/train/session';
   import type { Step } from '../lib/train/today';
-  import { doneBySession, isDone, lastDone, licwStage, nextStep, practised, setRunning, steps, toggle } from '../lib/state/today.svelte';
+  import { doneBySession, isDone, lastDone, licwStage, nextStep, practised, roundsOf, setRunning, steps, toggle } from '../lib/state/today.svelte';
   import Segmented from '../ui/Segmented.svelte';
   import Slider from '../ui/Slider.svelte';
   import Button from '../ui/Button.svelte';
@@ -74,7 +74,7 @@
   const asking = $derived(settings.track === 'licw' && !settings.licwAsked);
   const welcome = $derived(!settings.guideSeen && practised() === false);
 
-  const minutesLeft = $derived(required.filter((s) => !isDone(s)).reduce((a, s) => a + s.minutes, 0));
+  const minutesLeft = $derived(required.filter((s) => !isDone(s)).reduce((a, s) => a + (s.minutes * (s.rounds - roundsOf(s))) / s.rounds, 0));
 
   function setTrack(t: TrackId) {
     settings.track = t;
@@ -87,22 +87,22 @@
 
   const MODES = $derived([
     { group: 'Send', items: [
-      { id: 'live', name: 'Live decoder', text: 'Watch your keying decode in real time.' },
-      { id: 'send', name: 'Send drill', text: 'Send the prompted text and see how a listener would copy it.' },
+      { id: 'live', name: 'Live decoder', text: strict() ? 'Key anything and see what BeepBeep reads. The text appears after you pause.' : 'Key anything and see what BeepBeep reads.' },
+      { id: 'send', name: 'Send drill', text: 'Send the text on screen and compare it with what BeepBeep reads.' },
     ] },
     { group: 'Send and copy', items: [
       { id: 'hear-send', name: 'Hear it, send it', text: 'Listen to a character or word, then key it straight back.' },
-      { id: 'qso-learn', name: 'Learn QSOs', text: 'Walk through each part of a QSO (a contact between two stations), with each step checked.', href: href('qso', 'learn') },
-      { id: 'qso', name: 'QSO simulator', text: 'Make full contacts with a simulated operator: a chat, a contest or a quick exchange.', href: href('qso') },
+      { id: 'qso-learn', name: 'Learn QSOs', text: 'Practise a QSO (a contact between two stations) one reply at a time.', href: href('qso', 'learn') },
+      { id: 'qso', name: 'QSO simulator', text: 'Practise whole contacts with a simulated station that answers what you send.', href: href('qso') },
     ] },
     { group: 'Copy', items: [
-      { id: 'copy', name: 'Copy drill', text: 'Type groups or words built from your lesson.' },
-      { id: 'pair', name: 'Tell two apart', text: 'Pick which of two characters you heard.' },
-      { id: 'familiarity', name: 'Spot the new character', text: 'Tap whenever the new character plays.' },
+      { id: 'copy', name: 'Copy drill', text: "Type what you hear, from your lesson's characters or your own text." },
+      { id: 'pair', name: 'Tell two apart', text: 'Choose which of 2 characters you heard.' },
+      { id: 'familiarity', name: 'Spot the new character', text: 'Tap whenever a new character plays.' },
       { id: 'ttr', name: 'Time to recognise (TTR)', text: 'Type each character before the voice names it.' },
       { id: 'ifr', name: 'Sound surfing', text: 'Copy a steady stream without pausing.' },
-      { id: 'head-copy', name: 'Head copy', text: 'Listen without writing, then answer questions on what you heard.' },
-      { id: 'sprint', name: 'Callsign and word sprint', text: 'Copy callsigns or words as the speed climbs.' },
+      { id: 'head-copy', name: 'Head copy', text: 'Listen to a station, then answer 6 questions. You can take short notes.' },
+      { id: 'sprint', name: 'Callsign and word sprint', text: 'The speed rises after a right answer and falls after a miss.' },
       { id: 'comfort', name: 'Comfort session', text: `Copy a round at your comfort speed, ${settings.comfortWpm} wpm.`, href: href('practice', 'copy', 'comfort') },
       { id: 'stretch', name: 'Stretch session', text: `Copy a round at your stretch speed, ${settings.stretchWpm} wpm.`, href: href('practice', 'copy', 'stretch') },
     ] },
@@ -153,9 +153,9 @@
         <div class="ask" role="group" aria-labelledby="ask-h">
           <h2 id="ask-h">LICW strict mode</h2>
           <p class="muted">
-            Strict mode follows the LICW method: it hides rhythm bars and the character reference, holds your
-            decoded sending and receive answers until the end, and keeps BC lessons on the straight key. You can switch
-            this anytime in Settings.
+            Strict mode hides rhythm drawings and the character reference. Answers appear at the end of a round, and
+            your sending is shown after you pause. In BC1 and BC2 you key with a straight key, not paddles. You can
+            change this in Settings.
           </p>
           <div class="ask-actions">
             <Button kind="primary" onclick={() => { settings.licwStrict = true; settings.licwAsked = true; }}>Turn on</Button>
@@ -171,7 +171,7 @@
     <section class="today" aria-labelledby="today-h">
       <div class="today-head">
         <h2 id="today-h">Today</h2>
-        <span class="muted">{doneCount} of {required.length} done{#if next}{' · '}about {minutesLeft} min left{/if}</span>
+        <span class="muted">{doneCount} of {required.length} done{#if next}{' · '}about {Math.round(minutesLeft)} min left{/if}</span>
       </div>
       <!-- One stretch per step, as long as the step takes. -->
       <div class="line" aria-hidden="true">
@@ -208,7 +208,7 @@
                 <span class="name">{s.title}</span>
                 <span class="text muted">{s.why}</span>
               </a>
-              <span class="min muted num">{s.minutes} min</span>
+              <span class="min muted num">{#if s.rounds > 1 && !isDone(s)}<span class="rounds">{roundsOf(s)} of {s.rounds} rounds</span>{/if}{s.minutes} min</span>
             </li>
           {/each}
         </ol>
@@ -239,10 +239,10 @@
         </div>
       {/if}
       {#if later}
-        <Readout items={[{ label: 'Characters known', value: level.known.length }, { label: 'Receive speed', value: speeds.charWpm, unit: 'wpm' }, { label: 'Overall', value: speeds.effectiveWpm, unit: 'wpm' }]} />
+        <Readout items={[{ label: 'Characters introduced', value: level.known.length }, { label: 'Character speed', value: speeds.charWpm, unit: 'wpm' }, { label: 'Overall', value: speeds.effectiveWpm, unit: 'wpm' }]} />
       {:else}
         <CourseStrip />
-        <Readout items={[{ label: 'Receive speed', value: speeds.charWpm, unit: 'wpm' }, { label: 'Overall', value: speeds.effectiveWpm, unit: 'wpm' }, { label: 'Your sending', value: settings.sendWpm, unit: 'wpm' }]} />
+        <Readout items={[{ label: 'Character speed', value: speeds.charWpm, unit: 'wpm' }, { label: 'Overall', value: speeds.effectiveWpm, unit: 'wpm' }, { label: 'Your sending', value: settings.sendWpm, unit: 'wpm' }]} />
         {#if speedsOpen}
           <div class="speeds" id="lesson-speeds">
             {#if courseSpeedsInUse()}
@@ -652,6 +652,11 @@
 
   .min {
     font-size: var(--size-s);
+  }
+
+  .rounds {
+    display: block;
+    text-align: right;
   }
 
   .extra {

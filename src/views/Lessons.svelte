@@ -1,13 +1,14 @@
 <script lang="ts">
   // Every lesson of the course on one screen: what each adds and how well you
   // copy it. Choosing one makes it the lesson the drills use.
-  import { onMount, tick } from 'svelte';
+  import { onDestroy, onMount, tick } from 'svelte';
+  import { engine } from '../lib/audio/engine';
   import Icon from '../ui/Icon.svelte';
   import { go, href } from '../lib/state/router.svelte';
   import { settings } from '../lib/state/settings.svelte';
   import { getItems } from '../lib/state/db';
   import { CLASSES, type ClassId } from '../lib/train/classes';
-  import { advanceThreshold, currentLevel, laterStage, trackLevels } from '../lib/train/session';
+  import { advanceThreshold, currentLevel, laterStage, playCw, receiveSpeeds, trackLevels } from '../lib/train/session';
   import { TRACK_NAMES, type Level } from '../lib/train/courses';
   import { windowStats, type ItemStat } from '../lib/train/srs';
   import { displayToken, isProsign } from '../lib/morse/code';
@@ -20,6 +21,20 @@
     const mine = document.querySelector<HTMLElement>('.lessons [aria-current="true"]');
     if (mine && mine.getBoundingClientRect().bottom > window.innerHeight - 80) mine.scrollIntoView({ block: 'center' });
   });
+
+  function toMine() {
+    const mine = document.querySelector<HTMLElement>('.lessons [aria-current="true"]');
+    mine?.scrollIntoView({ block: 'center' });
+    mine?.focus({ preventScroll: true });
+  }
+
+  /** Plays a lesson's new characters; the lesson you are on doesn't change. */
+  function hear(l: Level) {
+    engine.stopAll();
+    void playCw([...l.added, ...(l.addedWords ?? [])].join(' '), { charWpm: receiveSpeeds().charWpm, effectiveWpm: Math.min(8, receiveSpeeds().effectiveWpm), plain: true });
+  }
+  onDestroy(() => engine.stopAll());
+  const list = (t: string[]) => (t.length > 1 ? `${t.slice(0, -1).join(', ')} and ${t[t.length - 1]}` : (t[0] ?? ''));
 
   const levels = $derived(trackLevels());
   const current = $derived(laterStage() ? '' : (levels.find((l) => l.id === settings.level[settings.track]) ?? levels[0]).id);
@@ -67,14 +82,16 @@
       <h1>Choose a lesson</h1>
       <p class="muted small">{TRACK_NAMES[settings.track]}</p>
     </div>
+    <button type="button" class="mine" onclick={toMine}>Go to my {here ? 'stage' : 'lesson'}</button>
   </div>
   <div class="sum">
     <p><span class="num">{known}</span> of <span class="num">{total}</span> characters introduced{here ? '' : `, on lesson ${at} of ${levels.length}`}</p>
     <div class="track" aria-hidden="true"><span style:width="{(known / total) * 100}%"></span></div>
   </div>
   <p class="muted lead">
-    Drills draw from the lesson you pick and every lesson before it. {#if rx.size}The percentage shows how accurately you copied
-      each lesson's new characters over the last 30 days.{/if}
+    Your lesson includes the characters introduced in earlier lessons. The play button lets you hear a lesson's new
+    characters without choosing it. {#if rx.size}Each percentage is how accurately you copied that lesson's new characters
+      over the last 30 days.{/if}
   </p>
   {#each groups as g (g.name)}
     {#if g.name}<h2>{g.name}</h2>{/if}
@@ -93,13 +110,14 @@
               <span class="meter" class:good={c >= advanceThreshold()} aria-hidden="true"><span style:width="{c * 100}%"></span></span>
             {/if}
           </button>
+          <button type="button" class="hear" aria-label="Hear {list([...l.added.map(displayToken), ...(l.addedWords ?? [])])}" onclick={() => hear(l)}><Icon name="play" size={18} /></button>
         </li>
       {/each}
     </ol>
   {/each}
   {#if stages.length}
     <h2>After the carousel</h2>
-    <p class="muted lead">These stages use all {total} characters. Choosing one changes the exercises and the speeds.</p>
+    <p class="muted lead">These stages use all {total} characters. Choose a stage to change the exercises. BC3 to ADV 3 also set the speeds.</p>
     <ol class="stages">
       {#each stages as c (c.id)}
         <li>
@@ -114,6 +132,24 @@
 </section>
 
 <style>
+  button {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: start;
+    gap: var(--s-half) var(--s-1);
+    padding: var(--s-1) var(--s-2);
+    border: var(--hairline) solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    text-align: left;
+  }
+
+  button:hover {
+    border-color: var(--muted);
+  }
+
   .lessons {
     display: flex;
     flex-direction: column;
@@ -174,6 +210,44 @@
     font-size: var(--size-l);
   }
 
+  li {
+    display: flex;
+    min-width: 0;
+  }
+
+  /* Its own button beside the lesson: it plays the characters and changes nothing. */
+  .hear {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--target-min);
+    min-height: var(--target-min);
+    padding: 0;
+    border-left: 0;
+    border-radius: 0 var(--radius) var(--radius) 0;
+    color: var(--muted);
+  }
+
+  li > button:first-child:not(:last-child) {
+    border-radius: var(--radius) 0 0 var(--radius);
+  }
+
+  .mine {
+    display: inline-flex;
+    align-items: center;
+    width: auto;
+    height: auto;
+    min-height: var(--target-min);
+    margin-left: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    white-space: nowrap;
+  }
+
   .stages {
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
   }
@@ -191,32 +265,19 @@
     font-size: var(--size-s);
   }
 
+  p.small {
+    font-size: var(--size-m);
+  }
+
   ol {
     list-style: none;
     margin: 0;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
     gap: var(--s-1);
   }
 
-  button {
-    width: 100%;
-    height: 100%;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-content: start;
-    gap: var(--s-half) var(--s-1);
-    padding: var(--s-1) var(--s-2);
-    border: var(--hairline) solid var(--line);
-    border-radius: var(--radius);
-    background: var(--surface);
-    text-align: left;
-  }
-
-  button:hover {
-    border-color: var(--muted);
-  }
 
   /* Lessons behind you carry a green edge; the ones to come are drawn on the page, not raised from it. */
   .past {

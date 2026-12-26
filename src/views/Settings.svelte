@@ -1,7 +1,8 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import Button from '../ui/Button.svelte';
   import Segmented from '../ui/Segmented.svelte';
+  import Select from '../ui/Select.svelte';
   import Slider from '../ui/Slider.svelte';
   import Toggle from '../ui/Toggle.svelte';
   import VoiceRecorder from '../ui/VoiceRecorder.svelte';
@@ -10,9 +11,10 @@
   import { href } from '../lib/state/router.svelte';
   import { engine } from '../lib/audio/engine';
   import { voices } from '../lib/audio/speech';
-  import { clearAll, exportAll, importAll, readExport } from '../lib/state/db';
+  import { clearAll, exportAll, importAll, readExport, stored } from '../lib/state/db';
   import type { TrackId } from '../lib/train/courses';
   import { courseSpeedsInUse, playCw } from '../lib/train/session';
+  import { textsOf } from '../lib/state/records';
   import { reloadFresh } from '../lib/state/update';
 
   let voiceList = $state<SpeechSynthesisVoice[]>([]);
@@ -40,7 +42,7 @@
     a.download = name;
     a.click();
     URL.revokeObjectURL(url);
-    dataNote = `Saved ${name} to your downloads.`;
+    dataNote = `BeepBeep has prepared ${name}. Check your downloads.`;
   }
 
   async function importData(e: Event) {
@@ -48,6 +50,8 @@
     const file = input.files?.[0];
     input.value = '';
     if (!file) return;
+    dataNote = '';
+    pending = null;
     let data: unknown;
     try {
       data = JSON.parse(await file.text());
@@ -57,19 +61,50 @@
     }
     try {
       const v = readExport(data);
-      const what = `${v.sessions.length} ${v.sessions.length === 1 ? 'session' : 'sessions'} and ${v.qsos.length} ${v.qsos.length === 1 ? 'QSO' : 'QSOs'}`;
-      if (!confirm(`Replace your progress on this device with the file's ${what}? Your current progress will be overwritten.`)) {
-        dataNote = 'Nothing was changed.';
-        return;
-      }
-      await importAll(data);
-      const s = (data as { settings?: unknown }).settings;
-      if (s) applySettings(s);
-      dataNote = `Imported ${what}.`;
+      const has = !!(data as { settings?: unknown }).settings;
+      pending = {
+        data,
+        name: file.name,
+        file: counts({ sessions: v.sessions.length, qsos: v.qsos.length, texts: textsOf(v.kv.find((r) => r.key === 'texts')?.value).length }),
+        settings: has,
+        here: counts(await stored()),
+      };
+      await tick();
+      importBox?.focus();
+      importBox?.scrollIntoView({ block: 'nearest' });
     } catch (err) {
-      // The file's own problems come with a plain message; anything else is the browser's storage.
-      const msg = (err as Error).message ?? '';
-      dataNote = msg.endsWith('Nothing was changed.') ? msg : 'Import failed because browser storage is unavailable. Nothing was changed.';
+      importFailed(err);
+    }
+  }
+
+  /** A file that has been read and is waiting for a yes: what is in it, and what is here now. */
+  let pending = $state.raw<{ data: unknown; name: string; file: string; settings: boolean; here: string } | null>(null);
+  let importBox = $state<HTMLElement>();
+  const some = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
+  const counts = (c: { sessions: number; qsos: number; texts: number }) => `${some(c.sessions, 'session')}, ${some(c.qsos, 'QSO')} and ${some(c.texts, 'saved text')}`;
+
+  function importFailed(err: unknown) {
+    // The file's own problems come with a plain message; anything else is the browser's storage.
+    const msg = (err as Error).message ?? '';
+    dataNote = msg.endsWith('Nothing was changed.') ? msg : 'Import failed because browser storage is unavailable. Nothing was changed.';
+  }
+
+  function cancelImport() {
+    pending = null;
+    dataNote = 'Nothing was changed.';
+  }
+
+  async function replaceData() {
+    const p = pending;
+    if (!p) return;
+    pending = null;
+    try {
+      await importAll(p.data);
+      const s = (p.data as { settings?: unknown }).settings;
+      if (s) applySettings(s);
+      dataNote = `Imported ${p.file}.`;
+    } catch (err) {
+      importFailed(err);
     }
   }
 
@@ -125,9 +160,6 @@
     const now = atEnd && window.scrollY > 0 ? SECTIONS[SECTIONS.length - 1] : (passed[passed.length - 1] ?? SECTIONS[0]);
     if (now === here) return;
     here = now;
-    // On a phone the list scrolls sideways: the marked one is brought into it.
-    const b = document.querySelector<HTMLElement>(`[data-section="${now}"]`);
-    if (b?.parentElement) b.parentElement.scrollLeft = b.offsetLeft - 16;
   }
   function jump(name: string) {
     const h = headingOf(name);
@@ -141,6 +173,9 @@
 <section class="settings">
   <h1>Settings</h1>
 
+  <div class="pick">
+    <Select label="Section" options={SECTIONS.map((n) => ({ value: n, label: n }))} value={here} onchange={jump} />
+  </div>
   <nav class="jump" aria-label="Settings sections">
     {#each SECTIONS as n (n)}<button type="button" class:on={n === here} aria-current={n === here ? 'true' : undefined} data-section={n} onclick={() => jump(n)}>{n}</button>{/each}
   </nav>
@@ -208,7 +243,7 @@
       bind:checked={settings.licwStrict}
       onchange={() => (settings.licwAsked = true)}
       label="LICW strict mode"
-      detail="On the LICW track, strict mode hides rhythm bars and the character reference, holds decoded sending and receive answers until the end, and keeps BC lessons on the straight key."
+      detail="On the LICW track, strict mode hides rhythm drawings and the character reference. In scored rounds, answers appear at the end. Live decoder shows the text after you pause. BC lessons use the straight key."
     />
     <Toggle
       bind:checked={settings.licwEnrolled}
@@ -237,6 +272,7 @@
       <Slider label="Stretch speed" bind:value={settings.stretchWpm} min={5} max={50} unit="wpm" />
     </div>
     <p class="muted small">
+      A longer session gives you more rounds of each step in Today.
       Character speed sets how fast each character sounds; overall speed adds extra space between characters. Comfort and
       stretch set the speeds for those extra copy sessions on Practice.
     </p>
@@ -246,7 +282,7 @@
     <Toggle
       bind:checked={settings.autoTaper}
       label="Raise the overall speed automatically"
-      detail="Raise overall speed by 1 wpm (up to character speed) after scoring 85% or higher in Copy drill, Sound surfing or Head copy. Strict mode does this too, unless lesson speeds are on."
+      detail="A score of at least 85% in a full lesson round of Copy drill, Sound surfing or Head copy raises overall speed by 1 wpm, up to character speed. LICW strict mode does this even when this is off. It doesn't happen while LICW lesson speeds are on."
     />
   </div>
 
@@ -289,13 +325,24 @@
       {#if showRecorder}<VoiceRecorder />{/if}
     {/if}
     {#if canVibrate}
-      <Toggle bind:checked={settings.vibrate} label="Vibrate" detail="Your phone vibrates the Morse rhythm while the app sends." />
+      <Toggle bind:checked={settings.vibrate} label="Vibrate" detail="Your phone vibrates with each dit and dah while the app sends. This can give an answer away, so it doesn't vibrate in LICW strict mode." />
     {/if}
-    <Toggle
-      bind:checked={settings.visualCue}
-      label="Visual cue"
-      detail="A light in the header pulses in time with the app's tone, for noisy rooms or hard-of-hearing operators. Strict mode turns this off."
-    />
+    <div class="field">
+      <span class="label">Light while Morse plays</span>
+      <Segmented
+        label="Light while Morse plays"
+        bind:value={settings.visualCue}
+        options={[
+          { value: 'off', label: 'Off' },
+          { value: 'steady', label: 'Steady' },
+          { value: 'flash', label: 'Flashing' },
+        ]}
+      />
+    </div>
+    <p class="muted small">
+      A light at the top of the screen shows when the app is playing Morse. Steady stays on until the sound ends.
+      Flashing follows each dit and dah, which can give an answer away, so LICW strict mode always uses Steady.
+    </p>
   </div>
 
   <div class="group">
@@ -306,13 +353,13 @@
       play clean.
     </p>
     <Segmented label="Noise" bind:value={settings.noise} options={[{ value: 0, label: 'No noise' }, { value: 1, label: 'Light' }, { value: 2, label: 'Moderate' }, { value: 3, label: 'Heavy' }]} />
-    <div class="two">
+    <div class="three">
       <Slider label="Fading (QSB)" bind:value={settings.qsb} min={0} max={3} format={(v) => ['Off', 'Light', 'Moderate', 'Deep'][v]} />
       <Slider label="Interference (QRM)" bind:value={settings.qrm} min={0} max={2} format={(v) => ['Off', 'Weak', 'Strong'][v]} />
       <Slider label="Static (QRN)" bind:value={settings.qrn} min={0} max={3} format={(v) => ['Off', 'Light', 'Moderate', 'Heavy'][v]} />
     </div>
-    <Toggle bind:checked={settings.humanFist} label="Human fists" detail="Generated Morse includes natural timing variation, like hand sending." />
-    <Toggle bind:checked={settings.chirp} label="Chirp and drift" detail="Generated signals add pitch shift at key-down and slow frequency drift." />
+    <Toggle bind:checked={settings.humanFist} label="Hand-sent timing" detail="Morse from the app varies a little in its timing, as it does when a person sends it." />
+    <Toggle bind:checked={settings.chirp} label="Chirp and drift" detail="The pitch changes slightly as each sound starts and drifts while the message plays." />
     <div><Button onclick={() => { engine.stopAll(); void playCw('CQ CQ DE 9V1NE K'); }}>Hear these conditions</Button></div>
   </div>
 
@@ -335,9 +382,9 @@
     <p class="muted small">
       Touch key puts a keying pad at the bottom of the screen during sending drills and QSOs. Straight key uses Space (or
       [ and ]); paddles use [ and ] (or Z and X). A real key on a VBand USB adapter works too: left Ctrl keys a straight
-      key or dit paddle, and right Ctrl keys the dah paddle. Open <a href={href('setup')}>Setup</a> for microphone
-      calibration and the audio spectrum.
+      key or dit paddle, and right Ctrl keys the dah paddle.
     </p>
+    <div><Button href={href('setup')}>Test and calibrate your input</Button></div>
     <Toggle
       bind:checked={settings.headphones}
       label="Headphones"
@@ -356,7 +403,7 @@
         ]}
       />
     </div>
-    <p class="muted small">Set how far your timing can drift before a note flags it.</p>
+    <p class="muted small">Choose how much your timing can vary before BeepBeep points it out.</p>
     <Toggle
       bind:checked={settings.keepSends}
       label="Keep recent sends"
@@ -366,7 +413,7 @@
 
   <div class="group">
     <h2 id="set-data" tabindex="-1">Data</h2>
-    <p class="muted small">All progress stays in this browser. Export a backup file to move your history to another device.</p>
+    <p class="muted small">All progress stays in this browser. Export a backup file to move it to another device. The export includes your settings and saved texts. It leaves out recorded voice clips.</p>
     <div class="row">
       <Button onclick={exportData}>Export</Button>
       <label class="file">
@@ -376,7 +423,22 @@
       <Button kind="quiet" onclick={resetAll}>Reset settings</Button>
       <Button kind="quiet" onclick={clearProgress}>Delete progress</Button>
     </div>
-    {#if dataNote}<p class="small">{dataNote}</p>{/if}
+    {#if pending}
+      <div class="import" role="group" aria-labelledby="import-heading" tabindex="-1" bind:this={importBox}>
+        <h3 id="import-heading">Replace the data on this device?</h3>
+        <p><span class="mono">{pending.name}</span> has {pending.file}. This device has {pending.here}.</p>
+        <p>
+          Importing the file replaces your progress, saved texts and Pocket custom set{pending.settings ? ', and your settings' : '. The file has no settings, so yours stay as they are'}.
+          Your recorded voice clips stay on this device.
+        </p>
+        <div class="row">
+          <Button onclick={exportData}>Export current data</Button>
+          <Button onclick={cancelImport}>Cancel</Button>
+          <Button kind="primary" onclick={replaceData}>Replace data</Button>
+        </div>
+      </div>
+    {/if}
+    {#if dataNote}<p class="small" role="status">{dataNote}</p>{/if}
   </div>
 
   <div class="group">
@@ -445,39 +507,46 @@
     font-weight: var(--weight-strong);
   }
 
-  /* On a narrow screen the list is a strip along the top that scrolls sideways and stays in view. */
+  .pick {
+    display: none;
+  }
+
+  /* On a phone the sections are a list at the top that stays in view and opens to show every name. */
   @media (max-width: 860px) {
     .settings {
       grid-template-columns: minmax(0, 1fr);
       gap: var(--s-2);
     }
 
-    .jump {
+    .pick {
+      position: sticky;
       top: 0;
       z-index: 4;
-      flex-direction: row;
-      overflow-x: auto;
+      display: block;
       margin: 0 calc(-1 * var(--s-2));
-      padding: 0 var(--s-1);
+      padding: var(--s-1) var(--s-2);
       border-bottom: var(--hairline) solid var(--line);
-      border-left: 0;
       background: var(--bg);
-      scrollbar-width: none;
     }
 
-    .jump button {
-      padding: 0 var(--s-1);
-      border-bottom: 3px solid transparent;
-      border-left: 0;
+    .pick :global(.select) {
+      flex-direction: row;
+      align-items: center;
+      gap: var(--s-2);
     }
 
-    .jump .on {
-      border-bottom-color: var(--ink);
+    .pick :global(select) {
+      flex: 1;
+      max-width: none;
+    }
+
+    .jump {
+      display: none;
     }
   }
 
   h2[tabindex='-1'] {
-    scroll-margin-top: calc(var(--target) + var(--s-2));
+    scroll-margin-top: calc(var(--target) + var(--s-4));
     font-size: var(--size-l);
   }
 
@@ -535,6 +604,22 @@
     gap: var(--s-2) var(--s-4);
   }
 
+  .three {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: var(--s-2) var(--s-4);
+  }
+
+  .import {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+    padding: var(--s-2);
+    border: var(--hairline) solid var(--muted);
+    border-radius: var(--radius);
+    overflow-wrap: anywhere;
+  }
+
   .row {
     display: flex;
     gap: var(--s-1);
@@ -544,6 +629,10 @@
 
   .small {
     font-size: var(--size-s);
+  }
+
+  p.small {
+    font-size: var(--size-m);
   }
 
   .select {

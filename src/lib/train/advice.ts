@@ -5,7 +5,8 @@ import { displayToken } from '../morse/code';
 import { encodePart } from '../util/path';
 import type { FistReport } from './fist';
 import { oneNote, WITHIN, type Tolerance } from './scoring';
-import type { Mixed } from './pairs';
+import type { MixedPair } from './pairs';
+import { localDay } from '../util/day';
 
 export interface Advice {
   id: 'weak' | 'pair' | 'timing' | 'sending';
@@ -19,7 +20,7 @@ export interface Advice {
 export interface AdviceInput {
   /** Copying accuracy per character over the last 30 days. */
   chars: { t: string; n: number; accuracy: number }[];
-  mixed: Mixed[];
+  mixed: MixedPair[];
   fist: FistReport | null;
   /** The Timing notes setting. */
   tolerance?: Tolerance;
@@ -39,6 +40,12 @@ export function timingNote(f: FistReport, tolerance: Tolerance = 'normal'): stri
   return note === oneNote(null) || note === WITHIN ? null : note;
 }
 
+/** "today", "yesterday" or "5 days ago". */
+export function ago(at: number, now = Date.now()): string {
+  const d = localDay(now) - localDay(at);
+  return d <= 0 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`;
+}
+
 export function advice(i: AdviceInput): Advice[] {
   const out: Advice[] = [];
   const top = i.mixed[0];
@@ -47,7 +54,9 @@ export function advice(i: AdviceInput): Advice[] {
     out.push({
       id: 'pair',
       title: `Tell ${a} and ${b} apart`,
-      why: `You mixed these two up ${top.count} times in the last 30 days.`,
+      why: top.dated
+        ? `You mixed these 2 up ${top.count} times in the last 30 days.`
+        : `You have mixed these 2 up ${top.count} times in all, most recently ${ago(top.last ?? Date.now())}.`,
       action: 'Practise the pair',
       to: ['practice', 'pair', encodePart(top.want), encodePart(top.got)],
     });
@@ -55,7 +64,9 @@ export function advice(i: AdviceInput): Advice[] {
   const weak = i.chars.filter((c) => c.n >= ENOUGH && c.accuracy < WEAK).sort((a, b) => a.accuracy - b.accuracy).slice(0, 3);
   if (weak.length) {
     const names = list(weak.map((c) => displayToken(c.t)));
-    const at = list(weak.map((c) => `${Math.round(c.accuracy * 100)}%`));
+    const pcts = weak.map((c) => `${Math.round(c.accuracy * 100)}%`);
+    // The same figure for each is said once.
+    const at = new Set(pcts).size === 1 ? pcts[0] : list(pcts);
     out.push({
       id: 'weak',
       title: `Copy ${names}`,
@@ -70,7 +81,7 @@ export function advice(i: AdviceInput): Advice[] {
     });
   }
   const timing = i.fist && timingNote(i.fist, i.tolerance);
-  if (timing) out.push({ id: 'timing', title: 'Sending timing', why: `From your last send: ${timing}`, action: 'Open the Send drill', to: ['practice', 'send'] });
+  if (timing) out.push({ id: 'timing', title: 'Sending timing', why: `Your most recent sending measured: ${timing}`, action: 'Open the Send drill', to: ['practice', 'send'] });
   // A week with little practice says nothing about the balance.
   if (i.week.seconds >= 20 * 60 && i.week.sending / i.week.seconds < 0.2) {
     out.push({

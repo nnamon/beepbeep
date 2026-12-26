@@ -1,9 +1,16 @@
+<script module lang="ts">
+  import { settings } from '../lib/state/settings.svelte';
+
+  /** On a computer with a mouse the drawn keys stay away until asked for: its own keyboard types the answers. */
+  const desk = typeof matchMedia === 'function' && matchMedia('(hover: hover) and (pointer: fine)').matches;
+  export const keysDrawn = () => !desk || settings.screenKeys;
+</script>
+
 <script lang="ts">
   // The in-app keyboard: every key always shown, ABC and 123 layers, keys as
   // tall as the phone's own. Physical keyboards work too.
-  import { onMount } from 'svelte';
-  import { displayToken } from '../lib/morse/code';
-  import { settings } from '../lib/state/settings.svelte';
+  import { onMount, type Snippet } from 'svelte';
+  import { displayToken, tokenize } from '../lib/morse/code';
   import { forControl, inField } from '../lib/util/keys';
 
   let {
@@ -14,6 +21,8 @@
     showSpace = true,
     disabled = false,
     keys,
+    also = [],
+    actions,
   }: {
     onkey: (k: string) => void;
     showDone?: boolean;
@@ -24,16 +33,18 @@
     disabled?: boolean;
     /** The lesson's characters, in the order they were learned. While they are few, a touch screen shows only these, as wide keys. */
     keys?: string[];
+    /** What else can come up. Any character in it that has no key of its own gets one in the 123 layer. */
+    also?: readonly string[];
+    /** Without the drawn keys: buttons in one row with Done. */
+    actions?: Snippet;
   } = $props();
 
-  /** On a computer with a mouse the drawn keys stay away until asked for: its own keyboard types the answers. */
-  const desk = typeof matchMedia === 'function' && matchMedia('(hover: hover) and (pointer: fine)').matches;
-  const drawn = $derived(!desk || settings.screenKeys);
+  const drawn = $derived(keysDrawn());
 
-  const few = $derived(!desk && !!keys && keys.length > 1 && keys.length <= 15);
+  const few = $derived(!desk && !!keys && keys.length > 1 && keys.length <= 24);
   const short = $derived(few && settings.lessonKeys);
-  /** Four to a row, then five: at least 57 px wide on the narrowest phone. */
-  const across = $derived(keys ? Math.min(keys.length > 12 ? 5 : 4, keys.length) : 4);
+  /** Four to a row, then five, then six: at least 49 px wide on the narrowest phone. */
+  const across = $derived(keys ? Math.min(keys.length > 20 ? 6 : keys.length > 12 ? 5 : 4, keys.length) : 4);
 
   let layer: 'abc' | '123' = $state('abc');
 
@@ -48,7 +59,10 @@
     ['<AR>', '<SK>', '<BT>', '<KN>', '<BK>'],
   ];
   const ALIAS: Record<string, string> = { '<AR>': '+', '<BT>': '=' };
-  const rows = $derived(layer === 'abc' ? ABC : NUM);
+  const HAVE = new Set([...ABC, ...NUM].flat());
+  /** Shown by its own key: ( is KN, and & is AS. */
+  const more = $derived([...new Set(also.flatMap((t) => tokenize(t)))].filter((t) => t !== ' ' && !HAVE.has(t)));
+  const rows = $derived(layer === 'abc' ? ABC : [...NUM, ...(more.length ? [more] : [])]);
 
   function press(k: string) {
     if (disabled) return;
@@ -77,11 +91,12 @@
           e.preventDefault();
           press(' ');
         }
-      } else if (/^[A-Z0-9.,?/'\-():@]$/.test(k)) {
+      } else if (/^[A-Z0-9.,?/'\-():@!;"_]$/.test(k)) {
         e.preventDefault();
         press(k);
       } else if (k === '+') press('<AR>');
       else if (k === '=') press('<BT>');
+      else if (k === '&') press('<AS>');
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -90,7 +105,7 @@
 
 <div class="kb" class:disabled class:bare={!drawn} role="group" aria-label="Answer keyboard">
   {#if drawn && short && keys}
-    <div class="lesson" style:grid-template-columns="repeat({across}, minmax(0, 1fr))">
+    <div class="lesson" class:pads={keys.length <= 4} style:grid-template-columns="repeat({across}, minmax(0, 1fr))">
       {#each keys as k (k)}
         <button type="button" class="key" aria-disabled={disabled || undefined} onclick={() => press(k)} aria-label={k.startsWith('<') ? `prosign ${displayToken(k)}` : k}>
           <span class="mono" class:prosign={k.startsWith('<')}>{displayToken(k)}</span>
@@ -123,9 +138,9 @@
       {#if showDone}<button type="button" class="key done" class:go aria-disabled={disabled || undefined} onclick={() => press('DONE')}>{done}{#if !drawn}<span class="cap" aria-hidden="true">Enter</span>{/if}</button>{/if}
     </div>
   {/if}
+  {#if !drawn}{@render actions?.()}{/if}
   {#if desk}
     <p class="desk">
-      {#if !drawn}<span>Type your answer on your keyboard.</span>{/if}
       <button type="button" onclick={() => (settings.screenKeys = !settings.screenKeys)}>{drawn ? 'Hide' : 'Show'} on-screen keyboard</button>
     </p>
   {/if}
@@ -145,10 +160,6 @@
 
   .disabled .row {
     opacity: 0.5;
-  }
-
-  .disabled .desk span {
-    visibility: hidden;
   }
 
   .desk {
@@ -180,6 +191,12 @@
   .lesson {
     display: grid;
     gap: 6px;
+  }
+
+  /* Two to four: pads a thumb can't miss. */
+  .pads .key {
+    height: 72px;
+    font-size: var(--size-xl);
   }
 
   .disabled .lesson {
@@ -251,7 +268,7 @@
   .bare {
     flex-flow: row wrap;
     align-items: center;
-    gap: var(--s-1) var(--s-3);
+    gap: var(--s-1);
     max-width: none;
   }
 
@@ -264,7 +281,7 @@
   }
 
   .bare .desk {
-    justify-content: flex-start;
+    margin-left: auto;
   }
 
   .done.go,

@@ -181,7 +181,7 @@ test('pressing a marker on the band follows that signal', async ({ page }) => {
   const box = (await page.locator('.scope .plot').boundingBox())!;
   await page.mouse.click(x, box.y + box.height / 2);
   await expect.poll(now).not.toBe(before);
-  await expect(page.getByText('Following your chosen signal.')).toBeVisible();
+  await expect(page.getByText('BeepBeep is following your choice.')).toBeVisible();
 });
 
 test('axe passes with signals listed', async ({ page }) => {

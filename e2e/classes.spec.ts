@@ -50,14 +50,14 @@ test('in a class, Practice lists the class exercises for your carousel group', a
   await expect(page.getByText('Stage INT 2')).toBeVisible();
   await expect(page.getByText('New in this lesson')).toHaveCount(0);
   await expect(page.locator('.lesson')).not.toContainText('BC2 ·');
-  await expect(page.getByText('Receive speed', { exact: true }).locator('..')).toContainText('16');
-  await expect(page.getByText('Characters known').locator('..')).toContainText('43');
+  await expect(page.locator('.lesson').getByText('Character speed', { exact: true }).locator('..')).toContainText('16');
+  await expect(page.getByText('Characters introduced', { exact: true }).locator('..')).toContainText('43');
 });
 
 test('Familiarity: the voice first, then the card, with pause and resume', async ({ page }, info) => {
   await open(page, 'practice/class/bc1/familiarity', { level: { koch: 'koch-1', licw: 'licw-bc1-TIN' } });
   await expect(page.getByRole('heading', { name: 'Familiarity' })).toBeVisible();
-  await expect(page.getByText('Each time it plays, say it out loud along with the code.', { exact: false })).toBeVisible();
+  await expect(page.getByText('Each time it plays, say it out loud along with the Morse.', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: /Start/ }).click();
   // The new group's characters, shown as the voice says them.
   await expect(page.locator('.stage .text')).toHaveText(/^[TIN]$/, { timeout: 10_000 });
@@ -78,7 +78,7 @@ test('your own text, with Morse Browser markup, plays one card per line', async 
   await page.getByLabel('Name').fill('My story');
   await page.getByLabel('Text', { exact: true }).fill('{CQ|} cq\nTHE RIG IS ON\n{|that is all}');
   await page.getByRole('button', { name: 'Save text' }).click();
-  await expect(page.getByText('3 lines. Each line plays on its own.')).toBeVisible();
+  await expect(page.getByText('2 lines of Morse, each played on its own')).toBeVisible();
   await page.getByText('Show each one after it plays').click();
   await page.getByRole('radio', { name: '30 wpm' }).click();
   await page.getByRole('button', { name: /Start/ }).click();
@@ -88,7 +88,7 @@ test('your own text, with Morse Browser markup, plays one card per line', async 
   // Saved for next time.
   await page.reload();
   await expect(page.getByLabel('Text', { exact: true })).toHaveValue(/.+/);
-  await expect(page.getByText('3 lines. Each line plays on its own.')).toBeVisible();
+  await expect(page.getByText('2 lines of Morse, each played on its own')).toBeVisible();
 });
 
 test('VET runs two minutes of groups with the spacing stepping up', async ({ page }, info) => {
@@ -137,9 +137,9 @@ test("Today: the session's steps in order, ticked by hand or by doing them", asy
   await open(page, 'practice', { level: { koch: 'koch-1', licw: 'licw-bc1-TIN' }, sessionMinutes: 15 });
   const today = page.locator('section', { has: page.getByRole('heading', { name: 'Today' }) });
   const names = today.locator('.steps .name');
-  await expect(names.first()).toHaveText('Familiarity on T I N');
-  await expect(names).toContainText(['Familiarity on T I N', 'Spot the new character', 'Recognition', 'TTR']);
-  await expect(today.getByText(/^0 of \d+ done · about 1[4-6] min left$/)).toBeVisible();
+  await expect(names.first()).toHaveText('Familiarity on T, I and N');
+  await expect(names).toContainText(['Familiarity on T, I and N', 'Spot the new characters', 'Recognition', 'TTR']);
+  await expect(today.getByText(/^0 of \d+ done · about 1[4-8] min left$/)).toBeVisible();
   // By hand.
   await today.getByRole('checkbox', { name: 'Done: Recognition' }).click();
   await expect(today.getByText(/^1 of \d+ done/)).toBeVisible();
@@ -167,13 +167,13 @@ test("Today: the session's steps in order, ticked by hand or by doing them", asy
   await expect(today.getByRole('checkbox', { name: 'Done: Copy drill' })).toBeChecked();
   await shot(page, 'today', info.project.name);
   // Its link opens the exercise.
-  await today.getByRole('link', { name: /Familiarity on T I N/ }).click();
+  await today.getByRole('link', { name: /Familiarity on T, I and N/ }).click();
   await expect(page).toHaveURL(/#\/practice\/class\/bc1\/familiarity$/);
 });
 
 test('Today on the Koch track starts with the new characters', async ({ page }) => {
   await open(page, 'practice', { track: 'koch', level: { koch: 'koch-1', licw: 'licw-bc1-REA' } });
   const today = page.locator('section', { has: page.getByRole('heading', { name: 'Today' }) });
-  await expect(today.locator('.steps .name').first()).toHaveText('Spot the new character: K M');
+  await expect(today.locator('.steps .name').first()).toHaveText('Spot the new characters: K and M');
   await expect(today.getByText('If you have time')).toBeVisible();
 });

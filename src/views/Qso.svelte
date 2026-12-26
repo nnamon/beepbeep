@@ -82,7 +82,7 @@
     contest: ['serial'],
     pileup: ['call', 'state'],
   };
-  const LABEL: Record<FieldKey, string> = { call: 'Callsign', rst: 'Report (RST)', name: 'Name', qth: 'QTH', state: 'Region', skcc: 'SKCC number', serial: 'Serial number' };
+  const LABEL: Record<FieldKey, string> = { call: 'Callsign', rst: 'Report (RST)', name: 'Name', qth: 'Location (QTH)', state: 'Region', skcc: 'SKCC number', serial: 'Serial number' };
   /** What ends your turn without K, in formats with short exchanges (see QsoBot.turnComplete). */
   const NO_K: Partial<Record<Format, string>> = {
     contest: 'your callsign when answering a CQ, CQ with your callsign when calling, or 5NN with your serial number',
@@ -686,9 +686,8 @@
       <div class="begin"><Button kind="primary" onclick={start} disabled={signal.starting}>Start QSO</Button></div>
     </div>
     <p class="learn">
-      Practise a QSO (a contact between two stations) with a simulated operator that responds to what you send. If you
-      haven't made a contact before, start with <a href={href('qso', 'learn')}>Learn QSOs</a> to walk through each part
-      step by step.
+      Practise a QSO (a contact between two stations) with a simulated station that answers what you send. If this is your
+      first contact, <a href={href('qso', 'learn')}>Learn QSOs</a> explains each reply.
     </p>
     <div class="grid">
       <div class="col field">
@@ -706,8 +705,8 @@
       <div class="col">
         {#if format !== 'pileup'}
           <div class="field">
-            <h3>Who calls CQ</h3>
-            <Segmented label="Who calls CQ" bind:value={opener} options={[{ value: 'bot', label: 'The station' }, { value: 'you', label: 'You' }]} />
+            <h3>Who sends CQ (a call to any station)</h3>
+            <Segmented label="Who sends CQ" bind:value={opener} options={[{ value: 'bot', label: 'The station' }, { value: 'you', label: 'You' }]} />
           </div>
         {:else}
           <Slider label="Stations calling" bind:value={crowd} min={2} max={4} />
@@ -722,9 +721,9 @@
           <div class="you">
             <label><span class="label">Callsign</span><input class="mono" bind:value={settings.you.call} autocapitalize="characters" spellcheck="false" /></label>
             <label><span class="label">Name</span><input class="mono" bind:value={settings.you.name} autocapitalize="characters" spellcheck="false" /></label>
-            <label><span class="label">QTH</span><input class="mono" bind:value={settings.you.qth} autocapitalize="characters" spellcheck="false" /></label>
+            <label><span class="label">Location (QTH)</span><input class="mono" bind:value={settings.you.qth} autocapitalize="characters" spellcheck="false" /></label>
             <label class="wide"><span class="label">Region: state, province or country (optional)</span><input class="mono" bind:value={settings.you.state} autocapitalize="characters" spellcheck="false" placeholder="NSW, ON, JAPAN" /></label>
-            {#if format === 'skcc'}<label><span class="label">SKCC member number</span><input class="mono" bind:value={settings.you.skcc} autocapitalize="characters" spellcheck="false" /></label>{/if}
+            {#if format === 'skcc'}<label><span class="label">SKCC (Straight Key Century Club) member number</span><input class="mono" bind:value={settings.you.skcc} autocapitalize="characters" spellcheck="false" /></label>{/if}
           </div>
           <p class="muted small">
             Your details are saved for next time, and you can also edit them under Your station in
@@ -780,12 +779,12 @@
 
     {#if stage === 'running' && turn === 'you' && !strict()}
       <div class="over" aria-live="polite">
-        <span class="label">You, decoded</span>
+        <span class="label">What BeepBeep reads</span>
         <!-- On a short screen only the newest lines show. -->
         <div class="said">{#if overTokens.length}<TokenText tokens={overTokens} size="l" />{:else}<p class="muted">Nothing yet.</p>{/if}</div>
         <KeyTape live={() => live} />
         <div class="hand" aria-hidden="true"><span style:width="{(handover ?? 0) * 100}%"></span></div>
-        <p class="small muted hand-text">{handover === null ? 'Your turn ends when you stop sending.' : 'Ending your turn. Keep keying to go on.'}</p>
+        <p class="small muted hand-text">{handover === null ? 'Your turn ends when you pause.' : 'Your turn is ending. Keep sending to go on.'}</p>
       </div>
     {:else if stage === 'copying'}
       <p class="note">The contact is finished. Fill in anything you still need to log, then press Score (or use Replay last to hear what they sent last).</p>
@@ -828,9 +827,16 @@
         {/if}
         {#if stage === 'running'}
           <p class="muted small">
-            End your turn with K, KN, BK, AR or SK and pause briefly (about two word spaces), wait {settings.overTimeout} seconds, or press End my turn.
-            {#if NO_K[format]}In this format K is optional: pausing after {NO_K[format]} also hands over.{/if}
+            Press End my turn when you finish, or stop sending for {settings.overTimeout} seconds.
           </p>
+          <details class="ends">
+            <summary>Quicker ways to end your turn</summary>
+            <p>
+              Send one of these, then pause for a moment: <span class="mono">K</span> (go ahead), <span class="mono">KN</span> (go ahead, this station only),
+              <span class="mono">BK</span> (back to you), <span class="mono">AR</span> (end of message) or <span class="mono">SK</span> (end of contact).
+              {#if NO_K[format]}In this format you can also pause after {NO_K[format]}.{/if}
+            </p>
+          </details>
         {/if}
         {#if transcriptOn || stage === 'ended'}
           <div class="log" class:empty={!lines.length}>
@@ -869,6 +875,20 @@
 {/if}
 
 <style>
+  .ends summary {
+    display: flex;
+    align-items: center;
+    min-height: var(--target);
+    color: var(--muted);
+    font-size: var(--size-s);
+    text-decoration: underline;
+  }
+
+  .ends p {
+    max-width: var(--reading);
+    font-size: var(--size-s);
+  }
+
   /* What was copied, with the timing of your sending beside it. */
   .outcome {
     display: grid;
@@ -979,6 +999,10 @@
   .ex,
   .small {
     font-size: var(--size-s);
+  }
+
+  p.small {
+    font-size: var(--size-m);
   }
 
   .you,

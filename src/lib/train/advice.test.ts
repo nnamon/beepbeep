@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { advice, timingNote, type AdviceInput } from './advice';
 import { byDay, minutesByDay } from './daily';
 import { mixedPairs, pairChoices } from './pairs';
+import { localDay } from '../util/day';
 import { KOCH_LEVELS, licwLevels } from './courses';
 
 const NOW = new Date(2026, 5, 15, 12).getTime();
@@ -18,9 +19,20 @@ describe('pairs you mix up', () => {
       { want: 'H', got: '5', count: 3, last: NOW },
     ];
     expect(mixedPairs(rows, known, NOW)).toEqual([
-      { want: 'H', got: '5', count: 5 },
-      { want: 'B', got: '6', count: 4 },
+      { want: 'H', got: '5', count: 5, dated: false, last: NOW },
+      { want: 'B', got: '6', count: 4, dated: false, last: NOW },
     ]);
+  });
+  it('counts only the last 30 days once each day has its own count', () => {
+    const today = localDay(NOW);
+    const rows = [{ want: 'H', got: '5', count: 21, last: NOW, days: { [today - 45]: 20, [today]: 1 } }];
+    expect(mixedPairs(rows, known, NOW)).toEqual([{ want: 'H', got: '5', count: 1, dated: true, last: NOW }]);
+    // Not enough to suggest practising it: twice is.
+    expect(advice({ ...none, mixed: mixedPairs(rows, known, NOW) })).toEqual([]);
+  });
+  it('says so when it cannot tell how many were in the last 30 days', () => {
+    const mixed = mixedPairs([{ want: 'H', got: '5', count: 12, last: Date.now() - 2 * DAY }], known);
+    expect(advice({ ...none, mixed })[0].why).toBe('You have mixed these 2 up 12 times in all, most recently 2 days ago.');
   });
   it('leaves out old mix-ups, characters not in your lesson and damaged rows', () => {
     const rows = [
@@ -53,7 +65,7 @@ describe('what to work on', () => {
   it('gives the figures behind each', () => {
     const a = advice({
       chars: [{ t: 'K', n: 10, accuracy: 0.6 }, { t: 'M', n: 10, accuracy: 0.5 }, { t: 'R', n: 2, accuracy: 0 }],
-      mixed: [{ want: 'H', got: '5', count: 4 }],
+      mixed: [{ want: 'H', got: '5', count: 4, dated: true }],
       fist: { ...fist, wordGap: 4.8 },
       week: { seconds: 3600, sending: 60 },
     });
@@ -61,7 +73,7 @@ describe('what to work on', () => {
     expect(a[1].title).toBe('Copy M and K');
     expect(a[1].why).toBe('You copied these at 50% and 60% over the last 30 days. This round plays only them.');
     expect(a[1].to).toEqual(['practice', 'copy', 'only', 'M', 'K']);
-    expect(a[2].why).toBe('From your last send: Word gaps short: 4.8 units, aim 7.');
+    expect(a[2].why).toBe('Your most recent sending measured: Word gaps short: 4.8 units, aim 7.');
   });
   it('writes about one character in the singular', () => {
     expect(advice({ ...none, chars: [{ t: '<AR>', n: 10, accuracy: 0.5 }] })[0].why).toBe('You copied it at 50% over the last 30 days. It comes up more often in a Pocket round.');

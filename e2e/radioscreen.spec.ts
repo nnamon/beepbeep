@@ -640,8 +640,8 @@ test('while listening, the screen says what the numbers beside a signal mean', a
   expect(line).toMatch(/^Following \d+ Hz · (\d+ wpm|speed not known yet)( · strength: (strong|fair|weak))?( · quiet)?$/);
   await page.getByText('About Radio').click();
   for (const s of [
-    'Pitch is in Hz, speed is in wpm (words per minute), and strength (strong, fair or weak) reflects signal over noise.',
-    'Quiet means nothing heard for 30 seconds, and ○ marks an unreadable character.',
+    'Strength (strong, fair or weak) tells you how far the signal rises above the background noise.',
+    "Quiet means nothing has been heard for 30 seconds, and ○ marks a character BeepBeep couldn't read.",
   ])
     await expect(page.locator('main .side').getByText(s, { exact: false })).toBeVisible();
 });

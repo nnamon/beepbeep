@@ -108,4 +108,8 @@
   .small {
     font-size: var(--size-s);
   }
+
+  p.small {
+    font-size: var(--size-m);
+  }
 </style>

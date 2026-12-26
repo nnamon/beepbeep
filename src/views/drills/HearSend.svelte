@@ -27,6 +27,7 @@
   import { mulberry32, randomSeed } from '../../lib/util/random';
   import { keepAwake } from '../../lib/util/wakelock';
   import { forControl } from '../../lib/util/keys';
+  import { practiceClock } from '../../lib/util/clock';
 
   // The touch key pad stays in place while this screen is open.
   $effect(() => touchKeyArea());
@@ -41,13 +42,17 @@
   let material = $state<'characters' | 'words'>('characters');
   let running = $state(false);
   let phase = $state<'listen' | 'send' | 'shown'>('listen');
+  /** After a miss it waits for you: go on, or try the same one again. The first try is the one that counts. */
+  let decide: ((what: 'next' | 'again') => void) | null = null;
+  /** You pressed Done instead of pausing. */
+  let finished = false;
   let i = $state(0);
   let current = $state('');
   let lastResult: { want: string; got: string; ok: boolean; rows: RhythmRow[] } | null = $state(null);
   let results = $state<{ want: string; got: string; ok: boolean; wpm: number; marks: { start: number; end: number }[] }[]>([]);
   let stopFlag = false;
   const rng = mulberry32(randomSeed());
-  const startedAt = Date.now();
+  const practice = practiceClock();
 
   const course = $derived(courseSpeedsInUse());
   const speedFor = (n: number) => (course ? receiveSpeeds().charWpm : settings.comfortWpm + (Math.floor(n / SET) % 2 === 1 ? 4 : 0));
@@ -72,6 +77,7 @@
     running = true;
     stopFlag = false;
     results = [];
+    practice.start();
     void keepAwake(true);
     const known = new Set(currentLevel().known);
     for (i = 0; i < total && !stopFlag; i++) {
@@ -83,13 +89,21 @@
       const pb = await engine.playText(current, { charWpm: wpm, pitch: settings.pitch });
       await pb.done;
       if (stopFlag) break;
+      let what: 'next' | 'again' = 'next';
+      let first = true;
+      do {
       phase = 'send';
       const got = await listen(wpm);
       if (stopFlag) break;
+      practice.touch();
       const r = compareCopy(current, got.text);
       const ok = r.accuracy === 1 && textTokens(got.text).length === textTokens(current).length;
-      results.push({ want: current, got: got.text, ok, wpm, marks: got.marks });
-      void recordSend(current, got.text, [], got.chars);
+      if (first) {
+        results.push({ want: current, got: got.text, ok, wpm, marks: got.marks });
+        // No keying heard says nothing about how you send the character.
+        if (got.text.trim()) void recordSend(current, got.text, [], got.chars);
+      }
+      first = false;
       const std = buildSchedule(current, { charWpm: wpm, leadIn: 0, tail: 0 });
       lastResult = {
         want: current,
@@ -101,14 +115,24 @@
         ],
       };
       phase = 'shown';
-      await wait(ok ? 700 : 2600);
+      if (ok || strict()) await wait(700);
+      what = ok || strict() || stopFlag ? 'next' : await new Promise((r) => (decide = r));
+      decide = null;
+      } while (what === 'again' && !stopFlag);
+      if (stopFlag) break;
     }
     finish();
   }
 
-  /** Listens until a pause after your sending, or up to 8 seconds. */
+  function go(what: 'next' | 'again') {
+    engine.stopAll();
+    decide?.(what);
+  }
+
+  /** Listens until a pause after your sending. If nothing is sent for 8 seconds it stops waiting; once you start there is time to finish. */
   async function listen(wpm: number): Promise<{ text: string; marks: { start: number; end: number }[]; chars: DecodedChar[] }> {
     let last = 0;
+    finished = false;
     const began = performance.now();
     const live = new LiveDecoder({
       source: sendInput(),
@@ -119,7 +143,7 @@
     await live.start();
     listening = live;
     await waitUntil(
-      () => stopFlag || (last > 0 && performance.now() - last > gapMs(wpm)) || performance.now() - began > 8000,
+      () => stopFlag || finished || (last > 0 ? performance.now() - last > gapMs(wpm) || performance.now() - began > 40_000 : performance.now() - began > 8000),
     );
     live.flush();
     await live.settle();
@@ -147,7 +171,8 @@
     if (results.length) {
       void saveSession({
         mode: 'hear-send',
-        seconds: Math.round((Date.now() - startedAt) / 1000),
+        seconds: practice.seconds(),
+      partial: results.length < total * 0.8,
         sending: true,
         items: results.length,
         accuracy: results.filter((r) => r.ok).length / results.length,
@@ -158,12 +183,14 @@
 
   function stop() {
     stopFlag = true;
+    decide?.('next');
     engine.stopAll();
   }
 
   onDestroy(() => {
     gone = true;
     stopFlag = true;
+    decide?.('next');
     engine.stopAll();
     void keepAwake(false);
   });
@@ -174,7 +201,7 @@
 
 <DrillFrame
   title="Hear it, send it"
-  eyebrow={course ? `${currentLevel().name} · ${speedFor(0)} wpm` : `${currentLevel().name} · ${settings.comfortWpm} and ${settings.comfortWpm + 4} wpm, alternating sets`}
+  eyebrow={course ? `${currentLevel().name} · ${speedFor(0)} wpm` : `${currentLevel().name} · ${settings.comfortWpm} and ${settings.comfortWpm + 4} wpm`}
   count={running ? `${Math.min(i + 1, total)} / ${total}` : ''}
   {running}
   answers={running || done ? results.map((r) => (strict() && running ? 'in' : r.ok ? 'ok' : 'miss')) : undefined}
@@ -184,10 +211,10 @@
     <div class="intro">
       <Segmented label="Material" bind:value={material} options={[{ value: 'characters', label: 'Characters' }, { value: 'words', label: 'Words' }]} />
       <p class="muted">
-        Listen to each character or word, then key it straight back. Pause for about a second when you finish sending (up
-        to 8 seconds max) to see what was decoded and move to the next one.
+        Listen to each character or word, then send it straight back. Pause for a second when you finish, and BeepBeep
+        shows what it read. {course ? '' : `The first ${SET} play at ${settings.comfortWpm} wpm and the next ${SET} at ${settings.comfortWpm + 4} wpm.`}
       </p>
-      {#if settings.input === 'mic'}<p class="muted">Wear headphones so the microphone picks up only your key.</p>{/if}
+      {#if settings.input === 'mic'}<p class="muted">Use headphones to keep the app's sound out of the microphone.</p>{/if}
       <InputHelp />
     </div>
   {:else if running}
@@ -202,10 +229,10 @@
           <Display><p class="cue muted">Next</p></Display>
         {:else}
           {#snippet rhythm()}<RhythmView rows={lastResult!.rows} />{/snippet}
-          <Display foot={lastResult.ok ? undefined : rhythm} label="Received" tone={lastResult.ok ? 'ok' : 'miss'}>
+          <Display foot={lastResult.ok ? undefined : rhythm} label={lastResult.ok ? 'Right' : 'BeepBeep read'} tone={lastResult.ok ? 'ok' : 'miss'}>
             {#if lastResult.got}<Compare want={lastResult.want} got={lastResult.got} how="sent" />
             {:else}
-              <p>Nothing was decoded.</p>
+              <p>BeepBeep didn't read any Morse.</p>
               <p class="muted">It was <span class="mono">{toks(lastResult.want).map((t) => displayToken(t.t)).join('')}</span></p>
             {/if}
           </Display>
@@ -214,16 +241,16 @@
     </div>
   {:else}
     <div class="summary">
-      <p class="big">You sent {results.filter((r) => r.ok).length} of {results.length} right.</p>
+      <p class="big">BeepBeep read {results.filter((r) => r.ok).length} of your {results.length} as sent.</p>
       <ul class="list">
         {#each results as r, k (k)}
           <li>
             <span class="num muted">{r.wpm}</span>
             <TokenText tokens={toks(r.want)} size="m" />
-            <span class={r.ok ? 'right' : 'wrong'}>{r.ok ? 'Right' : r.got ? `Decoded as ${r.got}` : 'Nothing decoded'}</span>
+            <span class={r.ok ? 'right' : 'wrong'}>{r.ok ? 'Right' : r.got ? `Read as ${r.got}` : 'Nothing read'}</span>
             <span class="replays">
-              {#if r.marks.length}<button type="button" onclick={() => playMarks(r.marks)}>Mine</button>{/if}
-              <button type="button" onclick={() => engine.playText(r.want, { charWpm: r.wpm, pitch: settings.pitch })}>Standard</button>
+              {#if r.marks.length}<button type="button" onclick={() => playMarks(r.marks)}>Replay mine</button>{/if}
+              <button type="button" onclick={() => engine.playText(r.want, { charWpm: r.wpm, pitch: settings.pitch })}>Play standard</button>
             </span>
           </li>
         {/each}
@@ -233,7 +260,12 @@
 
   {#snippet footer()}
     {#if running}
-      <Button onclick={stop} hint="Esc">Stop</Button>
+      {#if phase === 'shown' && lastResult && !lastResult.ok && !strict()}
+        <Button kind="primary" onclick={() => go('next')} hint="Enter">Next</Button>
+        <Button onclick={() => go('again')} hint="A">Send it again</Button>
+        <Button onclick={() => engine.playText(lastResult!.want, { charWpm: speedFor(i), pitch: settings.pitch })} hint="R">Hear it again</Button>
+      {:else if phase === 'send'}<Button onclick={() => (finished = true)}>Done</Button>{/if}
+      <Button kind="quiet" onclick={stop} hint="Esc">Stop</Button>
     {:else}
       <Button kind={done ? againKind() : 'primary'} onclick={run} hint="Enter">{done ? 'Another set' : 'Start'}</Button>
     {/if}
@@ -248,6 +280,12 @@
     } else if (e.key === 'Enter' && !running && !forControl(e)) {
       e.preventDefault();
       void run();
+    } else if (decide && lastResult && !forControl(e) && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        go('next');
+      } else if (e.key.toLowerCase() === 'a') go('again');
+      else if (e.key.toLowerCase() === 'r') void engine.playText(lastResult.want, { charWpm: speedFor(i), pitch: settings.pitch });
     }
   }}
 />

@@ -165,7 +165,7 @@ test('a QSO in progress holds the reload off until it ends', async ({ page }) =>
   await page.reload();
   await expect(version(page)).toContainText(OLD_ID);
   const status = page.locator('.status');
-  await page.getByRole('radiogroup', { name: 'Who calls CQ' }).getByRole('radio', { name: 'The station' }).click();
+  await page.getByRole('radiogroup', { name: 'Who sends CQ' }).getByRole('radio', { name: 'The station' }).click();
   await page.getByRole('button', { name: 'Start QSO' }).click();
   await expect(status).toHaveText(/Station sending/);
   await mark(page);

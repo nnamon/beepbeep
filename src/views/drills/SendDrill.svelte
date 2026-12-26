@@ -33,6 +33,7 @@
   import { mulberry32, randomSeed } from '../../lib/util/random';
   import { keepAwake } from '../../lib/util/wakelock';
   import { forControl } from '../../lib/util/keys';
+  import { practiceClock } from '../../lib/util/clock';
   import type { DecodedChar } from '../../lib/decoder/decoder';
 
   // The touch key pad stays in place while this screen is open.
@@ -55,6 +56,8 @@
   let issues = $state<SendIssue[]>([]);
   let report = $state<FistReport | null>(null);
   let note = $state('');
+  /** How many of the characters asked for were read as sent. */
+  let matched = $state({ n: 0, of: 0 });
   let rhythm = $state<RhythmRow[]>([]);
   let liveRows = $state<RhythmRow[]>([]);
   let inspecting = $state<{ start: number; end: number }[] | null>(null);
@@ -67,7 +70,7 @@
   let timer: ReturnType<typeof setInterval> | null = null;
   let chars: DecodedChar[] = [];
   const rng = mulberry32(randomSeed());
-  const startedAt = Date.now();
+  const practice = practiceClock();
 
   // Your own text, line by line in its order; a long line comes in parts of 5 words.
   let texts = $state<SavedText[]>([]);
@@ -126,6 +129,9 @@
   /** Starts the decoder; with fresh, on a new prompt. */
   async function listen(fresh: boolean) {
     if (fresh) nextPrompt();
+    // The first prompt starts the clock; time on a review counts for a minute at most.
+    if (stage === 'ready') practice.start();
+    else practice.touch();
     lastKey = 0;
     liveTokens = [];
     liveRows = [];
@@ -144,6 +150,7 @@
         });
       },
       onKey: (down) => {
+        practice.touch();
         lastKey = performance.now();
         signal.wpm = live?.decoder.wpm ?? 0;
         if (!down && live) {
@@ -189,6 +196,7 @@
     chars = live.chars;
     received = live.text;
     const r = compareCopy(prompt, received);
+    matched = { n: r.correct, of: r.total };
     // Nothing decoded is shown, but isn't counted as an attempt.
     if (received.trim()) {
       correctTotal += r.correct;
@@ -198,8 +206,11 @@
     report = analyseFist(live.outputs);
     lastFist = report ?? lastFist;
     note = oneNote(report, issues, settings.sendTolerance);
-    void recordSend(prompt, received, issues, chars);
-    void keepSend(received, live.marks);
+    // Nothing read says nothing about any one character: the key may not have reached BeepBeep at all.
+    if (received.trim()) {
+      void recordSend(prompt, received, issues, chars);
+      void keepSend(received, live.marks);
+    }
     unknownMarks = chars.filter((c) => !c.token).map((c) => c.marks.map((x) => ({ start: x.start, end: x.end })));
     rhythm = buildRhythm();
     if (received.trim()) n++;
@@ -257,7 +268,7 @@
     if (n) {
       void saveSession({
         mode: 'send',
-        seconds: Math.round((Date.now() - startedAt) / 1000),
+        seconds: practice.seconds(),
         sending: true,
         items: n,
         accuracy: tokenTotal ? correctTotal / tokenTotal : null,
@@ -308,10 +319,10 @@
         ]}
       />
       {#if material === 'station' && !settings.you.call.trim()}
-        <p class="muted">Add your callsign under Your station in <a href={href('settings')}>Settings</a> to practise your own details. Until then, this plays general phrases.</p>
+        <p class="muted">Add your callsign under Your station in <a href={href('settings')}>Settings</a> to practise your own details. Until then, the drill uses practice phrases.</p>
       {/if}
       {#if material === 'text'}<TextPicker bind:texts value={textId} perLine onchange={(id) => ((settings.exercisePrefs.send = { ...settings.exercisePrefs.send, text: id }), (line = 0))} />{/if}
-      <p class="muted">Key the text shown on screen. Press Done, or pause for {settings.overTimeout} seconds, to see how it decoded.</p>
+      <p class="muted">Send the text shown on screen. Press Done, or pause for {settings.overTimeout} seconds, to see what BeepBeep read.</p>
       <InputHelp />
     </div>
   {:else if stage === 'sending'}
@@ -320,11 +331,11 @@
       <Display foot={strict() ? undefined : tape} label="Send" tone="tx" live meta="{settings.sendWpm} wpm">
         <TokenText tokens={textTokens(prompt).map((t) => ({ t }))} size={prompt.length > 12 ? 'xl' : 'display'} />
       </Display>
-      {#if fellBack}<p class="muted issue">Your lesson doesn't have enough characters for {material === 'station' ? 'phrases' : material} yet, so you get character groups instead.</p>{/if}
+      {#if fellBack}<p class="muted issue">Your lesson doesn't have enough characters for {material === 'station' ? 'phrases' : material} yet, so the drill uses groups.</p>{/if}
     </div>
     {#if !strict()}
       <div class="block live" aria-live="polite">
-        <span class="label">Decoded so far</span>
+        <span class="label">Read so far</span>
         {#if liveTokens.length}<TokenText tokens={liveTokens} size="l" />{:else}<p class="muted">Nothing yet.</p>{/if}
       </div>
       {#if liveRows.length && liveRows[0].marks.length}<RhythmView rows={liveRows} />{/if}
@@ -334,10 +345,11 @@
       <Display label="Received" tone={received === prompt ? 'ok' : 'miss'} meta={report ? `${report.wpm.toFixed(0)} wpm` : ''}>
         {#if received.trim()}<Compare want={prompt} got={received} how="sent" onunknown={(k) => (inspecting = unknownMarks[k] ?? [])} />
         {:else}
-          <p>Nothing was decoded.</p>
+          <p>BeepBeep didn't read any Morse. Check your input, then send it again.</p>
           <p class="muted">The text was <span class="mono">{textTokens(prompt).map(displayToken).join('')}</span></p>
         {/if}
       </Display>
+      {#if received.trim()}<p>{matched.n} of {matched.of} characters matched.</p>{/if}
       {#each [...new Set(issues.map(describeIssue))] as text (text)}<p class="issue muted">{text}</p>{/each}
     </div>
     {#if inspecting}<Inspect marks={inspecting} onclose={() => (inspecting = null)} />{/if}

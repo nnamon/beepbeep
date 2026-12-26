@@ -55,7 +55,7 @@
 </div>
 {#if !right}
   <p class="under">{firstMistake(want, got, how)}</p>
-  {#if both}<p class="under muted key">{how === 'typed' ? 'The small letters are what you typed.' : 'The small letters are what you were asked to send.'}</p>{/if}
+  {#if both}<p class="under muted key">{how === 'typed' ? 'Large: what was sent. Small: what you typed.' : 'Large: what BeepBeep read. Small: the text.'}</p>{/if}
 {/if}
 
 <style>

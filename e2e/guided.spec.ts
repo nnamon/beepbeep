@@ -30,12 +30,13 @@ async function noViolations(page: Page) {
 }
 
 test('Today: Start opens the first step, a finished step offers the next, and Practice carries on from there', async ({ page }) => {
+  test.setTimeout(120_000);
   await instrument(page);
-  await settings(page, koch(5));
+  await settings(page, koch(5, { sessionMinutes: 10, charWpm: 40, effectiveWpm: 40 }));
   await page.goto('./#/practice');
   const bar = page.locator('.today-bar');
   await expect(bar).toHaveCount(0);
-  await page.locator('.today').getByRole('link', { name: 'Start' }).click();
+  await page.locator('.today').getByRole('link', { name: 'Start', exact: true }).click();
   await expect(page).toHaveURL(/#\/practice\/familiarity$/);
   await expect(bar).toContainText('Today, step 1 of 4');
   await expect(bar.getByRole('link')).toHaveCount(0);
@@ -49,13 +50,24 @@ test('Today: Start opens the first step, a finished step offers the next, and Pr
   await page.keyboard.press('Q');
   await page.keyboard.press('Enter');
   await page.getByRole('button', { name: 'Finish now' }).click();
-  await expect(page.getByText('You stopped at 1 of 20.')).toBeVisible();
+  await expect(page.getByText('You answered 1 of 20 prompts.', { exact: false })).toBeVisible();
+  // A round ended early is not the step done.
+  await expect(bar).toContainText('Today, step 2 of 4');
+  await page.getByRole('button', { name: 'Another round' }).click();
+  for (let k = 0; k < 20; k++) {
+    await heard(page, 1 + k);
+    await page.waitForTimeout(100);
+    await page.keyboard.press('Q');
+    await page.keyboard.press('Enter');
+    await expect(page.getByText('Missed', { exact: true })).toBeVisible();
+    await page.keyboard.press('Enter');
+  }
   // Done as soon as the session is saved, without leaving the drill. The first step is still to do, so it is next.
   await expect(bar).toContainText('Step 2 of 4 is done.');
   await expect.poll(() => filled(page)).toEqual(['Next: Spot the new character: A']);
   // Going again instead: the drill's own next button is the filled one while it runs.
   await page.getByRole('button', { name: 'Another round' }).click();
-  await heard(page, 1);
+  await heard(page, 21);
   await page.waitForTimeout(1500);
   await page.keyboard.press('Q');
   await page.keyboard.press('Enter');
@@ -64,7 +76,7 @@ test('Today: Start opens the first step, a finished step offers the next, and Pr
   await bar.getByRole('link', { name: 'Next: Spot the new character: A' }).click();
   await expect(page).toHaveURL(/#\/practice\/familiarity$/);
   await page.goto('./#/practice');
-  await expect(page.locator('.today').getByRole('link', { name: 'Continue' })).toBeVisible();
+  await expect(page.locator('.today').getByRole('link', { name: 'Continue', exact: true })).toBeVisible();
   await expect(bar).toHaveCount(0);
   // Opened from the list of all drills, a drill is not part of the session.
   await page.locator('.modes').getByRole('link', { name: /^Copy drill/ }).click();
@@ -213,7 +225,7 @@ for (const theme of ['dark', 'light', 'paper']) {
 test('Today: the line above a drill is still there after a reload', async ({ page }) => {
   await settings(page, koch(5));
   await page.goto('./#/practice');
-  await page.locator('.today').getByRole('link', { name: 'Start' }).click();
+  await page.locator('.today').getByRole('link', { name: 'Start', exact: true }).click();
   const bar = page.locator('.today-bar');
   await expect(bar).toContainText('Today, step 1 of 4');
   await page.reload();
@@ -223,7 +235,7 @@ test('Today: the line above a drill is still there after a reload', async ({ pag
 test('Today: a drill opened from Progress is not part of it', async ({ page }) => {
   await settings(page, koch(5));
   await page.goto('./#/practice');
-  await page.locator('.today').getByRole('link', { name: 'Start' }).click();
+  await page.locator('.today').getByRole('link', { name: 'Start', exact: true }).click();
   await expect(page.locator('.today-bar')).toHaveCount(1);
   // Setup and back, to change the input, keeps the line.
   await page.goto('./#/setup');

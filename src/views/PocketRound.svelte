@@ -3,7 +3,7 @@
   // full keyboard. A miss plays the right answer and your pick back to back.
   // In LICW strict mode the answers are shown only at the end.
   import { againKind } from '../lib/state/today.svelte';
-  import { onDestroy } from 'svelte';
+  import { onDestroy, onMount, untrack } from 'svelte';
   import Button from '../ui/Button.svelte';
   import Icon from '../ui/Icon.svelte';
   import Keyboard from '../ui/Keyboard.svelte';
@@ -15,9 +15,10 @@
   import { settings, strict } from '../lib/state/settings.svelte';
   import { signal } from '../lib/state/signal.svelte';
   import { go, href } from '../lib/state/router.svelte';
-  import { advanceThreshold, answer, currentLevel, lessonOpenedBy, playCw, receiveSpeeds, saveSession, stats, wait } from '../lib/train/session';
+  import { advanceThreshold, answer, currentLevel, lessonOpenedBy, playCw, receiveSpeeds, saveSession, stats, trackLevels, wait } from '../lib/train/session';
   import type { Level } from '../lib/train/courses';
   import Compare from '../ui/Compare.svelte';
+  import Typed from '../ui/Typed.svelte';
   import RoundBar from '../ui/RoundBar.svelte';
   import { drillFocus } from '../lib/state/focus.svelte';
   import { encodePart } from '../lib/util/path';
@@ -26,14 +27,24 @@
   import { CHUNKS, COMMON_WORDS, QSO_WORDS, usesOnly, wordsFromKnown } from '../lib/train/words';
   import { buildSchedule } from '../lib/morse/schedule';
   import { displayToken, signName } from '../lib/morse/code';
-  import { textTokens } from '../lib/util/text';
-  import { mulberry32, pick, randomSeed } from '../lib/util/random';
+  import { sameText, textTokens } from '../lib/util/text';
+  import { mulberry32, pick, randomSeed, shuffle } from '../lib/util/random';
   import { keepAwake } from '../lib/util/wakelock';
   import { getKv } from '../lib/state/db';
   import { customSetOf } from '../lib/state/records';
   import { forControl } from '../lib/util/keys';
+  import { practiceClock } from '../lib/util/clock';
 
-  let { stage, customSet: initialSet }: { stage: string; customSet: { chars: string[]; words: string[] } } = $props();
+  let {
+    stage,
+    customSet: initialSet,
+    now = false,
+  }: {
+    stage: string;
+    customSet: { chars: string[]; words: string[] };
+    /** Start was pressed on the Pocket screen: go straight to the first question. */
+    now?: boolean;
+  } = $props();
   // A round is keyed by stage in the parent, so capturing initial props is intended.
   // svelte-ignore state_referenced_locally
   let customSet = $state(initialSet);
@@ -47,6 +58,12 @@
   const single = $derived(stage === 'characters' || (stage === 'custom' && !customSet.words.length));
   signal.receiving = true;
   $effect(() => (phase !== 'ready' && phase !== 'wrap' && phase !== 'empty' ? drillFocus() : undefined));
+
+  /** Each character and word once: the same one twice is still one thing to ask. */
+  const distinct = $derived([...new Set([...customSet.chars, ...customSet.words])]);
+  /** The questions missed in the last round, asked again in a new order. */
+  let repeat = $state<string[] | null>(null);
+  const total = $derived(repeat?.length ?? ROUND);
 
   let phase = $state<'ready' | 'loading' | 'learn' | 'quiz' | 'reveal' | 'wrap' | 'empty'>('ready');
   let n = $state(0);
@@ -68,7 +85,7 @@
    * checks it and stops, so nothing plays after you have moved on.
    */
   let turn = 0;
-  const startedAt = Date.now();
+  const practice = practiceClock();
   // svelte-ignore state_referenced_locally
   const prefix = stage === 'characters' ? 'rx:' : `pk:${stage}:`;
 
@@ -81,7 +98,7 @@
       case 'words':
         return wordsFromKnown([...QSO_WORDS, ...COMMON_WORDS], known);
       case 'custom':
-        return [...customSet.chars, ...customSet.words];
+        return distinct;
       // Generated, then kept only if they use the characters you know.
       case 'callsigns':
       case 'phrases':
@@ -92,14 +109,25 @@
   }
 
 
-  async function begin() {
+  onMount(() => {
+    if (untrack(() => now)) void begin();
+  });
+
+  /** The questions you missed, once more. */
+  function missedAgain() {
+    void begin(shuffle(rng, log.filter((l) => !l.ok).map((l) => l.item)));
+  }
+
+  async function begin(again: string[] | null = null) {
     const me = ++turn;
+    repeat = again;
     engine.stopAll();
     level = currentLevel();
     known = new Set(level.known);
     opened = null;
     n = 0;
     log = [];
+    practice.start();
     last = null;
     phase = 'loading';
     map = await stats(prefix);
@@ -113,7 +141,7 @@
       return;
     }
     void keepAwake(true);
-    const fresh = stage === 'characters' ? level.added.filter((c) => !(map.get(`rx:${c}`)?.seen)) : [];
+    const fresh = stage === 'characters' && !repeat ? level.added.filter((c) => !(map.get(`rx:${c}`)?.seen)) : [];
     if (fresh.length) await learn(fresh, me);
     if (me !== turn) return;
     await next();
@@ -148,6 +176,7 @@
   }
 
   function pickItem(): string {
+    if (repeat) return repeat[n];
     if (stage === 'callsigns' || stage === 'phrases') return pick(rng, pool);
     const keys = pool;
     const m = new Map([...map].map(([k, v]) => [k.slice(prefix.length), v]));
@@ -159,7 +188,7 @@
   async function next() {
     turn++;
     engine.stopAll();
-    if (n >= ROUND) return wrap();
+    if (n >= total) return wrap();
     item = pickItem();
     typed = [];
     firstKey = 0;
@@ -207,11 +236,12 @@
     const me = turn;
     phase = 'reveal';
     const got = typed.join('');
-    const ok = textTokens(got).join('') === textTokens(item).join('');
+    const ok = sameText(item, got);
     const slow = single ? 1500 : 2500 + 300 * item.length;
     // Replays don't count against you: timing runs from the end of the last play.
     const ms = firstKey || slow;
     log.push({ item, got, ok, ms, replays });
+    practice.touch();
     n++;
     if (stage !== 'callsigns' && stage !== 'phrases') {
       await answer(map, `${prefix}${item}`, ok, ms, slow, !ok && single ? { want: item, got } : undefined);
@@ -252,14 +282,15 @@
     const accuracy = log.filter((l) => l.ok).length / Math.max(1, log.length);
     void saveSession({
       mode: `pocket-${stage}`,
-      seconds: Math.round((Date.now() - startedAt) / 1000),
+      seconds: practice.seconds(),
+      partial: !!repeat || log.length < ROUND * 0.8,
       sending: false,
       items: log.length,
       accuracy,
       wpm: receiveSpeeds().charWpm,
     });
     // Same rule as the copy drill: 90% (Koch) or 80% (LICW) opens the next lesson.
-    opened = stage === 'characters' && log.length >= ROUND ? lessonOpenedBy(accuracy) : null;
+    opened = stage === 'characters' && !repeat && log.length >= ROUND ? lessonOpenedBy(accuracy) : null;
   }
 
   /** Ends the round with the answers so far: they are saved, but a part of a round opens no lesson. */
@@ -277,6 +308,7 @@
   }
 
   const threshold = $derived(advanceThreshold());
+  const atEnd = $derived(trackLevels().at(-1)?.id === level.id);
 
   onDestroy(() => {
     turn++;
@@ -286,12 +318,20 @@
   });
 
   const pairs = $derived.by(() => {
-    const c = new Map<string, number>();
-    for (const l of log) if (!l.ok && l.got) c.set(`${l.item}>${l.got}`, (c.get(`${l.item}>${l.got}`) ?? 0) + 1);
-    return [...c.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
+    const c = new Map<string, { want: string; got: string; n: number }>();
+    for (const l of log) {
+      if (l.ok || !l.got) continue;
+      const id = `${l.item} ${l.got}`;
+      const p = c.get(id) ?? { want: l.item, got: l.got, n: 0 };
+      p.n++;
+      c.set(id, p);
+    }
+    return [...c.values()].sort((a, b) => b.n - a.n).slice(0, 5);
   });
   /** The pair mixed up most, if both are characters of this lesson: Tell two apart practises it. */
-  const mixed = $derived(pairs.map(([p]) => p.split('>')).find((p) => p.every((c) => level.known.includes(c))) ?? null);
+  const mixed = $derived(pairs.map((p) => [p.want, p.got]).find((p) => p.every((c) => level.known.includes(c))) ?? null);
+  /** Prosigns by their letters, as they are written everywhere else. */
+  const shownAs = (t: string) => textTokens(t).map(displayToken).join('');
   const right = $derived(log.filter((l) => l.ok).length);
   const avgMs = $derived(log.length ? log.reduce((a, l) => a + l.ms, 0) / log.length : 0);
   const replayed = $derived(log.filter((l) => l.replays > 0));
@@ -326,23 +366,25 @@
     <a class="back" href={href('pocket')} aria-label="Back to Pocket"><Icon name="back" size={18} /></a>
     <span class="muted">{stage === 'characters' ? level.name : title}</span>
     {#if log.length && (phase === 'quiz' || phase === 'reveal')}<button type="button" class="finish" onclick={finishEarly}>Finish now</button>{/if}
-    <span class="num muted">{Math.min(n + (phase === 'quiz' ? 1 : 0), ROUND)} / {ROUND}</span>
+    {#if phase !== 'ready' && phase !== 'empty' && phase !== 'wrap'}<span class="num muted">{Math.min(n + (phase === 'quiz' ? 1 : 0), total)} / {total}</span>{/if}
   </div>
-  <RoundBar answers={log.map((l) => (strict() && phase !== 'wrap' ? 'in' : l.ok ? 'ok' : 'miss'))} total={ROUND} />
+  <RoundBar answers={log.map((l) => (strict() && phase !== 'wrap' ? 'in' : l.ok ? 'ok' : 'miss'))} {total} />
 
   {#if phase === 'ready'}
     <div class="center well">
-      <p class="muted">This round asks {ROUND} questions{stage === 'characters' ? ` from the ${level.known.length} characters you know` : ''}.</p>
-      <button type="button" class="play start" onclick={begin} aria-label="Start the round"><Icon name="play" size={40} /></button>
+      <p class="muted">The round has {ROUND} questions{stage === 'characters' ? ` from the ${level.known.length} characters in your lessons so far` : ''}.{#if stage === 'phrases'}&#32;Use the space key between words.{/if}</p>
+      <button type="button" class="play start" onclick={() => begin()} aria-label="Start the round"><Icon name="play" size={40} /></button>
       <span class="muted">Start</span>
     </div>
   {:else if phase === 'loading'}
     <div class="center well" aria-busy="true"></div>
   {:else if phase === 'empty'}
     {#if stage === 'custom'}
-      <p class="muted">Add at least 2 characters or words to your custom set on the Pocket screen.</p>
+      <p>Choose at least 2 different characters or words for your custom set.</p>
+      <div class="actions"><Button kind="primary" href={href('pocket', 'custom')}>Edit custom set</Button></div>
     {:else}
-      <p class="muted">Your lesson ({level.name}) doesn't have enough characters for {title.toLowerCase()} yet. Pick another round, or build a custom set.</p>
+      <p class="muted">Your lesson ({level.name}) doesn't have enough characters for {title.toLowerCase()} yet. </p>
+      <div class="actions"><Button kind="primary" href={href('pocket')}>All rounds</Button></div>
     {/if}
   {:else if phase === 'learn'}
     <div class="center well rx">
@@ -359,37 +401,38 @@
       big
       items={[
         { label: 'Right', value: `${right} of ${log.length}`, tone: right / log.length >= threshold ? 'ok' : '' },
-        { label: 'Average answer', value: (avgMs / 1000).toFixed(1), unit: 's' },
+        { label: 'Average time to answer', value: (avgMs / 1000).toFixed(1), unit: 's' },
         { label: 'Replayed', value: replayed.length },
       ]}
     />
     {#if opened}
       <p class="opened">You scored {Math.round(threshold * 100)}% or more. Move on to {opened.name} to add <span class="mono">{opened.added.map(displayToken).join(' ')}</span>.</p>
     {:else if stage === 'characters'}
-      <p class="muted">{log.length < ROUND ? `You stopped at ${log.length} of ${ROUND}, and your answers are saved. ` : ''}Score {Math.round(threshold * 100)}% or more across a full round to move on to the next lesson.</p>
+      <p class="muted">{repeat ? "This round asked the questions you missed. It doesn't count towards the next lesson." : atEnd ? 'You have reached the last lesson. You can practise these characters again.' : `${log.length < ROUND ? `You answered ${log.length} of ${ROUND} questions. ` : ''}A full round with at least ${Math.round(threshold * 100)}% right opens the next lesson.`}</p>
     {/if}
     {#if missed.length}
       <h3>Missed</h3>
       <ul class="missed">
         {#each missed as l, k (k)}
-          <li><span class="mono">{l.item}</span> <span class="muted">you typed {l.got || 'nothing'}</span></li>
+          <li><span class="mono">{shownAs(l.item)}</span> <span class="muted">you typed {shownAs(l.got) || 'nothing'}</span></li>
         {/each}
       </ul>
     {/if}
     {#if replayed.length}
-      <p class="muted">Replayed: <span class="mono">{[...new Set(replayed.map((l) => l.item))].join(' ')}</span></p>
+      <p class="muted">Replayed: <span class="mono">{[...new Set(replayed.map((l) => shownAs(l.item)))].join(' ')}</span></p>
     {/if}
     {#if pairs.length}
       <h3>Mixed up</h3>
       <ul class="pairs">
-        {#each pairs as [p, count] (p)}
-          <li class="mono">{p.split('>')[0]} as {p.split('>')[1]} <span class="muted num">×{count}</span></li>
+        {#each pairs as p (`${p.want} ${p.got}`)}
+          <li><span class="mono">{shownAs(p.want)}</span> heard as <span class="mono">{shownAs(p.got)}</span>{#if p.n > 1}<span class="muted">, {p.n} times</span>{/if}</li>
         {/each}
       </ul>
     {/if}
     <div class="actions">
       {#if opened}<Button kind="primary" onclick={nextLesson}>Next lesson</Button>{/if}
-      <Button kind={opened ? 'secondary' : againKind()} onclick={begin}>{opened ? `Stay on ${level.name}` : 'Another round'}</Button>
+      <Button kind={opened ? 'secondary' : againKind()} onclick={() => begin()}>{opened ? `Stay on ${level.name}` : 'Another round'}</Button>
+      {#if missed.length > 1}<Button onclick={missedAgain}>Repeat the {missed.length} missed</Button>{/if}
       {#if mixed}<Button href={href('practice', 'pair', encodePart(mixed[0]), encodePart(mixed[1]))}>Tell {displayToken(mixed[0])} and {displayToken(mixed[1])} apart</Button>{/if}
       <Button href={href('pocket')}>All rounds</Button>
     </div>
@@ -404,14 +447,14 @@
         {#if last.rows.length && !strict()}<div class="rhythm"><RhythmView rows={last.rows} labelWidth={90} unit={1.2 / receiveSpeeds().charWpm} /></div>{/if}
       {:else}
         <span class="muted">Tap to replay</span>
-        <p class="typed mono">{typed.join('') || ' '}</p>
+        <Typed {typed} caret={!single} />
       {/if}
     </div>
     <div class="kb">
       {#if phase === 'reveal' && last && !last.ok}
         <Button kind="primary" wide onclick={next} hint="Enter">Next</Button>
       {/if}
-      <Keyboard {onkey} showSpace={!single} showDone={!single} disabled={phase !== 'quiz'} keys={stage === 'custom' ? undefined : level.known} />
+      <Keyboard {onkey} showSpace={stage === 'phrases' || (stage === 'custom' && !single)} showDone={!single} disabled={phase !== 'quiz'} keys={stage === 'custom' ? (single ? customSet.chars : undefined) : level.known} also={stage === 'custom' ? distinct : []} />
     </div>
   {/if}
 </section>
@@ -514,13 +557,6 @@
 
   .play:disabled {
     opacity: 0.6;
-  }
-
-  .typed {
-    font-size: var(--size-xl);
-    font-weight: var(--weight-strong);
-    line-height: 1.2;
-    min-height: 1.2em;
   }
 
   .rhythm {

@@ -2,6 +2,7 @@
   // How the app is laid out and where to start, by situation.
   import { onMount } from 'svelte';
   import { href } from '../lib/state/router.svelte';
+  import Button from '../ui/Button.svelte';
   import { settings } from '../lib/state/settings.svelte';
 
   onMount(() => {
@@ -10,6 +11,7 @@
 
   const PARTS = [
     { id: 'start', name: 'Where to start' },
+    { id: 'words', name: 'Words' },
     { id: 'places', name: 'Where things are' },
     { id: 'lessons', name: 'Lessons' },
     { id: 'inputs', name: 'Inputs' },
@@ -23,21 +25,38 @@
     h?.focus({ preventScroll: true });
   }
 
+  const FIRST = [
+    { name: 'Learn your first characters', what: 'Choose a lesson, hear its new characters and copy them.', to: ['practice'], go: 'Open Practice' },
+    { name: 'Practise sending', what: 'Send short words with your key, the touch key or the space bar, and see what BeepBeep read.', to: ['practice', 'send'], go: 'Open Send drill' },
+    { name: 'Learn a contact', what: 'Work through a contact with another station, one reply at a time.', to: ['qso', 'learn'], go: 'Open Learn QSOs' },
+  ];
+
+  const WORDS = [
+    { word: 'dit, dah', what: 'The short and long sounds of Morse. A dah is as long as 3 dits.' },
+    { word: 'wpm', what: 'Words per minute, counted with a 5-letter word (PARIS and the gap after it).' },
+    { word: 'callsign', what: "A station's licensed name, such as 9V1NE or G4ABC." },
+    { word: 'QSO', what: 'A contact between two stations.' },
+    { word: 'CQ', what: 'A call to any station that wants to answer.' },
+    { word: 'DE', what: 'Means from. It goes before your callsign.' },
+    { word: 'QTH', what: 'Your location.' },
+    { word: 'RST', what: 'A signal report in 3 figures: how readable, how strong and how clean the tone is. 599 is the best.' },
+    { word: 'prosign', what: 'Letters sent as one character, with no gap between them. BeepBeep draws a line over them.' },
+  ];
+
   const START = [
-    { when: 'No key with you', go: 'Pocket', to: ['pocket'], what: 'Practise by ear using the on-screen keyboard.' },
-    { when: 'No key, but you want to send', go: 'Touch key', to: ['setup'], what: 'Pick Touch key as your input. A keying pad appears at the bottom of the screen during sending drills.' },
-    { when: 'Key, rig or CW toy nearby', go: 'Setup', to: ['setup'], what: 'Start the microphone and send V V V to calibrate, then open Send drill under Practice.' },
-    { when: 'At a computer, no key', go: 'Setup', to: ['setup'], what: 'Key on the keyboard: hold Space as a straight key, or use [ and ] (or Z and X) as paddles.' },
+    { when: 'A phone and a few minutes', go: 'Pocket', to: ['pocket'], what: 'Practise by ear using the on-screen keyboard.' },
+    { when: 'A phone, to practise sending', go: 'Touch key', to: ['setup'], what: 'Pick Touch key as your input. A keying pad appears at the bottom of the screen during sending drills.' },
+    { when: 'A key with a radio or a practice buzzer', go: 'Setup', to: ['setup'], what: 'Start the microphone and send V V V to calibrate, then open Send drill under Practice.' },
+    { when: 'A computer and no key', go: 'Setup', to: ['setup'], what: 'Hold Space to send with a straight key on the keyboard, or use [ and ] (or Z and X) as paddles.' },
     { when: 'A key and a VBand USB adapter', go: 'Setup', to: ['setup'], what: 'A VBand USB adapter plugs a real straight key or paddles into a computer as keyboard keys. Plug it in, then pick Straight key or Paddles A or B in Setup. Left Ctrl works the straight key or dit paddle; right Ctrl works the dah paddle.' },
-    { when: 'New to QSOs (contacts between stations)', go: 'Learn QSOs', to: ['qso', 'learn'], what: 'Walk through answering a CQ, swapping reports and signing off, with each step checked.' },
-    { when: 'Ready for whole QSOs', go: 'QSO', to: ['qso'], what: 'Pick a contact format and key with a simulated operator that answers what you send.' },
-    { when: 'Listening to a radio', go: 'Radio', to: ['radio'], what: "Run your radio's audio into the microphone, or put your device near its speaker, and press Start to decode live." },
+    { when: 'A few characters learned, to try a whole contact', go: 'QSO', to: ['qso'], what: 'Choose a kind of contact. A simulated station answers what you send.' },
+    { when: 'A radio to listen to', go: 'Radio', to: ['radio'], what: "Run your radio's audio into the microphone, or put your device near its speaker, and press Start to decode live." },
   ];
 
   const AREAS = [
-    { name: 'Practice', to: ['practice'], what: 'Open your course (Koch or LICW), your lesson, today\'s checklist and every practice drill.' },
-    { name: 'Pocket', to: ['pocket'], what: 'Take short audio quizzes on characters, chunks, words, callsigns, phrases or your own custom set.' },
-    { name: 'QSO', to: ['qso'], what: 'Learn each part of a contact step by step, then make whole contacts with a simulated operator.' },
+    { name: 'Practice', to: ['practice'], what: 'Choose a lesson and start today\'s practice, or open any drill.' },
+    { name: 'Pocket', to: ['pocket'], what: 'Copy short rounds of characters, words, callsigns or your own set, with an on-screen keyboard.' },
+    { name: 'QSO', to: ['qso'], what: 'Learn the parts of a contact or practise with a simulated station.' },
     { name: 'Progress', to: ['progress'], what: 'See your speeds, your accuracy for each character, your spacing slips, your recent sends and your QSO log.' },
     {
       name: 'Radio',
@@ -45,7 +64,7 @@
       what: 'Radio decodes Morse off a real radio. It reads up to 8 signals at the same time. The active signal shows in large text and the rest are listed by pitch. Copy any signal or save a timestamped .txt transcript.',
     },
     { name: 'Settings', to: ['settings'], what: 'Change your speeds, the pitch, spoken answers, band conditions and how you key, and back up your progress.' },
-    { name: 'Signal bar', to: ['setup'], what: 'The signal bar sits at the top right on larger screens, or under the header on phones whenever a screen is listening. It shows your input, locked pitch and key light (or audio level and activity on Radio). Select it to open Setup.' },
+    { name: 'Signal bar', to: ['setup'], what: 'The signal bar is at the top right on larger screens. On phones it is under the header, on screens that use an input. It shows your input, the pitch it hears and a light while your key is down. On Radio it shows how loud the sound is. Select it to open Setup.' },
   ];
 
   const INPUTS = [
@@ -62,16 +81,35 @@
     {#each PARTS as p (p.id)}<button type="button" onclick={() => jump(p.id)}>{p.name}</button>{/each}
   </nav>
 
+  <ul class="first">
+    {#each FIRST as f, i (f.name)}
+      <li>
+        <div><strong>{f.name}</strong><span>{f.what}</span></div>
+        <Button kind={i ? 'secondary' : 'primary'} href={href(...f.to)}>{f.go}</Button>
+      </li>
+    {/each}
+  </ul>
+
   <div class="block">
     <h2 id="guide-start" tabindex="-1">Where to start</h2>
+    <p>Find the line that fits what you have with you.</p>
     <table>
-      <thead><tr><th>If</th><th>Go to</th><th>Then</th></tr></thead>
+      <thead><tr><th>You have</th><th>Go to</th><th>What to do</th></tr></thead>
       <tbody>
         {#each START as s (s.when)}
           <tr><td>{s.when}</td><td><a href={href(...s.to)}>{s.go}</a></td><td>{s.what}</td></tr>
         {/each}
       </tbody>
     </table>
+  </div>
+
+  <div class="block">
+    <h2 id="guide-words" tabindex="-1">Words</h2>
+    <dl class="areas">
+      {#each WORDS as w (w.word)}
+        <div><dt>{w.word}</dt><dd>{w.what}</dd></div>
+      {/each}
+    </dl>
   </div>
 
   <div class="block">
@@ -87,11 +125,11 @@
     <h2 id="guide-lessons" tabindex="-1">Lessons</h2>
     <ul>
       <li>Pressing Start on Practice opens the first step of today's checklist. As you finish each step, a button above the drill takes you to the next one.</li>
-      <li>Your current lesson controls which characters appear in drills and Pocket. Move between lessons with the arrows on Practice or Pocket, or open All lessons to pick one directly.</li>
-      <li>Scoring 90% on Koch (or 80% on LICW) in a Copy drill or a Pocket Characters round offers the next lesson. You can also move on anytime with the arrows.</li>
+      <li>Most drills use your lesson's characters. Some use full contacts or your own text. Move between lessons with the arrows on Practice or Pocket, or open All lessons to pick one directly.</li>
+      <li>A full round of Copy drill or Pocket Characters with 90% right (80% on LICW) offers the next lesson. You can also change lesson at any time with the arrows.</li>
       <li>Koch lessons add one character at a time (starting with two). LICW lessons add up to three characters across BC1 and BC2. If you are in an LICW class, turn on In an LICW class in Settings to start the carousel where you joined.</li>
       <li>On the LICW track, Practice lists the syllabus exercises for BC1 through ADV 3, TTR+ and OverLearn, each with short instructions. Any exercise can also play your own pasted text or a .txt file.</li>
-      <li>LICW strict mode (in Settings) follows the LICW method: hides rhythm bars and the character reference, holds your decoded sending and receive answers until the end, and keeps BC lessons on the straight key.</li>
+      <li>LICW strict mode (in Settings) hides rhythm drawings and the character reference. In scored rounds, answers appear at the end. Live decoder shows the text after you pause. BC lessons use the straight key.</li>
     </ul>
   </div>
 
@@ -114,8 +152,8 @@
       <li><span class="mono">Enter</span> starts a drill. <span class="mono">Esc</span> stops a running drill (or finishes early in Copy drill), and leaves it otherwise.</li>
       <li>On Radio, <span class="mono">Enter</span> starts listening, <span class="mono">Esc</span> stops it, and the arrow keys move through the signal list.</li>
       <li><span class="mono">Alt + ↑</span> and <span class="mono">Alt + ↓</span> adjust receive speed, unless LICW lesson speeds are active.</li>
-      <li>Every keyboard shortcut also has an on-screen button for phones and tablets.</li>
-      <li>On iPhone and iPad, tap Turn sound on (or any Start button) once to enable audio. After that it plays even with the silent switch on.</li>
+      <li>On a phone or tablet, use the controls in each drill. You can change speeds in Practice or Settings.</li>
+      <li>On iPhone and iPad, tap Turn sound on to check that you can hear a sound. You may hear Morse even when the silent switch is on.</li>
     </ul>
   </div>
 </section>
@@ -190,6 +228,41 @@
     white-space: nowrap;
   }
 
+  .guide .first {
+    max-width: none;
+    padding: 0;
+    gap: 0;
+    list-style: none;
+    border-top: var(--hairline) solid var(--line);
+  }
+
+  .first li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-1) var(--s-3);
+    padding: var(--s-2) 0;
+    border-bottom: var(--hairline) solid var(--line);
+  }
+
+  .first div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .first :global(.btn) {
+    flex: none;
+    min-width: 168px;
+  }
+
+  @media (max-width: 600px) {
+    .first li {
+      flex-direction: column;
+      align-items: stretch;
+    }
+  }
+
   .areas {
     margin: 0;
     display: flex;
@@ -224,6 +297,10 @@
 
   .small {
     font-size: var(--size-s);
+  }
+
+  p.small {
+    font-size: var(--size-m);
   }
 
   @media (max-width: 600px) {

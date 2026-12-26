@@ -7,6 +7,7 @@
   import DrillFrame from '../../ui/DrillFrame.svelte';
   import Display from '../../ui/Display.svelte';
   import Button from '../../ui/Button.svelte';
+  import SpeedSteps from '../../ui/SpeedSteps.svelte';
   import Toggle from '../../ui/Toggle.svelte';
   import TokenText from '../../ui/TokenText.svelte';
   import { engine } from '../../lib/audio/engine';
@@ -17,6 +18,7 @@
   import { mulberry32, pick, randomSeed } from '../../lib/util/random';
   import { keepAwake } from '../../lib/util/wakelock';
   import { forControl } from '../../lib/util/keys';
+  import { practiceClock } from '../../lib/util/clock';
 
   const rng = mulberry32(randomSeed());
   signal.receiving = true;
@@ -30,13 +32,19 @@
 
   let notesAllowed = $state(false);
   let stage = $state<'ready' | 'playing' | 'questions' | 'done'>('ready');
-  let id: BotIdentity | null = null;
-  let ask = ASKS[0];
+  let id = $state.raw<BotIdentity | null>(null);
+  let ask = $state.raw(ASKS[0]);
   let text = $state('');
   let notes = $state('');
   let answers = $state<Record<Field, string>>({ name: '', qth: '', rig: '', ant: '', wx: '', ask: '' });
   let marks = $state<Record<Field, boolean>>({ name: false, qth: false, rig: false, ant: false, wx: false, ask: false });
-  let startedAt = 0;
+  const practice = practiceClock(Date.now, 180_000);
+
+  /** The speeds of the message. Playing it again uses the same ones. */
+  function at() {
+    const sp = receiveSpeeds();
+    return { charWpm: sp.charWpm, effectiveWpm: Math.max(sp.effectiveWpm, sp.charWpm - 4) };
+  }
 
   function compose(b: BotIdentity): string {
     ask = pick(rng, ASKS);
@@ -69,11 +77,10 @@
     answers = { name: '', qth: '', rig: '', ant: '', wx: '', ask: '' };
     stage = 'playing';
     gone = 0;
-    startedAt = Date.now();
+    practice.start();
     void keepAwake(true);
-    const sp = receiveSpeeds();
     const me = ++run;
-    const pb = await playCw(text, { charWpm: sp.charWpm, effectiveWpm: Math.max(sp.effectiveWpm, sp.charWpm - 4) });
+    const pb = await playCw(text, at());
     if (me !== run) return;
     timeline(pb);
     await pb.done;
@@ -111,7 +118,7 @@
     const got = Object.values(marks).filter(Boolean).length;
     void saveSession({
       mode: 'head-copy',
-      seconds: Math.round((Date.now() - startedAt) / 1000),
+      seconds: practice.seconds(),
       sending: false,
       items: 6,
       accuracy: got / 6,
@@ -130,11 +137,12 @@
 
   const fields: { key: Exclude<Field, 'ask'>; label: string }[] = [
     { key: 'name', label: 'Name' },
-    { key: 'qth', label: 'QTH' },
-    { key: 'rig', label: 'Rig' },
+    { key: 'qth', label: 'Location (QTH)' },
+    { key: 'rig', label: 'Radio (rig)' },
     { key: 'ant', label: 'Antenna' },
     { key: 'wx', label: 'Weather' },
   ];
+  const sent = (k: Exclude<Field, 'ask'>) => (!id ? '' : k === 'qth' ? `${id.qth} ${id.state}`.trim() : id[k]);
   const score = $derived(Object.values(marks).filter(Boolean).length);
 </script>
 
@@ -149,16 +157,17 @@
   {#if stage === 'ready'}
     <div class="intro">
       <p class="muted">
-        A station tells you about itself, as it would in a QSO (a contact between two stations), with nothing shown on
-        screen. Listen to the end, then answer 6 questions about what it sent.
+        A station tells you about itself, as it would in a QSO (a contact between two stations). Its message stays hidden
+        while it plays. Listen to the end, then answer 6 questions about what it sent.
       </p>
-      <Toggle bind:checked={notesAllowed} label="Allow notes" detail="Write up to 3 words while listening." />
+      <SpeedSteps />
+      <Toggle bind:checked={notesAllowed} label="Allow notes" detail="You can write up to 3 words while you listen." />
     </div>
   {:else if stage === 'playing'}
     <Display label="Receiving" tone="rx" live meta="{receiveSpeeds().charWpm} wpm"><p class="big">Listening</p></Display>
     {#if notesAllowed}
       <label class="notes">
-        <span class="label">Notes, three words</span>
+        <span class="label">Notes, up to 3 words</span>
         <input
           class="mono"
           bind:value={notes}
@@ -183,7 +192,7 @@
             autocomplete="off"
             spellcheck="false"
           />
-          {#if stage === 'done'}<span class="mark" class:ok={marks[f.key]}>{marks[f.key] ? 'Copied' : 'Missed'}</span>{/if}
+          {#if stage === 'done'}<span class="mark" class:ok={marks[f.key]}>{marks[f.key] ? 'Copied' : 'Missed'}</span>{#if !marks[f.key]}<span class="was">It was <span class="mono">{sent(f.key)}</span></span>{/if}{/if}
         </label>
       {/each}
       <fieldset class="q">
@@ -193,7 +202,7 @@
             <label><input type="radio" name="ask" value={a.label} bind:group={answers.ask} disabled={stage === 'done'} /> {a.label}</label>
           {/each}
         </div>
-        {#if stage === 'done'}<span class="mark" class:ok={marks.ask}>{marks.ask ? 'Copied' : 'Missed'}</span>{/if}
+        {#if stage === 'done'}<span class="mark" class:ok={marks.ask}>{marks.ask ? 'Copied' : 'Missed'}</span>{#if !marks.ask}<span class="was">They asked about: {ask.label.toLowerCase()}</span>{/if}{/if}
       </fieldset>
       {#if stage === 'questions'}<Button kind="primary" type="submit">Check</Button>{/if}
     </form>
@@ -207,7 +216,7 @@
     {#if stage === 'ready' || stage === 'done'}
       <Button kind={stage === 'done' ? againKind() : 'primary'} onclick={start}>{stage === 'done' ? 'Another one' : 'Play'}</Button>
     {/if}
-    {#if stage === 'done'}<Button onclick={() => playCw(text)}>Play it again</Button>{/if}
+    {#if stage === 'done'}<Button onclick={() => (engine.stopAll(), void playCw(text, at()))}>Play it again</Button>{/if}
   {/snippet}
 </DrillFrame>
 
@@ -290,6 +299,10 @@
     font-size: var(--size-s);
     font-weight: var(--weight-strong);
     color: var(--fault);
+  }
+
+  .was {
+    font-size: var(--size-s);
   }
 
   .mark.ok {

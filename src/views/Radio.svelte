@@ -29,6 +29,7 @@
   import { onDestroy, tick } from 'svelte';
   import BandScope from '../ui/BandScope.svelte';
   import Button from '../ui/Button.svelte';
+  import Segmented from '../ui/Segmented.svelte';
   import Select from '../ui/Select.svelte';
   import { engine } from '../lib/audio/engine';
   import { settings } from '../lib/state/settings.svelte';
@@ -133,6 +134,9 @@
   pickAuto(latest, performance.now());
 
   const followed = $derived(signals.find((s) => s.id === (chosen ?? auto)) ?? null);
+  /** Signals whose markers were too close together when one was pressed. */
+  let near = $state<number[]>([]);
+  const choices = $derived(signals.filter((s) => near.includes(s.id)).sort((a, b) => a.pitch - b.pitch));
   // Listed by pitch, low to high, so rows stay put as signals come and go.
   const others = $derived(signals.filter((s) => s.id !== followed?.id).sort((a, b) => a.pitch - b.pitch));
   /** Signals whose text is kept for Save but which are no longer listed (only the 20 that stopped last are). */
@@ -280,7 +284,7 @@
       savedUrl = null;
     }, SAVE_URL_MS);
     // The browser may still ask where to save it, or the person may say no: it is handed over, not known to be saved.
-    tell(`Exported ${name} with timestamps for every signal. Check your downloads.`);
+    tell(`BeepBeep has prepared ${name}, with the time of every line. Check your downloads.`);
   }
 
   /** What Clear will remove, in a question for the browser's confirm box. */
@@ -422,7 +426,24 @@
   {/if}
   <p class="status" class:warn={!!error} role="status">{status}</p>
 
-  {#if listening}<BandScope {signals} followed={followed?.id ?? null} {quiet} onfollow={follow} />{/if}
+  {#if listening}
+    <BandScope {signals} followed={followed?.id ?? null} {quiet} onfollow={(id) => { near = []; follow(id); }} onchoose={(ids) => (near = ids)} />
+    {#if choices.length}
+      <!-- Markers too close together to press one: the ones under the finger, as a list. -->
+      <div class="near" role="group" aria-labelledby="near-heading">
+        <div class="side-head"><h2 id="near-heading">Choose a signal</h2><Button kind="quiet" onclick={() => (near = [])}>Cancel</Button></div>
+        <ul class="list" role="list">
+          {#each choices as s (s.id)}
+            <li>
+              <button type="button" class="row" onclick={() => { near = []; follow(s.id); }}>
+                <span class="row-top"><span class="led" class:on={s.keying} aria-hidden="true"></span><span>{@render facts([`${Math.round(s.pitch)} Hz`, speed(s), strength(s), quiet(s) ? 'quiet' : ''])}</span></span>
+              </button>
+            </li>
+          {/each}
+        </ul>
+      </div>
+    {/if}
+  {/if}
 
   {#if !followed}
     <!-- Until a signal is heard: what to do, in plain text. The reading box comes with the first signal. -->
@@ -474,7 +495,7 @@
         <div class="frame">
           <!-- Scrolls on its own, newest at the bottom; it can take focus, so the keyboard scrolls it too. -->
           <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-          <div class="box" class:reading={!stick} bind:this={box} onscroll={onScroll} tabindex="0" role="region" aria-label={`Text from the signal at ${Math.round(followed.pitch)} Hz`}>
+          <div class="box text-{settings.radioText}" class:reading={!stick} bind:this={box} onscroll={onScroll} tabindex="0" role="region" aria-label={`Text from the signal at ${Math.round(followed.pitch)} Hz`}>
             {#if !followed.text && !followed.pending}
               <p class="none">Nothing has been read from this signal yet.</p>
             {:else}
@@ -495,14 +516,10 @@
 
         <!-- A compact row under the text it acts on. -->
         <div class="tools">
-          <Button kind="quiet" onclick={copy} disabled={!hasAny}>{copied ? 'Copied' : 'Copy text'}</Button>
-          <Button kind="quiet" onclick={save} disabled={total === 0}>Save all signals</Button>
-          <Button kind="quiet" onclick={clear} disabled={total === 0}>Clear</Button>
-          {#if devices.length > 1 && listening && !changing}
-            <Button kind="quiet" onclick={() => (changing = true)}>Change device</Button>
-          {/if}
+          <Button onclick={copy} disabled={!hasAny}>{copied ? 'Copied' : 'Copy text'}</Button>
+          <Button onclick={save} disabled={total === 0}>Save all signals</Button>
+          <span class="clear"><Button kind="quiet" onclick={clear} disabled={total === 0}>Clear</Button></span>
         </div>
-        {#if devices.length > 1 && (!listening || changing)}{@render chooser()}{/if}
       </div>
 
       <section class="side" aria-labelledby="others-heading">
@@ -510,8 +527,8 @@
         <h2 id="others-heading">Other signals</h2>
         <p class="small muted">
           {chosen === null
-            ? 'Choose one to follow it.'
-            : 'Following your chosen signal.'}
+            ? 'Choose a signal to read its text.'
+            : 'BeepBeep is following your choice.'}
         </p>
         </div>
         {#if chosen !== null}<div class="back-auto"><Button kind="quiet" onclick={followSending}>Follow the signal that is sending</Button></div>{/if}
@@ -543,7 +560,7 @@
             {/each}
           </ul>
         {:else}
-          <p class="muted">No other signals heard yet.</p>
+          <p class="muted">BeepBeep hasn't heard another signal yet.</p>
         {/if}
         {#if unlisted}
           <p class="small muted">
@@ -552,12 +569,29 @@
               : `${unlisted} earlier signals are no longer listed, but their text is included in Save all signals.`}
           </p>
         {/if}
+        <div class="field">
+          <span class="label">Text size</span>
+          <Segmented
+            label="Text size"
+            bind:value={settings.radioText}
+            options={[
+              { value: 'auto', label: 'Auto' },
+              { value: 'small', label: 'Small' },
+              { value: 'medium', label: 'Medium' },
+              { value: 'large', label: 'Large' },
+            ]}
+          />
+        </div>
+        {#if devices.length > 1}
+          {#if listening && !changing}<div class="back-auto"><Button kind="quiet" onclick={() => (changing = true)}>Change device</Button></div>
+          {:else}{@render chooser()}{/if}
+        {/if}
         <details class="small about">
           <summary>About Radio</summary>
           <p class="muted">
           By default, the main box follows whichever signal is sending and stays put while you scroll back. Pitch is in Hz,
-          speed is in wpm (words per minute), and strength (strong, fair or weak) reflects signal over noise. Quiet means
-          nothing heard for 30 seconds, and ○ marks an unreadable character.
+          speed is in wpm (words per minute). Strength (strong, fair or weak) tells you how far the signal rises above the
+          background noise. Quiet means nothing has been heard for 30 seconds, and ○ marks a character BeepBeep couldn't read.
           </p>
         </details>
       </section>
@@ -636,6 +670,10 @@
 
   .small {
     font-size: var(--size-s);
+  }
+
+  p.small {
+    font-size: var(--size-m);
   }
 
   .device {
@@ -765,6 +803,38 @@
     overflow-wrap: anywhere;
   }
 
+  /* A size you chose, over what the screen's width would pick. */
+  .box.text-small {
+    font-size: var(--size-l);
+  }
+
+  .box.text-medium {
+    font-size: var(--size-big);
+  }
+
+  .box.text-large {
+    font-size: var(--size-xl);
+  }
+
+  .near {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .near .side-head {
+    align-items: center;
+  }
+
+  .clear {
+    margin-left: auto;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-half);
+  }
+
   .box.reading {
     height: calc(var(--box-height) - var(--target) - var(--s-1));
   }
@@ -825,8 +895,8 @@
   .tools {
     display: flex;
     flex-wrap: wrap;
-    gap: 0 var(--s-1);
-    margin-left: calc(-1 * var(--s-1));
+    align-items: center;
+    gap: var(--s-half) var(--s-1);
   }
 
   .tools :global(.btn) {
@@ -935,19 +1005,15 @@
     }
 
     .box {
-      --box-height: max(160px, calc(100dvh - var(--safe-top) - var(--tabbar) - 458px));
+      --box-height: max(160px, calc(100dvh - var(--safe-top) - var(--tabbar) - 466px));
 
       padding: var(--s-1) var(--s-2);
       font-size: var(--size-big);
     }
 
-    /* Copy, save, clear and change device on one row. */
-    .tools {
-      margin-left: calc(-1 * var(--s-half));
-    }
-
+    /* Copy, save and clear on one row. */
     .tools :global(.btn) {
-      padding: 0 var(--s-half);
+      padding: 0 var(--s-1);
     }
   }
 

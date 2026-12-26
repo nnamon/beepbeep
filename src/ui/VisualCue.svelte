@@ -1,9 +1,11 @@
 <script lang="ts">
-  // Optional light that pulses with the app's own tone, for noisy rooms and
-  // hard-of-hearing operators. Off by default; unavailable in LICW strict mode.
+  // Optional light while the app plays Morse. Steady, it is lit from the first
+  // tone to the last and says nothing about the rhythm. Flashing, it follows
+  // each dit and dah, for noisy rooms and hard-of-hearing operators. In LICW
+  // strict mode it is always steady.
   import { onMount } from 'svelte';
   import { engine } from '../lib/audio/engine';
-  import { strict } from '../lib/state/settings.svelte';
+  import { settings, strict } from '../lib/state/settings.svelte';
 
   let on = $state(false);
 
@@ -13,7 +15,9 @@
       const c = engine.cue;
       const now = engine.now;
       let lit = false;
-      if (c && !strict()) {
+      if (c && c.marks.length && (strict() || settings.visualCue === 'steady')) {
+        lit = now >= c.start + c.marks[0].start && now <= c.start + c.marks[c.marks.length - 1].end;
+      } else if (c) {
         for (const m of c.marks) {
           if (now >= c.start + m.start && now <= c.start + m.end) {
             lit = true;
@@ -30,7 +34,7 @@
 </script>
 
 <!-- Sits in the header (App.svelte places it in the free space), so it never covers a control. -->
-<span class="cue" class:on aria-hidden="true" title="Visual cue: lights up while the app plays a tone."></span>
+<span class="cue" class:on aria-hidden="true" title="Visual cue: lit while the app plays Morse."></span>
 
 <style>
   .cue {

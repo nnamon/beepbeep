@@ -40,7 +40,7 @@
   }
 </script>
 
-<div class="seg" class:many={options.length > 3} role="radiogroup" aria-label={label} bind:this={group}>
+<div class="seg" class:many={options.length > 3} class:five={options.length === 5} role="radiogroup" aria-label={label} bind:this={group}>
   {#each options as o (o.value)}
     <button
       type="button"
@@ -99,6 +99,20 @@
       flex: 1 1 auto;
       padding: 0 var(--s-1);
       border: var(--hairline) solid var(--line);
+    }
+
+    /* Five choices: three above two, never one alone on a row. */
+    .five {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+    }
+
+    .five button {
+      grid-column: span 2;
+    }
+
+    .five button:nth-child(n + 4) {
+      grid-column: span 3;
     }
 
     .many .on {

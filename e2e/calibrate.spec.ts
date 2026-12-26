@@ -47,7 +47,7 @@ test('calibrates V V V keyed by hand on the touch key', async ({ page }) => {
   await expect(page.getByRole('button', { name: /Touch key/ })).toBeVisible();
   await key(page, vvv());
   const note = page.locator('.block', { hasText: 'Calibrate' }).locator('p').last();
-  await expect(note).toContainText(/Heard 3 V's at \d+ wpm/, { timeout: 15_000 });
+  await expect(note).toContainText(/BeepBeep read 3 Vs at \d+ wpm/, { timeout: 15_000 });
   await expect(note).not.toContainText('breaking up');
   await expect(note).toContainText('The gaps inside your letters are');
   // The second pass ran in its worker, off the thread that times the key.
@@ -58,16 +58,16 @@ test('calibrates V V V keyed by hand on the touch key', async ({ page }) => {
 test('starts over mid-calibration and finishes early', async ({ page }) => {
   test.setTimeout(40_000);
   await page.getByRole('button', { name: 'Calibrate' }).click();
-  await expect(page.getByText(/Listening, \d s left/)).toBeVisible();
+  await expect(page.getByText(/Listening for V V V, \d seconds left/)).toBeVisible();
   // A fumble: long dahs that are no V.
   await key(page, [[200, 400], [300, 400], [300, 400]]);
   await page.getByRole('button', { name: 'Start over' }).click();
-  await expect(page.getByText('Listening, 9 s left')).toBeVisible();
+  await expect(page.getByText('Listening for V V V, 9 seconds left')).toBeVisible();
   await key(page, vvv());
   await page.getByRole('button', { name: 'Done' }).click();
   const note = page.locator('.block', { hasText: 'Calibrate' }).locator('p').last();
   // Only the V's after starting over count, and well before the 9 s run out.
-  await expect(note).toContainText(/^Heard 3 V's at \d+ wpm/, { timeout: 5_000 });
+  await expect(note).toContainText(/^BeepBeep read 3 Vs at \d+ wpm/, { timeout: 5_000 });
   const heard = (await page.locator('.block', { hasText: 'Calibrate' }).locator('p.text').textContent())!.replace(/\s/g, '');
   expect(heard).toBe('VVV');
   await expect(page.getByRole('button', { name: 'Calibrate' })).toBeEnabled();

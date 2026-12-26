@@ -11,7 +11,15 @@
     followed,
     quiet,
     onfollow,
-  }: { signals: RadioSignal[]; followed: number | null; quiet: (s: RadioSignal) => boolean; onfollow: (id: number) => void } = $props();
+    onchoose,
+  }: {
+    signals: RadioSignal[];
+    followed: number | null;
+    quiet: (s: RadioSignal) => boolean;
+    onfollow: (id: number) => void;
+    /** Two or more markers are too close together to press one: these were near the press. */
+    onchoose: (ids: number[]) => void;
+  } = $props();
 
   // Most Morse sits between 400 and 1100 Hz, so that part fills the width; it
   // widens to everything Radio reads when a signal is outside it.
@@ -23,17 +31,17 @@
   let width = $state(0);
   const pct = (hz: number) => ((hz - LO) / (HI - LO)) * 100;
 
-  /** The marker nearest the press, within a finger's width. */
+  /** Follows the marker pressed, or asks which when others are too near it. */
   function press(e: MouseEvent) {
     const box = canvas.getBoundingClientRect();
     const x = e.clientX - box.left;
-    let best: RadioSignal | null = null;
-    let d = 24;
-    for (const s of signals) {
-      const away = Math.abs((pct(s.pitch) / 100) * box.width - x);
-      if (away < d) [best, d] = [s, away];
-    }
-    if (best) onfollow(best.id);
+    const at = (s: RadioSignal) => (pct(s.pitch) / 100) * box.width;
+    const hit = signals.filter((s) => Math.abs(at(s) - x) <= 24).sort((a, b) => Math.abs(at(a) - x) - Math.abs(at(b) - x));
+    if (!hit.length) return;
+    // A finger can't pick one of two markers less than a tap target apart.
+    const close = signals.filter((s) => Math.abs(at(s) - at(hit[0])) < 44);
+    if (close.length > 1) onchoose(close.map((s) => s.id));
+    else onfollow(hit[0].id);
   }
 
   onMount(() => {
@@ -188,7 +196,7 @@
 
   @media (max-width: 760px) and (min-height: 501px) {
     .plot {
-      height: var(--target-min);
+      height: 60px;
     }
 
     .ticks {

@@ -100,10 +100,10 @@ describe('scoring', () => {
     expect(spacingIssues('R', 'EN').map((i) => i.kind)).toEqual(['split-letter']);
     expect(spacingIssues('SET TO', 'SA TO').map((i) => i.detail)).toEqual(['ET as A']);
     expect(spacingIssues('CAR', 'CAEN').map((i) => i.detail)).toEqual(['R as EN']);
-    expect(oneNote(null, spacingIssues('CALL ES', 'CALLES'))).toMatch(/Word gap too short/);
+    expect(oneNote(null, spacingIssues('CALL ES', 'CALLES'))).toMatch(/Word gap short: 2 words were read as/);
     // Each note says where.
-    expect(spacingIssues('TNX FER CALL ES 73', 'TNX FER CALLES 73').map(describeIssue)).toEqual(['Two words heard as one: CALLES.']);
-    expect(spacingIssues('DE 9V1NE K', 'DE 9V1 NE K').map(describeIssue)).toEqual(['One word heard as two: 9V1 NE.']);
+    expect(spacingIssues('TNX FER CALL ES 73', 'TNX FER CALLES 73').map(describeIssue)).toEqual(['2 words read as 1: CALLES.']);
+    expect(spacingIssues('DE 9V1NE K', 'DE 9V1 NE K').map(describeIssue)).toEqual(['1 word read as 2: 9V1 NE.']);
   });
 });
 
@@ -129,7 +129,7 @@ describe('fist analysis', () => {
     expect(f.charGap).toBeCloseTo(3, 1);
     expect(f.wordGap!).toBeCloseTo(7, 0);
     expect(f.weighting).toBeCloseTo(1, 1);
-    expect(oneNote(f)).toBe('Timing within range.');
+    expect(oneNote(f)).toBe('Your timing is within range.');
   });
   it('spots heavy weighting and short dahs', () => {
     expect(oneNote(analyseFist(decodeOutputs(TEXT, 18, { weight: 0.35 }))!)).toMatch(/Dits long against the gaps inside letters/);

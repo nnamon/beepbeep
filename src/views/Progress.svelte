@@ -5,6 +5,7 @@
   import TimingGauge from '../ui/TimingGauge.svelte';
   import { okRanges } from '../lib/train/scoring';
   import TokenText from '../ui/TokenText.svelte';
+  import Select from '../ui/Select.svelte';
   import Segmented from '../ui/Segmented.svelte';
   import RhythmView from '../ui/RhythmView.svelte';
   import { confusions, getItems, getKv, qsos, sessions, type QsoRecord, type SessionRecord } from '../lib/state/db';
@@ -33,6 +34,8 @@
   let heatOf = $state<'rx' | 'tx'>('rx');
   let days = $state<7 | 30>(30);
   let charTable = $state(false);
+  /** On a phone one chart shows at a time. */
+  let chart = $state(0);
   let loaded = $state(false);
 
   onMount(async () => {
@@ -140,6 +143,7 @@
   }
 
   const fmtName = (f: string) => FORMATS.find((x) => x.id === f)?.name ?? f;
+  const times = (n: number) => (n === 1 ? 'once' : `${n} times`);
   const day = (t: number) => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 </script>
 
@@ -148,7 +152,7 @@
 
   {#if loaded && !list.length}
     <div class="empty">
-      <p>Your speeds, accuracy and focus areas appear here after your first session.</p>
+      <p>Complete a practice session to see your results.</p>
       <Button kind="primary" href={href('practice')}>Go to Practice</Button>
     </div>
   {/if}
@@ -173,14 +177,14 @@
       items={[
         { label: 'Minutes, 7 days', value: minutes },
         { label: 'Sessions, 7 days', value: week.length },
-        { label: 'Sending share', value: sendShare === null ? 'none yet' : `${sendShare}%`, note: 'aim 20% or more', tone: sendShare !== null && sendShare >= 20 ? 'ok' : '' },
+        { label: 'Time spent sending', value: sendShare === null ? 'none yet' : `${sendShare}%`, note: 'aim 20% or more', tone: sendShare !== null && sendShare >= 20 ? 'ok' : '' },
         { label: 'QSOs', value: log.length },
       ]}
     />
     <Readout
       items={[
         { label: 'Lesson', value: level.name.replace(/^Lesson /, '') },
-        { label: 'Characters known', value: level.known.length },
+        { label: 'Characters introduced', value: level.known.length },
         { label: 'Comfort speed', value: settings.comfortWpm, unit: 'wpm' },
         { label: 'Stretch speed', value: settings.stretchWpm, unit: 'wpm' },
       ]}
@@ -189,14 +193,16 @@
 
   {#if list.length}
     <DayBars title="Minutes practised each day" days={daily} />
+    <div class="which"><Select label="Chart" options={CHARTS.map((c, i) => ({ value: i, label: c.title }))} bind:value={chart} /></div>
     <div class="charts">
       {#each strict() ? [...CHARTS.slice(2), ...CHARTS.slice(0, 2)] : CHARTS as c (c.title)}
-        <LineChart title={c.title} unit={c.unit} digits={c.digits} points={c.points()} lowerIsBetter={c.lower} sending={c.sending} />
+        <div class="chart" class:shown={CHARTS[chart] === c}><LineChart title={c.title} unit={c.unit} digits={c.digits} points={c.points()} lowerIsBetter={c.lower} sending={c.sending} /></div>
       {/each}
     </div>
     <p class="muted small">Each point is one day, using the middle result from that day's sessions.</p>
   {/if}
 
+  {#if list.length || rx.size || tx.size}
   <div class="block">
     <div class="head">
       <h2>Accuracy by character</h2>
@@ -208,7 +214,7 @@
     <div class="note">
       <p class="muted small">
         {heatOf === 'rx' ? 'How accurately you copied each character' : 'How accurately the decoder read each character you sent'} over the
-        last {days} days. The weakest come first. Blank tiles have no data yet.
+        last {days} days. Characters with the lowest accuracy come first. BeepBeep uses up to your last 500 answers for each character.
       </p>
       {#if charRows.length}<button type="button" class="tbtn" onclick={() => (charTable = !charTable)}>{charTable ? 'Heatmap' : 'Table'}</button>{/if}
     </div>
@@ -231,14 +237,14 @@
           </tbody>
         </table>
       </div>
-      <p class="muted small">Answer time runs from the end of the tone to your first key press. Timing error is how far your dits, dahs and gaps inside letters differed from standard timing, on average.</p>
+      <p class="muted small">For single characters, answer time runs from the end of the sound to your first key press. Timing error is how far your dits, dahs and gaps inside letters differed from standard timing, on average.</p>
     {:else}
       <ul class="heat">
         {#each chars as c (c.t)}
           <li class={c.a === null ? '' : `s${stepOf(c.a)}`}>
             <button type="button" aria-expanded={picked === c.t} aria-controls="char-detail" onclick={() => (picked = picked === c.t ? '' : c.t)}>
               <span class="mono ch" class:prosign={isProsign(c.t)}>{displayToken(c.t)}</span>
-              <span class="pc num">{c.a === null ? '' : `${Math.round(c.a * 100)}`}<span class="visually-hidden">{c.a === null ? 'no data yet' : `% of ${c.n}`}</span></span>
+              <span class="pc num">{c.a === null ? '' : `${Math.round(c.a * 100)}%`}<span class="visually-hidden">{c.a === null ? 'no data yet' : ` of ${c.n}`}</span></span>
             </button>
           </li>
         {/each}
@@ -248,8 +254,8 @@
           <div class="detail">
             <span class="mono big" class:prosign={isProsign(detail.t)}>{displayToken(detail.t)}</span>
             <p>
-              {#if detail.r}Copied {pct(detail.r.accuracy)} of {detail.r.n}{detail.r.value ? `, answered in ${(detail.r.value / 1000).toFixed(1)} seconds` : ''}.{:else}Not copied in the last {days} days.{/if}
-              {#if detail.x}The decoder read {pct(detail.x.accuracy)} of the {detail.x.n} you sent.{:else}Not sent in the last {days} days.{/if}
+              {#if detail.r}You copied {Math.round(detail.r.accuracy * detail.r.n)} of {detail.r.n} correctly{detail.r.value ? `, and took ${(detail.r.value / 1000).toFixed(1)} seconds to answer` : ''}.{:else}Not copied in the last {days} days.{/if}
+              {#if detail.x}BeepBeep read {Math.round(detail.x.accuracy * detail.x.n)} of the {detail.x.n} you sent correctly.{:else}Not sent in the last {days} days.{/if}
               {#if detail.mix}Most often mixed up with <span class="mono">{displayToken(detail.mix)}</span>.{/if}
             </p>
             <div class="detail-acts">
@@ -264,6 +270,7 @@
       </ul>
     {/if}
   </div>
+  {/if}
 
   {#if pairs.length}
     <div class="block">
@@ -271,8 +278,8 @@
       <ul class="pairs">
         {#each pairs as p (p.pair)}
           <li>
-            <TokenText tokens={[{ t: p.want }]} size="m" /><span class="muted">heard as</span><TokenText tokens={[{ t: p.got }]} size="m" />
-            <span class="num muted">×{p.count}</span>
+            <TokenText tokens={[{ t: p.want }]} size="m" /><span class="muted">answered as</span><TokenText tokens={[{ t: p.got }]} size="m" />
+            <span class="num muted">{times(p.count)}</span>
             <button type="button" class="play" onclick={() => playPair(p.want, p.got)}>Play both</button>
             {#if level.known.includes(p.want) && level.known.includes(p.got)}
               <a class="play" href={href('practice', 'pair', encodePart(p.want), encodePart(p.got))}>Practise<span class="visually-hidden"> {displayToken(p.want)} and {displayToken(p.got)}</span></a>
@@ -290,7 +297,7 @@
       {#if slipPairs.length}
         <ul class="slips">
           {#each slipPairs as [d, n] (d)}
-            <li><span class="mono">{d}</span> <span class="num muted">×{n}</span></li>
+            <li><span class="mono">{d}</span> <span class="num muted">{times(n)}</span></li>
           {/each}
         </ul>
       {/if}
@@ -304,7 +311,7 @@
         <TimingGauge label="Gap between words" value={lastFist.wordGap ?? null} aim={7} low={ok.wordGap[0]} high={ok.wordGap[1]} unit="units" />
         <TimingGauge label="Gap between letters" value={lastFist.charGap ?? null} aim={3} low={ok.charGap[0]} high={ok.charGap[1]} unit="units" />
         <TimingGauge label="Dah length in dits" value={lastFist.dahRatio ?? null} aim={3} low={ok.dahRatio[0]} high={ok.dahRatio[1]} none="not measured" />
-        <TimingGauge label="Dit to inner gap" value={lastFist.weighting ?? null} aim={1} low={ok.weighting[0]} high={ok.weighting[1]} digits={2} none="not measured" />
+        <TimingGauge label="Dit against the gap inside a letter" value={lastFist.weighting ?? null} aim={1} low={ok.weighting[0]} high={ok.weighting[1]} digits={2} none="not measured" />
       </div>
       <p>Speed: <span class="num">{lastFist.wpm.toFixed(0)}</span> wpm</p>
       <p class="muted small">One unit equals one dit at your sending speed.</p>
@@ -328,37 +335,35 @@
           {/each}
         </ul>
       {:else}
-        <p class="muted small">No sends recorded yet. Anything you key in sending drills appears here.</p>
+        <p class="muted small">Live decoder and Send drill keep your last 8 sends here. None are saved yet.</p>
       {/if}
     </div>
-  {:else}
+  {:else if list.length}
     <p class="muted small">Turn on <a href={href('settings')}>Keep recent sends</a> to replay your last 8 sends here.</p>
   {/if}
 
+  {#if log.length}
   <div class="block">
     <h2>QSO log</h2>
-    {#if log.length}
       <!-- A region that scrolls sideways must take keyboard focus (WCAG 2.1.1). -->
       <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
       <div class="scroll" tabindex="0" role="region" aria-label="QSO log, scrolls sideways">
         <table class="log">
-          <thead><tr><th>Date</th><th>Format</th><th>Call</th><th>Name</th><th>QTH</th><th>RST sent</th><th>RST rcvd</th><th>Time</th><th>Copied</th><th>Received you</th></tr></thead>
+          <thead><tr><th>Date</th><th>Format</th><th>Callsign</th><th>Name</th><th>Location</th><th>Report sent</th><th>Report received</th><th>Time</th><th>You copied</th><th>They copied</th></tr></thead>
           <tbody>
             {#each [...log].reverse() as q (q.id)}
               <tr>
-                <td data-label="Date">{day(q.at)}</td><td data-label="Format">{fmtName(q.format)}</td><td data-label="Call" class="mono">{q.call}</td><td data-label="Name" class="mono">{q.name}</td>
-                <td data-label="QTH" class="mono">{q.qth}{q.state && q.state !== q.qth ? ` ${q.state}` : ''}</td><td data-label="RST sent" class="num">{q.format === 'sst' ? 'no report in SST' : q.rstSent || 'none'}</td><td data-label="RST rcvd" class="num">{q.format === 'sst' ? 'no report in SST' : q.rstRcvd || 'none'}</td>
+                <td data-label="Date">{day(q.at)}</td><td data-label="Format">{fmtName(q.format)}</td><td data-label="Callsign" class="mono">{q.call}</td><td data-label="Name" class="mono">{q.name}</td>
+                <td data-label="Location" class="mono">{q.qth}{q.state && q.state !== q.qth ? ` ${q.state}` : ''}</td><td data-label="Report sent" class="num">{q.format === 'sst' ? 'no report in SST' : q.rstSent || 'none'}</td><td data-label="Report received" class="num">{q.format === 'sst' ? 'no report in SST' : q.rstRcvd || 'none'}</td>
                 <td data-label="Time" class="num">{Math.floor(q.seconds / 60)}:{String(q.seconds % 60).padStart(2, '0')}</td>
-                <td data-label="Copied" class="num">{Math.round(q.copyScore * 100)}%</td><td data-label="Received you" class="num">{Math.round(q.sendScore * 100)}%</td>
+                <td data-label="You copied" class="num">{Math.round(q.copyScore * 100)}%</td><td data-label="They copied" class="num">{Math.round(q.sendScore * 100)}%</td>
               </tr>
             {/each}
           </tbody>
         </table>
       </div>
-    {:else}
-      <p class="muted small">No QSOs yet.</p>
-    {/if}
   </div>
+  {/if}
 </section>
 
 <style>
@@ -370,6 +375,10 @@
 
   .small {
     font-size: var(--size-s);
+  }
+
+  p.small {
+    font-size: var(--size-m);
   }
 
   .strips {
@@ -458,6 +467,20 @@
   .send-head .mono {
     overflow-wrap: anywhere;
     min-width: 0;
+  }
+
+  .which {
+    display: none;
+  }
+
+  @media (max-width: 760px) {
+    .which {
+      display: block;
+    }
+
+    .chart:not(.shown) {
+      display: none;
+    }
   }
 
   .charts {

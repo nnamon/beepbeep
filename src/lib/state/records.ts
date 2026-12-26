@@ -6,7 +6,7 @@
 import { logOf, NEW_HEAT, type ItemStat } from '../train/srs';
 import type { FistReport } from '../train/fist';
 import type { SlipCounts } from '../train/session';
-import type { QsoRecord, SessionRecord } from './db';
+import type { ConfusionRow, QsoRecord, SessionRecord } from './db';
 import type { SavedText } from './texts';
 
 export const DAMAGED = 'That export file is damaged. Nothing was changed.';
@@ -72,7 +72,7 @@ export function sessionRow(v: unknown): SessionRecord {
   optional(s, 'sentWpm', isNum);
   optional(s, 'ttrDelay', isNum);
   optional(s, 'recovery', orNull(isNum));
-  optional(s, 'stretch', (x) => typeof x === 'boolean');
+  for (const k of ['stretch', 'comfort', 'partial', 'only']) optional(s, k, (x) => typeof x === 'boolean');
   if (s.fist !== undefined && s.fist !== null) {
     const f = fistOf(s.fist);
     if (f) s.fist = f;
@@ -90,9 +90,11 @@ export function qsoRow(v: unknown): QsoRecord {
   return q as unknown as QsoRecord;
 }
 
-export function confusionRow(v: unknown): { pair: string; want: string; got: string; count: number; last: number } {
+export function confusionRow(v: unknown): ConfusionRow {
   if (!isObj(v) || !isStr(v.pair) || !isStr(v.want) || !isStr(v.got)) damaged();
-  return { ...v, pair: v.pair, want: v.want, got: v.got, count: need(v.count), last: need(v.last) };
+  const r: ConfusionRow = { pair: v.pair, want: v.want, got: v.got, count: need(v.count), last: need(v.last) };
+  if (isObj(v.days)) r.days = Object.fromEntries(Object.entries(v.days).filter((d): d is [string, number] => /^\d+$/.test(d[0]) && isNum(d[1])));
+  return r;
 }
 
 /** What each known setting-like value must look like; undefined when it can't be used. */

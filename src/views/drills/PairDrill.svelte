@@ -24,6 +24,7 @@
   import { mulberry32, randomSeed } from '../../lib/util/random';
   import { keepAwake } from '../../lib/util/wakelock';
   import { forControl } from '../../lib/util/keys';
+  import { practiceClock } from '../../lib/util/clock';
   import { decodePart } from '../../lib/util/path';
 
   const ROUND = 20;
@@ -63,7 +64,7 @@
   let log = $state<{ want: string; got: string; ms: number }[]>([]);
   let map = new Map<string, ItemStat>();
   let endPerf = 0;
-  let startedAt = 0;
+  const practice = practiceClock();
   let sameRun = 0;
   /** Bumped for each question and on leaving: anything still waiting from before stops. */
   let turn = 0;
@@ -73,7 +74,7 @@
   async function start() {
     if (stage === 'playing' || stage === 'missed') return;
     const me = ++turn;
-    startedAt = Date.now();
+    practice.start();
     log = [];
     n = 0;
     stage = 'playing';
@@ -114,6 +115,7 @@
     const me = turn;
     const ms = Math.max(1, performance.now() - endPerf);
     log.push({ want: item, got, ms });
+    practice.touch();
     const ok = got === item;
     if (ok) right = true;
     else if (!strict()) stage = 'missed';
@@ -148,7 +150,8 @@
     if (!log.length) return;
     void saveSession({
       mode: 'pair',
-      seconds: Math.round((Date.now() - startedAt) / 1000),
+      seconds: practice.seconds(),
+      partial: log.length < ROUND * 0.8,
       sending: false,
       items: log.length,
       accuracy: log.filter((l) => l.want === l.got).length / log.length,
@@ -209,8 +212,8 @@
 >
   {#if stage === 'ready'}
     <p class="lead">
-      Two characters play at random across {ROUND} prompts. Press whichever one you heard.
-      {strict() ? 'Your score appears at the end.' : 'If you miss one, both play back to back so you can hear the difference.'}
+      Each time, choose which of these 2 characters you heard. The round has {ROUND} questions.
+      {strict() ? 'Your score appears at the end.' : 'If you miss one, both play again, one after the other.'}
     </p>
     {#if level.known.length > 2}
       <div class="any">
@@ -242,7 +245,7 @@
     {/if}
   {:else}
     <p class="says" role="status">
-      {#if stage === 'missed'}It was {displayToken(item)}. You pressed {displayToken(log[log.length - 1].got)}.{:else if right && !strict()}Right{:else}Which one did you hear?{/if}
+      {#if stage === 'missed'}It was {displayToken(item)}. You pressed {displayToken(log[log.length - 1].got)}.{:else if right && !strict()}Right{:else}Choose the character you heard.{/if}
     </p>
     <div class="pads" role="group" aria-label="Answers">
       {#each pair as t, k (t)}

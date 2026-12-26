@@ -6,9 +6,10 @@ import { confusions, getItems, getKv, onRecorded, qsos, sessions, setKv } from '
 import { settings } from './settings.svelte';
 import { currentLevel } from '../train/session';
 import { classById } from '../train/classes';
-import { mixedPairs, type Mixed } from '../train/pairs';
+import { mixedPairs, type MixedPair } from '../train/pairs';
 import { accuracy, windowStats } from '../train/srs';
-import { drillOf, localDay, todaySteps, type Step } from '../train/today';
+import { drillOf, localDay, roundsDone, todaySteps, type Recorded, type Step } from '../train/today';
+import { ago } from '../train/advice';
 import { displayToken } from '../morse/code';
 import { route } from './router.svelte';
 
@@ -26,8 +27,9 @@ const state = $state({
   day: localDay(),
   fresh: [] as string[],
   weak: [] as string[],
-  mixed: null as Mixed | null,
-  modes: [] as string[],
+  mixed: null as MixedPair | null,
+  /** Every session recorded today, and a 'qso' for each logged QSO. */
+  sessions: [] as Recorded[],
   ticked: [] as string[],
   /** When each kind of session was last recorded, by drill. */
   last: {} as Record<string, number>,
@@ -73,9 +75,10 @@ export async function refreshToday(): Promise<void> {
       .slice(0, 3)
       .map((x) => x.c);
     state.mixed = mixedPairs(mixed, level.known).find((m) => m.count >= 2) ?? null;
-    const modes = new Set(list.filter((x) => localDay(x.at) === day).map((x) => x.mode));
-    if (logged.some((q) => localDay(q.at) === day)) modes.add('qso');
-    state.modes = [...modes];
+    state.sessions = [
+      ...list.filter((x) => localDay(x.at) === day && x.mode !== 'qso'),
+      ...logged.filter((q) => localDay(q.at) === day).map(() => ({ mode: 'qso' })),
+    ];
     const last: Record<string, number> = {};
     for (const x of list) if (Number.isFinite(x.at)) last[drillOf(x)] = Math.max(last[drillOf(x)] ?? 0, x.at);
     for (const q of logged) if (Number.isFinite(q.at)) last.qso = Math.max(last.qso ?? 0, q.at);
@@ -84,7 +87,7 @@ export async function refreshToday(): Promise<void> {
     state.practised = list.length > 0 || logged.length > 0;
   } catch {
     if (me !== reads) return;
-    state.modes = [];
+    state.sessions = [];
     state.practised = false;
   }
   state.day = day;
@@ -98,6 +101,7 @@ export function steps(): Step[] {
     stage: licwStage().id,
     fresh: state.fresh.map(displayToken),
     weak: state.weak.map(displayToken),
+    weakTokens: state.weak,
     mixed: state.mixed,
     added: [...level.added, ...(level.addedWords ?? [])].map(displayToken),
     sessionMinutes: settings.sessionMinutes,
@@ -105,19 +109,25 @@ export function steps(): Step[] {
   });
 }
 
-/** Done by a session of its kind recorded today. */
-export const doneBySession = (s: Step) => s.modes.some((m) => state.modes.includes(m));
+/** Rounds of a step finished today, up to the number it asks for. */
+export const roundsOf = (s: Step) => Math.min(s.rounds, roundsDone(s, state.sessions, { track: settings.track, level: settings.level[settings.track] }));
+/** Done by the rounds recorded today. */
+export const doneBySession = (s: Step) => roundsOf(s) >= s.rounds;
 export const isDone = (s: Step) => doneBySession(s) || state.ticked.includes(s.id);
 /** The first step still to do, leaving out the ones for when there is time. */
 export const nextStep = () => steps().find((s) => !s.optional && !isDone(s)) ?? null;
+/** The first one still to do after this one. */
+export const stepAfter = (s: Step) => {
+  const due = steps().filter((x) => !x.optional);
+  return due.slice(due.findIndex((x) => x.id === s.id) + 1).find((x) => !isDone(x)) ?? null;
+};
 export const practised = () => state.practised;
 
 /** When you last did a drill, in words: "today", "yesterday", "5 days ago". Empty if never. */
 export function lastDone(mode: string): string {
   const at = state.last[mode];
   if (!at) return '';
-  const days = state.day - localDay(at);
-  return days <= 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`;
+  return ago(at);
 }
 
 /** Ticks a step by hand, or takes the tick off. A step done by a session stays done. */

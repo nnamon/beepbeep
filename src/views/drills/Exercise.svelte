@@ -23,6 +23,7 @@
   import { mulberry32, randomSeed, shuffle } from '../../lib/util/random';
   import { keepAwake } from '../../lib/util/wakelock';
   import { forControl, inField } from '../../lib/util/keys';
+  import { practiceClock } from '../../lib/util/clock';
 
   let { classId, exerciseId }: { classId: string; exerciseId: string } = $props();
 
@@ -82,7 +83,7 @@
 
   let player = $state.raw<Player | null>(null);
   let st = $state<PlayerState | null>(null);
-  let startedAt = 0;
+  const practice = practiceClock(Date.now, Infinity);
   let saved = false;
 
   // A run left part-way (another tab, another screen) can be picked up again
@@ -136,10 +137,12 @@
     if (!given) left = null;
     player?.stop();
     saved = false;
-    startedAt = Date.now();
+    practice.start();
     player = new Player(cards, recipe, deps, (s) => {
       const was = st?.phase;
       st = s;
+      if (s.phase === 'paused' && was !== 'paused') practice.pause();
+      else if (was === 'paused' && s.phase !== 'paused') practice.touch();
       if (s.phase === 'done' && was !== 'done') finished();
     });
     st = { ...player.state };
@@ -161,7 +164,8 @@
     saved = true;
     void saveSession({
       mode: `class:${key}`,
-      seconds: Math.round((Date.now() - startedAt) / 1000),
+      seconds: practice.seconds(),
+      partial: (player.length ? st.elapsed / player.length : st.done / Math.max(1, st.total)) < 0.8,
       sending: false,
       items: st.done,
       accuracy: null,
@@ -202,6 +206,14 @@
     return false;
   }
 
+  /** Which of the timed speeds is playing. */
+  const stepNow = $derived.by(() => {
+    const steps = player?.recipe.steps;
+    if (!steps || !st) return null;
+    let end = 0;
+    const n = steps.findIndex((s) => st!.elapsed < (end += s.seconds));
+    return { n: (n < 0 ? steps.length - 1 : n) + 1, of: steps.length };
+  });
   const cards = $derived(player?.cards ?? []);
   const shown = $derived(st ? cards.map((c, i) => ({ c, i })).filter(({ i }) => visible(i)) : []);
   const current = $derived(st && cards[st.index] && visible(st.index) ? cards[st.index] : null);
@@ -284,7 +296,7 @@
         {#if texts.length}<Toggle label="Shuffle" checked={!!prefs.shuffle} onchange={(v) => setPref('shuffle', v)} />{/if}
       {/if}
       {#if !strict()}
-        <Toggle label="Show each one after it plays" detail="Otherwise it appears when spoken, or at the end." checked={!!prefs.show} onchange={(v) => setPref('show', v)} />
+        <Toggle label="Show each one after it plays" detail="If you leave this off, the text appears with the spoken answer, or when the exercise ends." checked={!!prefs.show} onchange={(v) => setPref('show', v)} />
       {/if}
       <Toggle label="Repeat" detail="The exercise starts again automatically when it finishes." checked={!!prefs.loop} onchange={(v) => setPref('loop', v)} />
       {#if !useText && !playable}
@@ -294,7 +306,7 @@
         </p>
       {/if}
       {#if ex.recipe.voice && settings.voice === 'off'}
-        <p class="warn">Spoken answers are off in Settings, so the voice won't speak. <button type="button" class="link" onclick={() => (settings.voice = 'builtin')}>Turn them on</button></p>
+        <p class="warn">Spoken answers are off. <button type="button" class="link" onclick={() => (settings.voice = 'builtin')}>Turn them on</button></p>
       {/if}
     {:else}
       <div class="stage" aria-live="polite">
@@ -305,8 +317,9 @@
         {:else if !finishedRun}
           {#if ex.recipe.steps}
             <!-- The speed steps while you listen, so it says how fast this one is. -->
-            <p class="now num">{st.wpm} wpm</p>
-            {#if st.fwpm < st.wpm}<p class="muted">{st.fwpm} wpm overall</p>{/if}
+            <p class="now num">{st.wpm} wpm characters</p>
+            {#if st.fwpm < st.wpm}<p class="now num">{st.fwpm} wpm overall</p>{/if}
+            {#if stepNow}<p class="muted">Speed {stepNow.n} of {stepNow.of}</p>{/if}
           {:else}<span class="blank" aria-hidden="true"></span>{/if}
         {/if}
         </Display>

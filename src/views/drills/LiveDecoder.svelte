@@ -21,6 +21,7 @@
   import { oneNote } from '../../lib/train/scoring';
   import { keepAwake } from '../../lib/util/wakelock';
   import { forControl } from '../../lib/util/keys';
+  import { practiceClock } from '../../lib/util/clock';
   import { followInput, keepSend, saveSession, sendInput } from '../../lib/train/session';
 
   // The touch key pad stays in place while this screen is open.
@@ -37,11 +38,13 @@
   let rows = $state<RhythmRow[]>([]);
   // Strict mode: tokens before this index are revealed (the finished overs).
   let revealed = $state(0);
+  const ROWS_AFTER = 1200;
+  let rowTimer: ReturnType<typeof setTimeout> | null = null;
   let overTimer: ReturnType<typeof setTimeout> | null = null;
   let report = $state<FistReport | null>(null);
   let note = $state('');
   let inspecting = $state<{ start: number; end: number }[] | null>(null);
-  let startedAt = 0;
+  const practice = practiceClock();
   const shown = $derived(strict() ? tokens.slice(0, revealed) : tokens);
 
   let starting = false;
@@ -82,10 +85,13 @@
         }
       },
       onKey: (down) => {
+        practice.touch();
         if (overTimer) clearTimeout(overTimer);
         overTimer = null;
+        if (rowTimer) clearTimeout(rowTimer);
         if (!down && live) {
-          if (!strict()) rows = rhythmRows();
+          // The tape moves as you key; the comparison with standard timing waits for a pause.
+          if (!strict()) rowTimer = setTimeout(() => (rows = rhythmRows()), ROWS_AFTER);
           signal.wpm = live.decoder.wpm;
           if (strict()) overTimer = setTimeout(endOver, settings.overTimeout * 1000);
         }
@@ -97,7 +103,7 @@
       return;
     }
     running = true;
-    startedAt = Date.now();
+    practice.start();
     void keepAwake(true);
   }
 
@@ -122,7 +128,7 @@
     if (!l.chars.length) return;
     void saveSession({
       mode: 'live',
-      seconds: Math.round((Date.now() - startedAt) / 1000),
+      seconds: practice.seconds(),
       sending: true,
       items: l.chars.length,
       accuracy: null,
@@ -179,6 +185,7 @@
 
   onDestroy(() => {
     gone = true;
+    if (rowTimer) clearTimeout(rowTimer);
     if (overTimer) clearTimeout(overTimer);
     // Left by a link without Stop: the session is saved as Stop saves it.
     if (live) {
@@ -201,7 +208,7 @@
       <TokenText tokens={shown} size="xl" label="Decoded sending" />
     {:else}
       <p class="muted placeholder">
-        {running ? (strict() ? `Decoded text appears after ${settings.overTimeout} seconds of silence, or when you press Done sending.` : 'Start keying to see decoded text here.') : 'Press Start and key anything.'}
+        {running ? (strict() ? `Decoded text appears after ${settings.overTimeout} seconds of silence, or when you press Done sending.` : 'Start sending. The text appears as BeepBeep reads it.') : 'Press Start and key anything.'}
       </p>
     {/if}
   </div>

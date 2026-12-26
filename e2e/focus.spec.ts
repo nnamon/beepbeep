@@ -107,7 +107,7 @@ test('Tell two apart: any two characters, and both play again after a miss', asy
   await page.getByRole('button', { name: 'Play both' }).click();
   await expect.poll(async () => (await played(page)).length, { timeout: 10_000 }).toBeGreaterThanOrEqual(6);
   await page.getByRole('button', { name: /^Next/ }).click();
-  await expect(page.getByText('Which one did you hear?')).toBeVisible();
+  await expect(page.getByText('Choose the character you heard.')).toBeVisible();
 });
 
 test('Tell two apart: a pair chosen before your mix-ups have loaded stays chosen', async ({ page }) => {
@@ -132,7 +132,6 @@ test('a computer types answers on its own keyboard, and can show the keys', asyn
   await settings(page, { ...BASE, level: { koch: 'koch-10', licw: 'licw-bc1-REA' } });
   await page.goto('./#/practice/copy/groups');
   await page.getByRole('button', { name: 'Start' }).click();
-  await expect(page.getByText('Type your answer on your keyboard.')).toBeVisible();
   await expect(kb(page).getByRole('button', { name: 'K', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Show on-screen keyboard' }).click();
   await expect(kb(page).getByRole('button', { name: 'K', exact: true })).toBeVisible();
@@ -143,7 +142,7 @@ test('a computer types answers on its own keyboard, and can show the keys', asyn
 
 test('a new user sends with what the device has, and starts by listening', async ({ page }) => {
   await page.goto('./#/practice');
-  await expect(page.getByText("You don't need a Morse key yet")).toBeVisible();
+  await expect(page.getByText('You can practise without a key.')).toBeVisible();
   const input = await page.evaluate(() => JSON.parse(localStorage.getItem('beepbeep.settings.v1')!).input);
   expect(input).toBe(phone(page) ? 'touch' : 'straight');
 });
@@ -165,7 +164,7 @@ test('Pocket: a custom set needs 2, presets fill it, and Back leads out', async 
   const start = page.getByRole('button', { name: 'Start a round' });
   await expect(start).toBeDisabled();
   await page.getByRole('button', { name: 'Numbers' }).click();
-  await expect(page.getByText('10 in the set.')).toBeVisible();
+  await expect(page.getByText('Your set has 10 characters and words.')).toBeVisible();
   await expect(start).toBeEnabled();
   await page.getByRole('button', { name: 'Clear characters' }).click();
   await expect(start).toBeDisabled();
@@ -185,13 +184,13 @@ test('Pocket, Listen only: characters play with nothing to press, and the time i
   await expect(page.getByText(/^1 character/)).toBeVisible();
 });
 
-test('Learn QSOs: practice details fill an empty station', async ({ page }) => {
+test('Learn QSOs: practice details stand in for an empty station', async ({ page }) => {
   await settings(page, { ...BASE, qsoInput: 'type' });
   await page.goto('./#/qso/learn/answer-cq');
   await page.getByRole('button', { name: 'Use practice details' }).click();
   await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
   await page.goto('./#/qso/learn');
-  await expect(page.getByLabel('Callsign')).toHaveValue('N0CALL');
+  await expect(page.getByText('You are using practice details: callsign N0CALL, name SAM')).toBeVisible();
 });
 
 test('Progress: a tile shows what is known about its character', async ({ page }) => {
@@ -202,7 +201,7 @@ test('Progress: a tile shows what is known about its character', async ({ page }
   const tile = page.locator('.heat button').first();
   await tile.click();
   await expect(tile).toHaveAttribute('aria-expanded', 'true');
-  await expect(page.locator('#char-detail')).toContainText(/Copied \d+% of \d+/);
+  await expect(page.locator('#char-detail')).toContainText(/You copied \d+ of \d+ correctly/);
   await expect(page.locator('#char-detail').getByRole('button', { name: 'Hear it' })).toBeVisible();
   // Nothing on the screen scrolls sideways on a phone.
   if (phone(page)) expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
@@ -211,7 +210,7 @@ test('Progress: a tile shows what is known about its character', async ({ page }
 test('a new user on a phone sees Start without scrolling', async ({ page }) => {
   test.skip(!phone(page), 'phones only');
   await page.goto('./#/practice');
-  await expect(page.getByText("You don't need a Morse key yet")).toBeVisible();
+  await expect(page.getByText('You can practise without a key.')).toBeVisible();
   const start = (await page.locator('.today').getByRole('button', { name: /^Start/ }).or(page.locator('.today').getByRole('link', { name: /^Start/ })).first().boundingBox())!;
   const bar = (await page.locator('.tabbar').boundingBox())!;
   expect(start.y + start.height).toBeLessThanOrEqual(bar.y);

@@ -10,13 +10,15 @@
   import Readout from '../../ui/Readout.svelte';
   import RhythmView, { type RhythmRow } from '../../ui/RhythmView.svelte';
   import { buildSchedule } from '../../lib/morse/schedule';
+  import RoundLog from '../../ui/RoundLog.svelte';
   import SpeedSteps from '../../ui/SpeedSteps.svelte';
   import Button from '../../ui/Button.svelte';
   import Segmented from '../../ui/Segmented.svelte';
   import TextPicker from '../../ui/TextPicker.svelte';
   import type { SavedText } from '../../lib/state/texts';
   import { cardsFromText } from '../../lib/train/cards';
-  import Keyboard from '../../ui/Keyboard.svelte';
+  import Keyboard, { keysDrawn } from '../../ui/Keyboard.svelte';
+  import Typed from '../../ui/Typed.svelte';
   import TokenText, { type Tok } from '../../ui/TokenText.svelte';
   import { engine } from '../../lib/audio/engine';
   import { settings, strict } from '../../lib/state/settings.svelte';
@@ -30,10 +32,11 @@
   import { displayToken } from '../../lib/morse/code';
   import { listed } from '../../lib/util/list';
   import { decodePart, encodePart } from '../../lib/util/path';
-  import { textTokens, align } from '../../lib/util/text';
-  import { mulberry32, pick, randomSeed } from '../../lib/util/random';
+  import { textTokens, align, sameText } from '../../lib/util/text';
+  import { mulberry32, pick, randomSeed, shuffle } from '../../lib/util/random';
   import { keepAwake } from '../../lib/util/wakelock';
   import { forControl } from '../../lib/util/keys';
+  import { practiceClock } from '../../lib/util/clock';
 
   const ROUND = 20;
   type Material = 'chars' | 'groups' | 'words' | 'context' | 'text';
@@ -55,13 +58,22 @@
   let firstKeyMs = 0;
   let map = new Map<string, ItemStat>();
   const rng = mulberry32(randomSeed());
-  const startedAt = Date.now();
+  const clock = practiceClock();
+  /** Bumped each time something plays, so only the newest one says when it has finished. */
+  let playing = 0;
   signal.receiving = true;
 
   /** A round of only the characters missed in the last one. It counts as practice and opens no lesson. */
   // Also from a link: /practice/copy/only/<character>/<character>...
   const linked = preset === 'only' ? [...new Set(route.path.slice(3).map(decodePart))].filter((c) => currentLevel().known.includes(c)) : [];
   let only = $state<string[] | null>(linked.length > 1 ? linked : null);
+  /** One character missed: it comes up in every prompt, among the rest of the lesson. */
+  let favour = $state<string | null>(null);
+  /** The prompts missed in the last round, played again in a new order. */
+  let repeat = $state<string[] | null>(null);
+  const total = $derived(repeat?.length ?? ROUND);
+  /** A round that is practice, and opens no lesson. */
+  const aside = $derived(!!only || !!favour || !!repeat);
 
   // Follows "Next lesson": the next round uses the new lesson's characters.
   const level = $derived(currentLevel());
@@ -79,14 +91,20 @@
   });
 
   function makeItem(): string {
-    if (material === 'text' && !only) return ownWords[i % ownWords.length];
+    if (repeat) return repeat[i];
+    if (material === 'text' && !only && !favour) return ownWords[i % ownWords.length];
     const pool = wordsFromKnown([...QSO_WORDS, ...COMMON_WORDS], new Set(known));
+    if (favour) return makeGroup();
     if (material === 'words' && pool.length >= 5) return pick(rng, pool);
     // Context: two or three known words together, so characters land in meaning.
     if (material === 'context' && pool.length >= 5) {
       const n = 2 + Math.floor(rng() * 2);
       return Array.from({ length: n }, () => pick(rng, pool)).join(' ');
     }
+    return makeGroup();
+  }
+
+  function makeGroup(): string {
     const n = material === 'chars' ? 1 : known.length < 4 ? 1 + Math.floor(rng() * 2) : 2 + Math.floor(rng() * 4);
     const recent: string[] = [];
     let g = '';
@@ -95,11 +113,14 @@
       recent.push(c);
       g += c;
     }
-    return g;
+    if (!favour || g.includes(favour)) return g;
+    // In place of one of the others, so the prompts are as long as ever.
+    const at = Math.floor(rng() * textTokens(g).length);
+    return n === 1 && rng() < 0.5 ? g : textTokens(g).map((t, k) => (k === at ? favour : t)).join('');
   }
 
   async function start() {
-    if (material === 'text' && !only && !ownWords.length) return;
+    if (material === 'text' && !aside && !ownWords.length) return;
     if (stage === 'playing' || stage === 'typing' || stage === 'shown') return;
     const me = ++run;
     stage = 'playing';
@@ -107,12 +128,13 @@
     if (me !== run) return;
     log = [];
     i = 0;
+    clock.start();
     void keepAwake(true);
     await next();
   }
 
   async function next() {
-    if (i >= ROUND) return finish();
+    if (i >= total) return finish();
     item = makeItem();
     typed = [];
     replays = 0;
@@ -122,14 +144,16 @@
 
   async function play() {
     const me = run;
+    const mine = ++playing;
     stage = 'playing';
     engine.stopAll();
     endPerf = Infinity;
     const pb = await playCw(item, speedOverride ?? {});
-    if (me !== run) return;
+    if (me !== run || mine !== playing) return;
     endPerf = performance.now() + (pb.startTime - engine.now + pb.duration - 0.2) * 1000;
-    stage = 'typing';
     await pb.done;
+    // You can type while it plays. The display says Listen until the last tone has ended.
+    if (me === run && mine === playing && stage === 'playing') stage = 'typing';
   }
 
   async function replay() {
@@ -153,8 +177,8 @@
     else if (k === 'DONE') {
       if (typed.length || performance.now() >= endPerf) submit();
     }
-    else if (k !== ' ') {
-      if (!firstKeyMs) firstKeyMs = Math.max(0, performance.now() - endPerf);
+    else if (k !== ' ' || spaced) {
+      if (!firstKeyMs) firstKeyMs = Math.max(1, performance.now() - endPerf);
       typed.push(k);
       if (textTokens(item).length === 1 && typed.length === 1) submit();
     }
@@ -164,15 +188,18 @@
   async function submit() {
     if (submitting || (stage !== 'typing' && stage !== 'playing')) return;
     submitting = true;
+    clock.touch();
     const got = typed.join('');
     log.push({ want: item, got });
     // Per-character stats from the alignment. The space between words is not a character.
     const ops = align(textTokens(item), textTokens(got));
+    // How long you took says something about one character on its own, not about each one of a group.
+    const ms = textTokens(item).length === 1 ? firstKeyMs : 0;
     for (const o of ops) {
       if (o.op === 'ins' || o.want === ' ') continue;
-      if (o.op === 'match') await answer(map, `rx:${o.want}`, true, firstKeyMs || 1500, 1500);
-      else if (o.op === 'sub') await answer(map, `rx:${o.want}`, false, firstKeyMs || 1500, 1500, { want: o.want, got: o.got });
-      else await answer(map, `rx:${o.want}`, false, 3000, 1500);
+      if (o.op === 'match') await answer(map, `rx:${o.want}`, true, ms, 1500);
+      else if (o.op === 'sub') await answer(map, `rx:${o.want}`, false, ms, 1500, { want: o.want, got: o.got });
+      else await answer(map, `rx:${o.want}`, false, 0, 1500);
     }
     i++;
     submitting = false;
@@ -190,7 +217,7 @@
     const r = summary();
     void saveSession({
       mode: 'copy',
-      seconds: Math.round((Date.now() - startedAt) / 1000),
+      seconds: clock.seconds(),
       sending: false,
       items: log.length,
       accuracy: r.accuracy,
@@ -198,8 +225,10 @@
       effectiveWpm: speeds.effectiveWpm,
       stretch: session === 'stretch',
       comfort: session === 'comfort',
+      partial: log.length < total * 0.8,
+      only: aside,
     });
-    if (!session && log.length >= ROUND && !only && material !== 'text') tapered = maybeTaper(r.accuracy);
+    if (!session && log.length >= ROUND && !aside && material !== 'text') tapered = maybeTaper(r.accuracy);
   }
 
   /** Ends the round with the answers so far: they are saved, but a part of a round opens no lesson. */
@@ -222,8 +251,16 @@
   }
 
   /** Another round: the whole lesson again, or only what was missed. */
-  function again(chars: string[] | null = null) {
-    only = chars;
+  function again(chars: string[] = []) {
+    only = chars.length > 1 ? chars : linked.length > 1 && !chars.length ? linked : null;
+    favour = chars.length === 1 ? chars[0] : null;
+    repeat = null;
+    void start();
+  }
+
+  /** The prompts missed, once more. */
+  function missedAgain() {
+    repeat = shuffle(rng, log.filter((l) => !sameText(l.want, l.got)).map((l) => l.want));
     void start();
   }
 
@@ -231,7 +268,7 @@
 
   function levelUp() {
     if (nextLevel) settings.level[settings.track] = nextLevel.id;
-    only = null;
+    only = favour = repeat = null;
     stage = 'ready';
   }
 
@@ -247,8 +284,12 @@
       .filter((o) => o.op !== 'ins')
       .map((o) => ({ t: o.op === 'del' ? o.want : o.want, state: o.op === 'match' ? 'ok' : 'miss' }));
   }
+  /** On a computer that types its answers, Replay and Finish now sit in one row with Done. */
+  const inline = $derived(!keysDrawn() && (stage === 'playing' || stage === 'typing'));
   const result = $derived(stage === 'done' ? summary() : null);
-  const whole = $derived(log.length >= ROUND);
+  const whole = $derived(log.length >= total);
+  /** More than one word: the space between them is part of the answer. */
+  const spaced = $derived(material === 'context' && !aside && !fewWords ? true : item.includes(' '));
   /** The characters missed in this round, most often first, up to 5. */
   const missed = $derived.by(() => {
     if (!result) return [];
@@ -266,11 +307,12 @@
     const top = [...m.entries()].sort((a, b) => b[1] - a[1])[0];
     return top ? top[0].split(' ') : null;
   });
-  const nextLevel = $derived(result && whole && !only && material !== 'text' ? lessonOpenedBy(result.accuracy) : null);
+  const nextLevel = $derived(result && whole && !aside && material !== 'text' ? lessonOpenedBy(result.accuracy) : null);
   const speedOverride = session ? { charWpm: settings[`${session}Wpm`], effectiveWpm: settings[`${session}Wpm`] } : null;
   const speeds = $derived(speedOverride ?? receiveSpeeds());
   /** The one just answered: right or not, and its rhythm, drawn only once the answer is in. */
-  const gotIt = $derived(typed.join('') === item);
+  const gotIt = $derived(sameText(item, typed.join('')));
+  const wrong = $derived(log.filter((l) => !sameText(l.want, l.got)).length);
   const rhythm = $derived.by((): RhythmRow[] => {
     if (stage !== 'shown') return [];
     const of = (t: string) => buildSchedule(t, { charWpm: speeds.charWpm, effectiveWpm: speeds.effectiveWpm, leadIn: 0, tail: 0 });
@@ -283,18 +325,29 @@
   });
 </script>
 
+{#snippet beside()}
+  {#if stage === 'ready'}<div class="speed"><h2>Speed</h2><SpeedSteps /></div>
+  {:else}<RoundLog rows={log.map((l) => ({ sent: marked(l.want, l.got), got: l.got, ok: sameText(l.want, l.got) }))} />{/if}
+{/snippet}
+
+{#snippet controls()}
+  <Button onclick={replay}>Replay</Button>
+  {#if log.length}<Button kind="quiet" onclick={finishEarly} hint="Esc">Finish now</Button>{/if}
+{/snippet}
+
 <DrillFrame
   title={session === 'stretch' ? 'Stretch session' : session === 'comfort' ? 'Comfort session' : 'Copy drill'}
   eyebrow="{level.name}{only ? ` · only ${only.map(displayToken).join(' ')}` : ''} · {speedShort(speeds.charWpm, speeds.effectiveWpm)}"
-  count={stage !== 'ready' && stage !== 'done' ? `${Math.min(i + 1, ROUND)} / ${ROUND}` : ''}
+  count={stage !== 'ready' && stage !== 'done' ? `${stage === 'shown' ? i : Math.min(i + 1, total)} / ${total}` : ''}
   running={stage !== 'ready' && stage !== 'done'}
   review={stage === 'shown'}
-  answers={stage !== 'ready' ? log.map((l) => (strict() && stage !== 'done' ? 'in' : l.want === l.got ? 'ok' : 'miss')) : undefined}
-  total={ROUND}
+  answers={stage !== 'ready' ? log.map((l) => (strict() && stage !== 'done' ? 'in' : sameText(l.want, l.got) ? 'ok' : 'miss')) : undefined}
+  {total}
+  side={(stage === 'ready' && !session) || (stage !== 'ready' && stage !== 'done' && !strict()) ? beside : undefined}
+  sideFirst={stage === 'ready'}
 >
   {#if stage === 'ready'}
     <div class="intro">
-      {#if !session}<SpeedSteps />{/if}
       <Segmented
         label="Material"
         bind:value={material}
@@ -308,10 +361,11 @@
       />
       {#if material === 'text'}
         <TextPicker bind:texts value={textId} onchange={(id) => (settings.exercisePrefs.copy = { ...settings.exercisePrefs.copy, text: id })} />
-        <p class="muted">Copy {ROUND} words from your text, in order. This round doesn't count towards the next lesson.</p>
+        <p class="muted">The words play in order, {ROUND} to a round. If your text is shorter, it starts again. This round doesn't count towards the next lesson.</p>
       {:else}<p class="muted">
-        Copy {ROUND} prompts drawn from {only ? 'these' : 'the'} {known.length} characters{only ? '' : ' you know'}. Replays don't affect your score, and
-        {strict() ? 'your answers appear at the end.' : 'the answer appears after each one.'}
+        Type what you hear. The round has {ROUND} prompts made from {only ? 'these' : 'your lesson\'s'} {known.length} characters. Replays don't change your
+        score. {strict() ? 'The answers appear at the end of the round.' : 'The answer appears once you send in each one.'}
+        {material === 'context' && !fewWords ? 'Use the space key between words.' : ''}
       </p>{/if}
       {#if only}<p class="muted">This round plays only {listed(only.map(displayToken))}, so it doesn't count towards the next lesson.</p>{/if}
       {#if fewWords && (material === 'words' || material === 'context')}
@@ -324,16 +378,16 @@
         big
         items={[
           { label: 'Characters right', value: `${Math.round(result.accuracy * 100)}%`, tone: result.accuracy >= threshold ? 'ok' : '' },
-          { label: 'Prompts right', value: `${log.filter((l) => l.want === l.got).length} of ${log.length}` },
+          { label: 'Prompts right', value: `${log.length - wrong} of ${log.length}` },
           { label: 'Mixed up', value: result.confusions.length },
         ]}
       />
-      {#if !whole}<p class="muted">You stopped at {log.length} of {ROUND}. Your answers are saved, though you need a full round to move on to the next lesson.</p>
-      {:else if only}<p class="muted">This round used only {listed(only.map(displayToken))}, so it doesn't count towards the next lesson.</p>{/if}
+      {#if !whole}<p class="muted">You answered {log.length} of {total} prompts{aside ? '' : '. You need a full round to open the next lesson'}.</p>
+      {:else if aside}<p class="muted">{repeat ? 'This round played the prompts you missed' : only ? `This round used only ${listed(only.map(displayToken))}` : `${displayToken(favour!)} came up more often in this round`}, so it doesn't count towards the next lesson.</p>{/if}
       {#if result.confusions.length}
         <p class="muted">
           Mixed up:
-          {[...result.confusions.reduce((m, c) => m.set(`${c.want} heard as ${c.got}`, (m.get(`${c.want} heard as ${c.got}`) ?? 0) + 1), new Map<string, number>())]
+          {[...result.confusions.reduce((m, c) => m.set(`${c.want} answered as ${c.got}`, (m.get(`${c.want} answered as ${c.got}`) ?? 0) + 1), new Map<string, number>())]
             .sort((a, b) => b[1] - a[1])
             .slice(0, 6)
             .map(([pair, n]) => (n > 1 ? `${pair} (${n} times)` : pair))
@@ -342,18 +396,18 @@
       {/if}
       <ul class="list">
         {#each log as l, k (k)}
-          <li><TokenText tokens={marked(l.want, l.got)} size="l" graded />{#if l.want !== l.got}<span class="muted">you typed <span class="mono">{l.got || 'nothing'}</span></span>{:else}<span class="visually-hidden">right</span>{/if}</li>
+          <li><TokenText tokens={marked(l.want, l.got)} size="l" graded />{#if !sameText(l.want, l.got)}<span class="muted">you typed <span class="mono">{l.got || 'nothing'}</span></span>{:else}<span class="visually-hidden">right</span>{/if}</li>
         {/each}
       </ul>
       {#if nextLevel && !session}
-        <p>You scored {Math.round(threshold * 100)}% or higher, so {nextLevel.name} is open below.</p>
+        <p>You scored {Math.round(result.accuracy * 100)}%, and {Math.round(threshold * 100)}% opens the next lesson. You can move on to {nextLevel.name}.</p>
       {/if}
-      {#if tapered}<p>Overall speed moved up to {tapered} wpm, with slightly tighter spacing between characters.</p>{/if}
+      {#if tapered}<p>Overall speed went up to {tapered} wpm. The gaps between characters are a little shorter.</p>{/if}
       {#if session === 'stretch' && whole && result.accuracy >= 0.9 && !promoted}
         <p>You copied {Math.round(result.accuracy * 100)}% at your {settings.stretchWpm} wpm stretch speed.</p>
         <div><Button onclick={promote}>Make {settings.stretchWpm} wpm the comfort speed</Button></div>
       {:else if promoted}
-        <p>Comfort is now {settings.comfortWpm} wpm; stretch is {settings.stretchWpm} wpm.</p>
+        <p>Your comfort speed is now {settings.comfortWpm} wpm, and your stretch speed is {settings.stretchWpm} wpm.</p>
       {/if}
     </div>
   {:else}
@@ -367,24 +421,25 @@
         </Display>
       {:else}
         <Display label={stage === 'playing' ? 'Listen' : 'Type what you heard'} tone="rx" live={stage === 'playing'} meta="{speeds.charWpm} wpm">
-          <p class="typed mono" class:long={typed.length > 7}>{typed.join('')}<span class="caret" aria-hidden="true"></span></p>
+          <Typed {typed} />
         </Display>
       {/if}
     </div>
-    {#if stage !== 'shown'}<Keyboard {onkey} showSpace={false} keys={material === 'text' && !only ? undefined : level.known} />{/if}
+    {#if stage !== 'shown'}<Keyboard {onkey} showSpace={spaced} keys={material === 'text' && !aside ? undefined : known} also={material === 'text' && !aside ? ownWords : []} actions={inline ? controls : undefined} />{/if}
   {/if}
 
   {#snippet footer()}
     {#if stage === 'ready'}
       <Button kind="primary" onclick={start} hint="Enter" disabled={material === 'text' && !ownWords.length}>Start</Button>
     {:else if stage === 'done'}
-      <Button kind={againKind()} onclick={() => again()}>Another round</Button>
-      {#if missed.length > 1}<Button onclick={() => again(missed)}>Practise {listed(missed.map(displayToken))}</Button>{/if}
+      {#if nextLevel && !session}<Button kind="primary" onclick={levelUp}>Next lesson</Button>{/if}
+      <Button kind={nextLevel && !session ? 'secondary' : againKind()} onclick={() => again()}>Another round</Button>
+      {#if wrong > 1}<Button onclick={missedAgain}>Repeat the {wrong} missed</Button>{/if}
+      {#if missed.length}<Button onclick={() => again(missed)}>Practise {listed(missed.map(displayToken))}</Button>{/if}
       {#if mixed}<Button href={href('practice', 'pair', encodePart(mixed[0]), encodePart(mixed[1]))}>Tell {displayToken(mixed[0])} and {displayToken(mixed[1])} apart</Button>{/if}
-      {#if nextLevel && !session}<Button onclick={levelUp}>Next lesson</Button>{/if}
-    {:else}
+    {:else if !inline}
       {#if stage === 'shown'}<Button kind="primary" onclick={advance} hint="Enter">Next</Button>{/if}
-      <Button onclick={replay} disabled={stage === 'playing'} hint={stage === 'shown' ? 'R' : ''}>Replay</Button>
+      <Button onclick={replay} hint={stage === 'shown' ? 'R' : ''}>Replay</Button>
       {#if log.length}<Button kind="quiet" onclick={finishEarly} hint="Esc">Finish now</Button>{/if}
     {/if}
   {/snippet}
@@ -410,6 +465,16 @@
 />
 
 <style>
+  .speed {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-1);
+  }
+
+  .speed h2 {
+    font-size: var(--size-m);
+  }
+
   .intro {
     display: flex;
     flex-direction: column;
@@ -425,19 +490,6 @@
     display: flex;
     flex-direction: column;
   }
-
-  .typed {
-    font-size: var(--size-display);
-    font-weight: var(--weight-strong);
-    line-height: 1.15;
-    min-height: 1.15em;
-    overflow-wrap: anywhere;
-  }
-
-  .typed.long {
-    font-size: var(--size-xl);
-  }
-
 
   /* Bars at one scale whatever the length, so a dit never looks like a dah. */
   .heard {

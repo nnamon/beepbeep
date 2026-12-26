@@ -6,8 +6,12 @@
   import { LETTER_TOKENS, DIGIT_TOKENS, displayToken, isProsign, signName } from '../lib/morse/code';
   import { strict } from '../lib/state/settings.svelte';
   import { href } from '../lib/state/router.svelte';
+  import { onDestroy } from 'svelte';
+  import Button from '../ui/Button.svelte';
+  import { engine } from '../lib/audio/engine';
+  import { encodePart } from '../lib/util/path';
   import Segmented from '../ui/Segmented.svelte';
-  import { currentLevel, playCw } from '../lib/train/session';
+  import { currentLevel, playCw, wait } from '../lib/train/session';
 
   const GROUPS = [
     { name: 'Letters', tokens: LETTER_TOKENS },
@@ -29,6 +33,30 @@
     const known = new Set(currentLevel().known);
     return GROUPS.map((g) => ({ ...g, tokens: g.tokens.filter((t) => known.has(t)) })).filter((g) => g.tokens.length);
   });
+  /** The last two characters pressed, to hear one after the other. */
+  let two = $state<string[]>([]);
+  const both = $derived(two.length === 2 && two.every((t) => currentLevel().known.includes(t)));
+  let run = 0;
+  function press(t: string) {
+    run++;
+    engine.stopAll();
+    if (two[two.length - 1] !== t) two = [...two.filter((x) => x !== t), t].slice(-2);
+    void playCw(t, { charWpm: 20, plain: true });
+  }
+  async function hearBoth() {
+    const mine = ++run;
+    engine.stopAll();
+    for (const t of two) {
+      await (await playCw(t, { charWpm: 20, plain: true })).done;
+      if (mine !== run) return;
+      await wait(400);
+      if (mine !== run) return;
+    }
+  }
+  onDestroy(() => {
+    run++;
+    engine.stopAll();
+  });
   const marksOf = (t: string) => buildSchedule(t, { charWpm: 20, leadIn: 0, tail: 0 }).marks;
   const zero = buildSchedule('0', { charWpm: 20, leadIn: 0, tail: 0 }).marks;
   const span = zero[zero.length - 1].end - zero[0].start;
@@ -39,15 +67,25 @@
   {#if strict()}
     <p class="muted">The character reference is hidden in LICW strict mode. Turn strict mode off in <a href={href('settings')}>Settings</a> to view it.</p>
   {:else}
-    <p class="muted small">Rhythms are drawn to scale at 20 wpm. Tap any character to hear it.</p>
+    <p class="muted small">Each rhythm is drawn to scale at 20 wpm. Press a character to hear it. Press two to compare them.</p>
     <Segmented label="Show" bind:value={show} options={[{ value: 'all', label: 'All' }, { value: 'lesson', label: 'Your lesson' }, { value: 'pairs', label: 'Easily confused' }]} />
-    {#if show === 'pairs'}<p class="muted small">These sound alike or are the same pattern in reverse. Play one after the other to hear the difference.</p>{/if}
+    {#if show === 'pairs'}<p class="muted small">These sound alike or are the same pattern in reverse.</p>{/if}
+    <div class="two">
+      {#if two.length === 2}
+        <p><span class="mono">{displayToken(two[0])}</span> and <span class="mono">{displayToken(two[1])}</span></p>
+        <Button onclick={hearBoth}>Hear both</Button>
+        {#if both}<Button href={href('practice', 'pair', encodePart(two[0]), encodePart(two[1]))}>Tell them apart</Button>
+        {:else}<p class="muted small">The drill for telling them apart needs both in your lesson.</p>{/if}
+      {:else}
+        <p class="muted">{two.length ? `You chose ${displayToken(two[0])}. Press another character to compare it with.` : 'No characters chosen yet.'}</p>
+      {/if}
+    </div>
     {#each groups as g (g.name)}
       <h2>{g.name}</h2>
       <ul class="grid">
         {#each g.tokens as t (t)}
           <li>
-            <button type="button" onclick={() => playCw(t, { charWpm: 20, plain: true })} aria-label="Play {displayToken(t)}{signName(t) ? `, ${signName(t)}` : ''}">
+            <button type="button" class="char" class:on={two.includes(t)} onclick={() => press(t)} aria-label="Play {displayToken(t)}{signName(t) ? `, ${signName(t)}` : ''}">
               <span class="mono tok" class:prosign={isProsign(t)}>{displayToken(t)}</span>
               <span class="bars">
                 <RhythmView rows={[{ label: '', marks: marksOf(t) }]} labelWidth={0} height={10} fixedSpan={span} />
@@ -72,6 +110,10 @@
     font-size: var(--size-s);
   }
 
+  p.small {
+    font-size: var(--size-m);
+  }
+
   .grid {
     list-style: none;
     padding: 0;
@@ -81,7 +123,26 @@
     gap: 0 var(--s-3);
   }
 
-  button {
+  /* Stays in view while you look for the second character. */
+  .two {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-1) var(--s-2);
+    min-height: calc(var(--target) + var(--s-2));
+    border-bottom: var(--hairline) solid var(--line);
+    background: var(--bg);
+  }
+
+  .char.on {
+    border-bottom-color: var(--ink);
+    background: var(--surface-2);
+  }
+
+  .char {
     width: 100%;
     display: grid;
     grid-template-columns: 3ch 1fr;
@@ -95,7 +156,7 @@
     padding: 0;
   }
 
-  button:hover .tok {
+  .char:hover .tok {
     color: var(--signal);
   }
 

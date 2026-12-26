@@ -8,7 +8,9 @@
   import Readout from '../../ui/Readout.svelte';
   import Button from '../../ui/Button.svelte';
   import Segmented from '../../ui/Segmented.svelte';
-  import Keyboard from '../../ui/Keyboard.svelte';
+  import Keyboard, { keysDrawn } from '../../ui/Keyboard.svelte';
+  import Typed from '../../ui/Typed.svelte';
+  import { practiceClock } from '../../lib/util/clock';
   import Compare from '../../ui/Compare.svelte';
   import { engine } from '../../lib/audio/engine';
   import { signal } from '../../lib/state/signal.svelte';
@@ -17,7 +19,7 @@
   import { items } from '../../lib/train/generate';
   import { usesOnly } from '../../lib/train/words';
   import { forControl } from '../../lib/util/keys';
-  import { textTokens } from '../../lib/util/text';
+  import { sameText } from '../../lib/util/text';
   import { mulberry32, pick, randomSeed } from '../../lib/util/random';
   import { keepAwake } from '../../lib/util/wakelock';
 
@@ -32,7 +34,9 @@
   let item = $state('');
   let typed = $state<string[]>([]);
   let log = $state<{ item: string; got: string; wpm: number; ok: boolean }[]>([]);
-  let startedAt = 0;
+  const clock = practiceClock();
+  /** Bumped each time something plays, so only the newest one says when it has finished. */
+  let playing = 0;
   let pool: string[] = [];
   let tooFew = $state(false);
   $effect(() => {
@@ -59,7 +63,7 @@
     wpm = receiveSpeeds().charWpm;
     n = 0;
     log = [];
-    startedAt = Date.now();
+    clock.start();
     void keepAwake(true);
     await next();
   }
@@ -74,13 +78,14 @@
   }
 
   async function play(me: number) {
+    const mine = ++playing;
     stage = 'playing';
     endPerf = Infinity;
     const pb = await playCw(item, { charWpm: wpm, effectiveWpm: wpm });
-    if (me !== turn) return;
+    if (me !== turn || mine !== playing) return;
     endPerf = performance.now() + (pb.startTime - engine.now + pb.duration - 0.2) * 1000;
-    stage = 'typing';
     await pb.done;
+    if (me === turn && mine === playing && stage === 'playing') stage = 'typing';
   }
 
   function onkey(k: string) {
@@ -89,13 +94,14 @@
     // Enter with nothing typed before it has finished playing is a stray press.
     else if (k === 'DONE') {
       if (typed.length || performance.now() >= endPerf) submit();
-    } else if (k !== ' ' || material === 'words') typed.push(k);
+    } else if (k !== ' ') typed.push(k);
   }
 
   function submit() {
     if (stage !== 'typing' && stage !== 'playing') return;
+    clock.touch();
     const got = typed.join('');
-    const ok = textTokens(got).join('') === textTokens(item).join('');
+    const ok = sameText(item, got);
     log.push({ item, got, wpm, ok });
     n++;
     wpm = Math.max(5, wpm + (ok ? 2 : -2));
@@ -124,7 +130,8 @@
     void keepAwake(false);
     void saveSession({
       mode: 'sprint',
-      seconds: Math.round((Date.now() - startedAt) / 1000),
+      seconds: clock.seconds(),
+      partial: log.length < ROUND * 0.8,
       sending: false,
       items: log.length,
       accuracy: log.filter((l) => l.ok).length / Math.max(1, log.length),
@@ -139,11 +146,18 @@
     void keepAwake(false);
   });
 
+  /** On a computer that types its answers, Replay and Finish now sit in one row with Done. */
+  const inline = $derived(!keysDrawn() && (stage === 'playing' || stage === 'typing'));
   const top = $derived(Math.max(0, ...log.filter((l) => l.ok).map((l) => l.wpm)));
   const last = $derived(log[log.length - 1]);
 </script>
 
-<DrillFrame title="Callsign and word sprint" eyebrow={material === 'callsigns' ? 'Callsigns' : 'Words'} count={stage !== 'ready' && stage !== 'done' ? `${Math.min(n + 1, ROUND)} / ${ROUND}` : ''}
+{#snippet controls()}
+  <Button onclick={replay}>Replay</Button>
+  {#if log.length}<Button kind="quiet" onclick={finishEarly} hint="Esc">Finish now</Button>{/if}
+{/snippet}
+
+<DrillFrame title="Callsign and word sprint" eyebrow={material === 'callsigns' ? 'Callsigns' : 'Words'} count={stage !== 'ready' && stage !== 'done' ? `${stage === 'shown' ? n : Math.min(n + 1, ROUND)} / ${ROUND}` : ''}
   running={stage !== 'ready' && stage !== 'done'}
   review={stage === 'shown'}
   answers={stage !== 'ready' ? log.map((l) => (strict() && stage !== 'done' ? 'in' : l.ok ? 'ok' : 'miss')) : undefined}
@@ -151,7 +165,7 @@
 >
   {#if stage === 'ready'}
     <Segmented label="Material" bind:value={material} options={[{ value: 'callsigns', label: 'Callsigns' }, { value: 'words', label: 'Words' }]} />
-    <p class="muted">Copy {ROUND} {material} starting at {receiveSpeeds().charWpm} wpm. Each right answer raises the speed by 2 wpm, and each miss drops it by 2 wpm.</p>
+    <p class="muted">Type each {material === 'callsigns' ? 'callsign' : 'word'} you hear. The round has {ROUND}, starting at {receiveSpeeds().charWpm} wpm. A right answer raises the speed by 2 wpm. A miss lowers it by 2 wpm, down to 5 wpm.</p>
     {#if tooFew}
       <p>{currentLevel().name} doesn't have enough characters for {material} yet. Switch to {material === 'callsigns' ? 'words' : 'callsigns'}, or try again in a later lesson.</p>
     {/if}
@@ -177,17 +191,18 @@
         </Display>
       {:else}
         <Display label={stage === 'playing' ? 'Listen' : 'Type what you heard'} tone="rx" live={stage === 'playing'} meta="{wpm} wpm">
-          <p class="typed mono" class:long={typed.length > 7}>{typed.join('')}<span class="caret" aria-hidden="true"></span></p>
+          <Typed {typed} />
         </Display>
       {/if}
     </div>
-    {#if stage !== 'shown'}<Keyboard {onkey} showSpace={material === 'words'} keys={currentLevel().known} />{/if}
+    {#if stage !== 'shown'}<Keyboard {onkey} showSpace={false} keys={currentLevel().known} actions={inline ? controls : undefined} />{/if}
   {/if}
 
   {#snippet footer()}
-    {#if stage !== 'ready' && stage !== 'done'}
+    {#if inline}<!-- In one row with Done. -->
+    {:else if stage !== 'ready' && stage !== 'done'}
       {#if stage === 'shown'}<Button kind="primary" onclick={next} hint="Enter">Next</Button>{/if}
-      <Button onclick={replay} disabled={stage === 'playing'} hint={stage === 'shown' ? 'R' : ''}>Replay</Button>
+      <Button onclick={replay} hint={stage === 'shown' ? 'R' : ''}>Replay</Button>
       {#if log.length}<Button kind="quiet" onclick={finishEarly} hint="Esc">Finish now</Button>{/if}
     {:else}
       <Button kind={stage === 'done' ? againKind() : 'primary'} onclick={start} hint="Enter">{stage === 'done' ? 'Again' : 'Start'}</Button>
@@ -216,19 +231,6 @@
 
 
 <style>
-  .typed {
-    font-size: var(--size-display);
-    font-weight: var(--weight-strong);
-    line-height: 1.15;
-    min-height: 1.15em;
-    overflow-wrap: anywhere;
-  }
-
-  .typed.long {
-    font-size: var(--size-xl);
-  }
-
-
   .list {
     list-style: none;
     padding: 0;
