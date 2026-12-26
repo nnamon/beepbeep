@@ -93,15 +93,21 @@ test('Copy text copies the followed signal, and Save writes every signal with ti
   await expect(page.getByRole('status').filter({ hasText: /^Copied the text of the signal at \d+ Hz\.$/ })).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^PARIS PARIS/);
 
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save' }).click()]);
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save all signals' }).click()]);
   expect(download.suggestedFilename()).toMatch(/^beepbeep-radio-\d{4}-\d\d-\d\d-\d{4}\.txt$/);
   const file = readFileSync((await download.path())!, 'utf8');
   const lines = file.split('\n');
   expect(lines[0]).toBe('BeepBeep Radio');
   expect(lines[1]).toMatch(/^Saved on \d+ \w+ \d{4} at \d\d:\d\d\. Times are this device's local time\.$/);
-  expect(lines[3]).toMatch(/^Signal at 6\d\d Hz, (\d+ wpm|speed not measured), first heard at \d\d:\d\d$/);
-  expect(lines[4]).toMatch(/^\d\d:\d\d {2}PARIS PARIS/);
-  await expect(page.getByRole('status').filter({ hasText: `as ${download.suggestedFilename()} in your downloads` })).toBeVisible();
+  // A line on the circle for an unreadable sound comes next, when there is one.
+  const head = lines.findIndex((l) => l.startsWith('Signal at'));
+  expect(lines.slice(2, head)).toEqual(file.includes('○') ? ['○ marks a sound BeepBeep could not read as a character.', ''] : ['']);
+  expect(lines[head]).toMatch(/^Signal at 6\d\d Hz, (\d+ wpm|speed not measured), first heard at \d\d:\d\d$/);
+  expect(lines[head + 1]).toMatch(/^\d\d:\d\d {2}PARIS PARIS/);
+  // The browser may still ask, so the sentence says the file was handed over, and where to look.
+  await expect(
+    page.getByRole('status').filter({ hasText: `BeepBeep gave your browser the text of every signal, with times, as ${download.suggestedFilename()}. Look for it in your downloads.` }),
+  ).toBeVisible();
 });
 
 test('Clear with little text clears at once and goes on listening', async ({ page }) => {
@@ -232,6 +238,17 @@ for (const theme of ['dark', 'light'] as const) {
       await listen(page, { theme });
       await page.waitForTimeout(15_000);
       await page.screenshot({ path: `test-results/screens/radio-${size.name}-${theme}-paris.png` });
+    });
+
+    test(`screenshot: ${size.name}, ${theme}, before Start`, async ({ page }) => {
+      await page.setViewportSize({ width: size.width, height: size.height });
+      await instrument(page);
+      await settings(page, { ...BASE, input: 'mic', theme });
+      await page.goto('./#/radio');
+      await expect(page.getByText("Connect your radio's audio to the microphone")).toBeVisible();
+      // The signal bar shows no pitch on Radio before Start.
+      await expect(page.getByRole('link', { name: /Open input setup/ }).first()).toContainText('Mic off');
+      await page.screenshot({ path: `test-results/screens/radio-${size.name}-${theme}-before-start.png` });
     });
   }
 }

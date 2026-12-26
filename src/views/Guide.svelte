@@ -16,7 +16,7 @@
     { when: 'A key and a VBand USB adapter', go: 'Setup', to: ['setup'], what: 'Plug the adapter into the computer, then choose Straight key or Paddles A or B in Setup. The adapter presses the Ctrl keys: left Ctrl for a straight key or the dit paddle, right Ctrl for the dah paddle.' },
     { when: 'New to QSOs (contacts with other stations)', go: 'Learn QSOs', to: ['qso', 'learn'], what: 'Guided lessons: answer a CQ, swap reports, sign off. Each step is checked, and you can try it again.' },
     { when: 'Ready for whole QSOs', go: 'QSO', to: ['qso'], what: 'Pick a kind of contact. A simulated station answers each time you finish sending.' },
-    { when: 'A radio with Morse on it', go: 'Radio', to: ['radio'], what: "Connect the radio's audio to the microphone, or put the phone or computer near its speaker, and press Start. BeepBeep writes down what it hears." },
+    { when: 'You have a radio that receives Morse', go: 'Radio', to: ['radio'], what: "Connect the radio's audio to the microphone, or put the phone or computer near its speaker, and press Start. BeepBeep writes down what it hears." },
   ];
 
   const AREAS = [
@@ -27,10 +27,10 @@
     {
       name: 'Radio',
       to: ['radio'],
-      what: "BeepBeep writes down the Morse your radio receives. It reads all the signals at once, each on its own. The signal that is sending shows in large text, and the others are listed by pitch (how high the tone is). You can copy the text, or save every signal's text with times as a .txt file.",
+      what: "BeepBeep writes down the Morse your radio receives. It reads up to 8 signals at the same time. The signal that is sending shows in large text, and the others are listed by pitch (how high the tone is). You can copy the text of one signal, or save every signal's text with times as a .txt file.",
     },
     { name: 'Settings', to: ['settings'], what: 'Speeds, pitch, spoken answers, band conditions, input, and export and import of your progress.' },
-    { name: 'Signal bar', to: ['setup'], what: 'It sits at the top right, or under the header on a phone. It shows the input, your tone and a key light. Select it to open Setup.' },
+    { name: 'Signal bar', to: ['setup'], what: "It sits at the top right, or under the header on a phone. It shows the input, your tone and a key light. On Radio it shows how loud the sound is, and its light is on while any signal's tone is on. Select it to open Setup." },
   ];
 
   const INPUTS = [

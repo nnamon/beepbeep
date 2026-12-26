@@ -11,14 +11,17 @@
   const bars = [-50, -40, -32, -25, -18];
   // The input in use: on a BC lesson in strict mode, saved paddles key as the straight key.
   const input = $derived(sendInput());
-  // Radio always listens through the microphone, and the speed there is the station's, not yours.
+  // Radio always listens through the microphone, and the speed there is the station's, not yours. It shows
+  // the level and a light while any signal's tone is on, never a pitch: there may be many, and before Start
+  // the detector for your own key may still be on for a moment.
   const radio = $derived(route.path[0] === 'radio');
+  const pitch = $derived(radio ? null : signal.pitch);
   const keyboard = $derived(input !== 'mic' && !radio);
   const NAMES: Record<string, string> = { touch: 'Touch key', straight: 'Straight key', iambicA: 'Paddles A', iambicB: 'Paddles B' };
   const hide = $derived(strict() && signal.receiving);
   // Locked, but nothing keyed for 15 s and the signal is down near the noise.
   const toneLost = $derived(
-    signal.micOn && !!signal.pitch && signal.snr < 8 && performance.now() - signal.lastKeyDown > 15000 && signal.level > -200,
+    signal.micOn && !!pitch && signal.snr < 8 && performance.now() - signal.lastKeyDown > 15000 && signal.level > -200,
   );
   // The same words as on screen, as one sentence for a screen reader.
   const shown = $derived(
@@ -28,8 +31,8 @@
         ? 'Mic off'
         : toneLost
           ? 'No tone'
-          : signal.pitch
-            ? `${Math.round(signal.pitch)} Hz`
+          : pitch
+            ? `${Math.round(pitch)} Hz`
             : 'Listening',
   );
   const showWpm = $derived(signal.wpm > 0 && !hide && !radio);
@@ -52,7 +55,7 @@
         {/each}
       </span>
     {/if}
-    <span class="cell num">{toneLost ? 'No tone' : signal.pitch ? `${Math.round(signal.pitch)} Hz` : 'Listening'}</span>
+    <span class="cell num">{toneLost ? 'No tone' : pitch ? `${Math.round(pitch)} Hz` : 'Listening'}</span>
     {#if !hide}<span class="led" class:on={signal.keyDown} aria-hidden="true"></span>{/if}
   {/if}
   {#if signal.notice}<span class="cell notice">{signal.notice}</span>

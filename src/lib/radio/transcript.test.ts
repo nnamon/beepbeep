@@ -94,6 +94,12 @@ describe('Transcript', () => {
     expect(file).toContain('Signal at 652 Hz, 20 wpm, first heard at 09:00\n09:00  CQ CQ DE 9V1NE K\n');
     expect(file).toContain('Signal at 701 Hz, speed not measured, first heard at 09:01\n09:01  9V1NE DE JA1ABC <KN>\n09:02  R R ○ 73\n');
     expect(file.indexOf('652 Hz')).toBeLessThan(file.indexOf('701 Hz'));
+    // The circle is explained once, in the lines at the top.
+    expect(file.split('\n\n')[0].split('\n')).toEqual([
+      'BeepBeep Radio',
+      "Saved on 13 October 2026 at 09:03. Times are this device's local time.",
+      '○ marks a sound BeepBeep could not read as a character.',
+    ]);
   });
 
   it('keeps a long over on one line when it is written in parts', () => {

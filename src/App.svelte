@@ -47,16 +47,30 @@
 
   // The microphone stays on only while a screen that listens is open: sending
   // drills, QSOs, Radio and Setup. Leave them and it is released after a short
-  // while, so a quick visit elsewhere doesn't ask for it again.
+  // while, so a quick visit elsewhere doesn't ask for it again. A microphone
+  // that comes on after you left (the browser asked, and the answer came
+  // late) is released too, once the same time since leaving has passed.
   const listens = (p: string[]) =>
     p[0] === 'setup' || p[0] === 'qso' || p[0] === 'radio' || (p[0] === 'practice' && ['live', 'send', 'hear-send'].includes(p[1] ?? ''));
+  const MIC_RELEASE_MS = 10_000;
   let micTimer: ReturnType<typeof setTimeout> | null = null;
+  let awaySince: number | null = null;
   $effect(() => {
     const away = !listens(route.path);
+    const on = signal.micOn;
     if (micTimer) clearTimeout(micTimer);
     micTimer = null;
+    if (!away) {
+      awaySince = null;
+      return;
+    }
+    awaySince ??= performance.now();
+    void on;
     // The engine's own state too: a start that failed part way may have left the microphone on.
-    if (away) micTimer = setTimeout(() => (signal.micOn || engine.micActive) && !listens(route.path) && stopMic(), 10_000);
+    micTimer = setTimeout(
+      () => (signal.micOn || engine.micActive) && !listens(route.path) && stopMic(),
+      Math.max(0, MIC_RELEASE_MS - (performance.now() - awaySince)),
+    );
   });
 
   const tabs = [

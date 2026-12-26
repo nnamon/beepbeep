@@ -174,6 +174,8 @@ export class Transcript {
     const out = ['BeepBeep Radio', `Saved on ${day} at ${clockTime(saved)}. Times are this device's local time.`];
     const entries = [...this.entries.values()].filter((e) => e.size || e.pendingSize).sort((a, b) => a.first - b.first);
     if (!entries.length) out.push('', 'No signals were heard.');
+    // The circle is explained where it is used.
+    if (entries.some((e) => e.pending.includes('⁇') || e.pieces.some((p) => p.text.includes('⁇')))) out.push(`${UNREADABLE} marks a sound BeepBeep could not read as a character.`);
     for (const e of entries) {
       const speed = e.wpm ? `${Math.round(e.wpm)} wpm` : 'speed not measured';
       out.push('', `Signal at ${Math.round(e.pitch)} Hz, ${speed}, first heard at ${clockTime(new Date(e.first))}`);
