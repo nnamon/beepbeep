@@ -65,7 +65,7 @@ test('a send drill session, with its fist report, is saved', async ({ page }) =>
   const prompt = (await page.locator('.block').first().locator('p').first().innerText()).trim();
   await key(page, prompt);
   await page.getByRole('button', { name: /Done/ }).click();
-  await expect(page.getByText('BeepBeep read', { exact: true })).toBeVisible();
+  await expect(page.getByText('Decoded', { exact: true })).toBeVisible();
   // Saved when you leave the drill.
   await page.goto('./#/progress');
   await expect.poll(async () => (await all(page, 'sessions')).map((s) => s.mode)).toContain('send');
@@ -125,7 +125,7 @@ test('finishing a Learn QSOs lesson with storage unavailable raises no error', a
   }, THEM);
   await open(page, 'qso/learn/answer-cq', { qsoInput: 'type', you: { call: '9V1NE', name: 'AMON', qth: 'SINGAPORE', state: '', skcc: '' } });
   await page.getByRole('button', { name: 'Next' }).click();
-  await expect(page.getByText('You finished this lesson.')).toBeVisible();
+  await expect(page.getByText('Right on the first try')).toBeVisible();
   await page.waitForTimeout(1000);
   expect(await page.evaluate(() => (window as unknown as { __rejections: string[] }).__rejections)).toEqual([]);
 });
@@ -146,7 +146,7 @@ test("a damaged import changes nothing; a good one asks first", async ({ page })
   expect((await all(page, 'sessions')).length).toBe(before);
   // Not an export at all.
   await importFile(page, { hello: 1 });
-  await expect(page.getByText('That is not a BeepBeep export file. Nothing was changed.')).toBeVisible();
+  await expect(page.getByText("That isn't a BeepBeep export file. Nothing was changed.")).toBeVisible();
   // A good file: declining keeps everything.
   const good = { app: 'beepbeep', version: 1, items: [], sessions: [{ at: Date.now(), mode: 'copy', seconds: 60, sending: false, items: 20, accuracy: 0.9, wpm: 12 }], qsos: [], confusions: [], kv: [] };
   await importFile(page, good);

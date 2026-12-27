@@ -91,7 +91,7 @@ test('an answer typed while it still plays says it is in', async ({ page }) => {
   await expect.poll(async () => (await cw(page)).length).toBe(1);
   await page.keyboard.press('7');
   await expect(page.locator('.display .what')).toHaveText('Answer entered');
-  await expect(page.getByText('BeepBeep checks it when the sound ends.')).toBeVisible();
+  await expect(page.getByText('Your answer will be checked when the sound ends.')).toBeVisible();
   await expect(page.locator('.display .what')).toHaveText('Missed', { timeout: 10_000 });
 });
 
@@ -186,7 +186,7 @@ test('on iPhone, the first tap for sound plays the first character to learn', as
   await instrument(page);
   await settings(page, { ...BASE, guideSeen: false, level: { koch: 'koch-1', licw: 'licw-bc1-REA' } });
   await page.goto('./#/practice');
-  await expect(page.getByText(/Tap Turn sound on to hear K, your first character\./)).toBeVisible();
+  await expect(page.getByText(/Turn sound on to hear K, your first character\./)).toBeVisible();
   await button(page, 'Turn sound on').tap();
   await expect.poll(async () => (await cw(page)).at(-1)?.text).toBe('K');
   await expect(button(page, 'Hear K')).toBeVisible();

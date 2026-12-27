@@ -82,7 +82,7 @@
   <div class="line">
     <span class="led" class:on={signal.keyDown} aria-hidden="true"></span>
     {#if read}
-      <span class="label">BeepBeep read</span>
+      <span class="label">Decoded</span>
       <TokenText tokens={textTokens(read.slice(-24)).map((t) => ({ t }))} size="m" />
     {:else}
       <p class={used ? '' : 'muted'}>{used ? 'Your key is coming through.' : HOW[source]}</p>

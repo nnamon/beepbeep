@@ -72,7 +72,7 @@ describe('Transcript', () => {
     expect(t.file(new Date(at(14, 5)))).toBe(
       [
         'BeepBeep Radio',
-        "Saved on 13 October 2026 at 14:05. Times are this device's local time.",
+        "Saved on 13 October 2026 at 14:05, in local time.",
         '',
         'Signal at 652 Hz, 20 wpm, first heard at 14:01',
         '14:01  CQ CQ DE 9V1NE K',
@@ -97,8 +97,8 @@ describe('Transcript', () => {
     // The circle is explained once, in the lines at the top.
     expect(file.split('\n\n')[0].split('\n')).toEqual([
       'BeepBeep Radio',
-      "Saved on 13 October 2026 at 09:03. Times are this device's local time.",
-      '○ marks a sound BeepBeep could not read as a character.',
+      "Saved on 13 October 2026 at 09:03, in local time.",
+      '○ marks a character that could not be read.',
     ]);
   });
 
@@ -156,12 +156,12 @@ describe('Transcript', () => {
     expect(t.file(new Date(at(10, 2)))).not.toContain('DE');
   });
 
-  it('counts for Clear only the signals the source still lists, and keeps the text of the rest for Save', () => {
+  it('still counts a signal the source no longer lists: Save writes its text and Clear deletes it', () => {
     const t = new Transcript();
     tell(t, [sig(1, 'CQ DE 9V1NE K', '', { lines: [at(10, 0)] }), sig(2, 'QRZ', '', { lines: [at(10, 0)] })], at(10, 0, 30));
     expect(t.signals).toBe(2);
     tell(t, [sig(1, 'CQ DE 9V1NE K', '', { lines: [at(10, 0)] })], at(10, 1));
-    expect(t.signals).toBe(1);
+    expect(t.signals).toBe(2);
     expect(t.size).toBe('CQ DE 9V1NE K'.length + 'QRZ'.length);
     expect(t.file(new Date(at(10, 2)))).toContain('10:00  QRZ');
   });

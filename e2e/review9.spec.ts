@@ -143,14 +143,14 @@ test('Tell two apart on a phone: the pads fill the space above the buttons', asy
 test('the first visit: Today says how to begin, and the first drill starts with a try', async ({ page }) => {
   await settings(page, { ...FIRST, guideSeen: false, spotTried: false });
   await page.goto('./#/practice/familiarity');
-  await expect(page.getByText(/Tap for at least 6/)).toHaveCount(0);
+  await expect(page.getByText(/Catch at least 6/)).toHaveCount(0);
   await expect(button(page, 'Try 5 sounds')).toBeVisible();
   await expect(button(page, 'Start the full round')).toBeVisible();
   // Once tried, the full round comes first.
   await button(page, 'Try 5 sounds').click();
   await button(page, 'Stop').click();
   await expect(button(page, 'Play')).toBeVisible();
-  await expect(page.getByText(/Tap for at least 6/)).toBeVisible();
+  await expect(page.getByText(/Catch at least 6/)).toBeVisible();
 });
 
 test('on iPhone, past the first lesson the sound bar offers a test tone', async ({ page }, info) => {

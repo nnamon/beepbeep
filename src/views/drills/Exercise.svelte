@@ -287,7 +287,7 @@
               You left this exercise at {left.index + 1} of {left.cards.length}.
             {/if}
           </p>
-          <Button kind="primary" onclick={carryOn}>Resume from there</Button>
+          <Button kind="primary" onclick={carryOn}>Resume</Button>
         </div>
       {/if}
       {#if !onlyText}
@@ -347,7 +347,7 @@
       {/if}
       {#if finishedRun}
         <RoundEnd
-          again={{ label: 'Again', onclick: () => void begin() }}
+          again={{ label: 'Another round', onclick: () => void begin() }}
           more={[
             ...(ex.recipe.voice && settings.voice !== 'off' && st.phase === 'done' ? [{ label: 'Read back', onclick: () => player?.recap() }] : []),
             { label: 'Change options', onclick: () => { stop(); st = null; } },

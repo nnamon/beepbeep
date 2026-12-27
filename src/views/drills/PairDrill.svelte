@@ -274,7 +274,7 @@
         more={[{ label: 'Choose another pair', onclick: () => (stage = 'ready') }]}
       />
     {:else}
-      <p>You stopped before answering any prompt, so nothing was saved.</p>
+      <p>You stopped before answering, so nothing was saved.</p>
     {/if}
   {:else}
     <p class="says" role="status">

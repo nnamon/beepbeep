@@ -460,10 +460,10 @@
       {#if material === 'text'}
         <TextPicker bind:texts value={textId} onchange={(id) => (settings.exercisePrefs.copy = { ...settings.exercisePrefs.copy, text: id })} />
         <p class="muted">Each round plays {ROUND} words in order, looping if your text is shorter. Rounds with your own text don't count towards the next lesson.</p>
-      {:else}<p class="how">{single ? 'Press 1 key to answer.' : 'Type what you hear, then press Done.'}</p>
+      {:else}<p class="how">{single ? 'Listen and press the key for each character.' : 'Type what you hear, then press Done.'}</p>
       <p class="muted">
         You will hear {ROUND} {material === 'chars' ? 'characters' : material === 'words' && !fewWords ? 'words' : material === 'context' && !fewWords ? 'short phrases' : 'groups'} from {known.length <= 5 ? listed(known.map(nameOf)) : `your lesson's ${known.length} characters`}.
-        Replays don't change your score, and {strict() ? 'the answers appear at the end of the round.' : 'each answer shows right after you submit.'}
+        Replays don't change your score, and {strict() ? 'the answers appear at the end of the round.' : 'you see the right answer after each one.'}
         {material === 'context' && !fewWords ? 'Use the space key between words.' : ''}
       </p>{/if}
       {#if only}<p class="muted">This round plays only {listed(only.map(nameOf))}, so it doesn't count towards the next lesson.</p>
@@ -475,7 +475,7 @@
   {:else if stage === 'done' && result}
     {#snippet notes()}
       {#if !whole}<p>You answered {log.length} of {total} prompts.</p>
-      {:else if aside}<p>{repeat ? 'Repeating missed prompts' : only ? `A round with only ${listed(only.map(nameOf))}` : `A round weighted towards ${nameOf(favour!)}`} doesn't count towards the next lesson.</p>{/if}
+      {:else if aside}<p>{repeat ? 'Repeating missed prompts' : only ? `A round with only ${listed(only.map(nameOf))}` : `A round focused on ${nameOf(favour!)}`} doesn't count towards the next lesson.</p>{/if}
       {#if nextLevel && !session}<p>You can move on to {nextLevel.name}.</p>{/if}
       {#if tapered}<p>Your overall speed went up to {tapered} wpm. The gaps between characters are a little shorter.</p>{/if}
       {#if promoted}<p>Your comfort speed is now {settings.comfortWpm} wpm, and your stretch speed is {settings.stretchWpm} wpm.</p>{/if}
@@ -517,7 +517,7 @@
             {#if pairRows.length}<div class="heard two"><RhythmView rows={pairRows} labelWidth={32} height={14} unit={1.2 / speeds.charWpm} /></div>{/if}{/snippet}
         </Display>
       {:else if stage === 'paused'}
-        <Display label="Paused" meta="{speeds.charWpm} wpm"><p class="cue still">Paused</p><p class="muted">The same one plays again when you resume.</p></Display>
+        <Display label="Paused" meta="{speeds.charWpm} wpm"><p class="cue still">Paused</p><p class="muted">The same prompt plays again when you resume.</p></Display>
       {:else}
         <Display label={early ? 'Answer entered' : stage === 'playing' ? 'Receiving' : 'Type what you heard'} tone="rx" live={stage === 'playing'} meta="{speeds.charWpm} wpm">
           {#if stage === 'playing' && !typed.length}<p class="cue">Listen</p>{:else}<Typed {typed} />{/if}

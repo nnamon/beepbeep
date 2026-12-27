@@ -42,15 +42,15 @@
 {#snippet char(t: string)}{#if t === ' '}<span class="gap">gap</span>{:else if t}<span class:prosign={isProsign(t)}>{displayToken(t)}</span>{:else}<span class="none"></span>{/if}{/snippet}
 
 <div class="compare mono" class:long class:list style:--n={longest}>
-  <span class="visually-hidden">{how === 'typed' ? `It was ${spoken(want)}. You typed ${spoken(got)}.` : `BeepBeep read ${spoken(got)}. The text was ${spoken(want)}.`}</span>
-  {#if both}<span class="sides" aria-hidden="true"><span>{how === 'typed' ? 'Sent' : 'BeepBeep read'}</span><span>{how === 'typed' ? 'You typed' : 'Text to send'}</span></span>{/if}
+  <span class="visually-hidden">{how === 'typed' ? `It was ${spoken(want)}. You typed ${spoken(got)}.` : `Your sending was read as ${spoken(got)}. The text was ${spoken(want)}.`}</span>
+  {#if both}<span class="sides" aria-hidden="true"><span>{how === 'typed' ? 'Sent' : 'Decoded'}</span><span>{how === 'typed' ? 'You typed' : 'Text to send'}</span></span>{/if}
   <span class="words" aria-hidden={onunknown ? undefined : 'true'}>
     {#each words as w, i (i)}
       <span class="word">
         {#each w as c, k (k)}
           <span class="col" class:ok={c.ok}>
             {#if nth[i][k] >= 0 && how === 'sent' && onunknown}
-              <button type="button" class="big" onclick={() => onunknown(nth[i][k])} aria-label="Replay the character BeepBeep could not read">&#9675;</button>
+              <button type="button" class="big" onclick={() => onunknown(nth[i][k])} aria-label="Replay the unreadable character">&#9675;</button>
             {:else}<span class="big">{@render char(big(c) === UNKNOWN ? '\u25cb' : big(c))}</span>{/if}
             {#if both}<span class="small">{@render char(small(c) === UNKNOWN ? '\u25cb' : small(c))}</span>{/if}
           </span>

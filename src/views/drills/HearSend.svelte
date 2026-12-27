@@ -305,7 +305,7 @@
       <Segmented label="Material" bind:value={material} options={[{ value: 'characters', label: 'Characters' }, { value: 'words', label: 'Words' }]} />
       <p class="muted">
         Hear each character or word, then send it back. Start within 8 seconds, and pause or press Done when you finish.
-        {strict() ? 'In strict mode your results appear at the end of the round.' : 'You see what was read after each one.'} {course ? '' : `The first ${SET} play at ${settings.comfortWpm} wpm and the next ${SET} at ${settings.comfortWpm + 4} wpm.`}
+        {strict() ? 'Your results appear at the end of the round.' : 'You see what was read after each one.'} {course ? '' : `The first ${SET} play at ${settings.comfortWpm} wpm and the next ${SET} at ${settings.comfortWpm + 4} wpm.`}
       </p>
       {#if material === 'words' && !hasWords}<p class="muted">No words use only your lesson's characters yet. You will hear groups of characters instead.</p>{/if}
       <InputHelp />
@@ -313,7 +313,7 @@
   {:else if running}
     <div class="stage" aria-live="polite">
       {#if hold}
-        <Display label="Paused"><p class="cue">Paused</p><p class="muted">The same sound will play again when you resume.</p></Display>
+        <Display label="Paused"><p class="cue">Paused</p><p class="muted">The same prompt plays again when you resume.</p></Display>
       {:else if phase === 'listen'}
         <Display label="Receiving" tone="rx" live meta="{speedFor(i)} wpm"><p class="cue rx">Listen</p></Display>
       {:else if phase === 'send'}
@@ -324,11 +324,11 @@
           <Display><p class="cue muted">Next</p></Display>
         {:else}
           {#snippet rhythm()}<RhythmView rows={lastResult!.rows.map((r, k) => (k ? { ...r, played: played('std') } : r))} />{/snippet}
-          <Display foot={lastResult.ok ? undefined : rhythm} label={lastResult.ok ? 'Right' : 'BeepBeep read'} tone={lastResult.ok ? 'ok' : 'miss'}>
+          <Display foot={lastResult.ok ? undefined : rhythm} label={lastResult.ok ? 'Right' : 'Decoded'} tone={lastResult.ok ? 'ok' : 'miss'}>
             {#if lastResult.got}<Compare want={lastResult.want} got={lastResult.got} how="sent" />
               {#if !lastResult.ok}<p class="muted small">Your first answer is the one that counts.</p>{/if}
             {:else}
-              <p>BeepBeep didn't read any Morse.</p>
+              <p>No Morse came through.</p>
               <p class="muted">It was <span class="mono">{toks(lastResult.want).map((t) => displayToken(t.t)).join('')}</span></p>
             {/if}
           </Display>
@@ -342,7 +342,7 @@
           <li>
             <span class="num muted">{r.wpm}</span>
             <TokenText tokens={toks(r.want)} size="m" />
-            <span class={r.ok ? 'right' : 'wrong'}>{r.ok ? 'Right' : r.got ? `BeepBeep read ${toks(r.got).map((t) => displayToken(t.t)).join('')}` : 'BeepBeep heard no Morse'}</span>
+            <span class={r.ok ? 'right' : 'wrong'}>{r.ok ? 'Right' : r.got ? `Read as ${toks(r.got).map((t) => displayToken(t.t)).join('')}` : 'No Morse heard'}</span>
             <span class="replays">
               {#if r.marks.length}<button type="button" onclick={() => playMarks(r.marks)}>Replay mine</button>{/if}
               <button type="button" onclick={() => engine.playText(r.want, { charWpm: r.wpm, pitch: settings.pitch })}>Play standard</button>

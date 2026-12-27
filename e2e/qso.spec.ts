@@ -281,7 +281,7 @@ test('leaving while the station sends: Resume plays its transmission again, then
   expect(await playing(page)).toBe(0);
   await page.getByRole('link', { name: 'QSO', exact: true }).first().click();
   await expect(status(page)).toHaveText(/Paused/);
-  await expect(page.getByText('after their last transmission plays again')).toBeVisible();
+  await expect(page.getByText('Their last transmission plays again when you resume.')).toBeVisible();
   await page.getByRole('button', { name: 'Resume' }).click();
   await expect(status(page)).toHaveText(/Station sending/);
   expect(await playing(page)).toBeGreaterThan(0);

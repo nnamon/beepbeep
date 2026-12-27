@@ -33,7 +33,7 @@ export function firstMistake(want: string, got: string, how: 'typed' | 'sent'): 
   const all = compareWords(want, got).flatMap((w, i, ws) => (i < ws.length - 1 ? [...w, { want: ' ', got: ' ', ok: true }] : w));
   const wrong = all.filter((c) => !c.ok);
   if (!wrong.length) return '';
-  if (!textTokens(got).length) return how === 'typed' ? 'You typed nothing.' : "BeepBeep didn't read any Morse.";
+  if (!textTokens(got).length) return how === 'typed' ? 'You typed nothing.' : 'No Morse was read.';
   const at = all.indexOf(wrong[0]);
   const c = wrong[0];
   const name = nameOf;
@@ -49,7 +49,7 @@ export function firstMistake(want: string, got: string, how: 'typed' | 'sent'): 
   else if (!c.want) text = `There was an extra ${c.got === UNKNOWN ? 'sound' : name(c.got)}${place}.`;
   else if (c.want === ' ') text = `There was ${a(c.got)} where the gap${place} should be.`;
   else if (c.got === ' ') text = `There was a gap where ${a(c.want)} should be.`;
-  else if (c.got === UNKNOWN) text = `The ${name(c.want)} could not be read.`;
+  else if (c.got === UNKNOWN) text = `The ${name(c.want)} couldn't be read.`;
   else text = how === 'typed' ? `You typed ${a(c.got)} instead of ${a(c.want)}.` : `Your ${name(c.want)} was read as ${a(c.got)}.`;
   const more = wrong.length - 1;
   return more ? `${text} There ${more === 1 ? 'is 1 other difference' : `are ${more} other differences`}.` : text;

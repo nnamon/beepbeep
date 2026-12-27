@@ -85,7 +85,7 @@ const STATES: { name: string; route: string; set?: Record<string, unknown>; go: 
       const prompt = (await page.locator('.block').first().locator('p').first().innerText()).trim();
       await keySpace(page, prompt.slice(0, -1), 15);
       await page.getByRole('button', { name: 'Done' }).click();
-      await expect(page.getByText('BeepBeep read', { exact: true }).first()).toBeVisible();
+      await expect(page.getByText('Decoded', { exact: true }).first()).toBeVisible();
     },
   },
   {

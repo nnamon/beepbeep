@@ -34,10 +34,10 @@ describe('spacing slips are spacing, not missing parts', () => {
   it('one word split in two', () => {
     const call = checkSend('W1AW DE 9V1 NE 9V1 NE K', step('answer-cq', 0).slots);
     expect(call.result).toBe('almost');
-    expect(call.notes).toEqual(['9V1NE came out as 9V1 NE: a gap inside it was as long as a word space, so keep its characters closer together.']);
+    expect(call.notes).toEqual(["9V1NE came out as 9V1 NE: keep its characters closer together so the gap inside doesn't read as a word space."]);
     const report = checkSend('UR RST 5 79 5 79', step('send-over', 2).slots);
     expect(report.result).toBe('almost');
-    expect(report.notes).toEqual(['579 came out as 5 79: a gap inside it was as long as a word space, so keep its characters closer together.']);
+    expect(report.notes).toEqual(["579 came out as 5 79: keep its characters closer together so the gap inside doesn't read as a word space."]);
     const sk = checkSend('TNX BOB 73 W1AW DE 9V1NE S K', step('sign-off', 0).slots);
     expect(sk.result).toBe('almost');
     expect(sk.notes).toEqual(['SK came out as S K: send it as one character, with no gap inside.']);
@@ -83,8 +83,8 @@ describe('natural input gives no false notes', () => {
     expect(checkSend('BK TU 6NN SINGAPORE SINGAPORE BK', step('pota', 1).slots).notes).toEqual(['Report: you sent 6NN, but the first digit, readability, goes from 1 to 5.']);
   });
   it('a split number or callsign says characters; a split word says letters', () => {
-    expect(checkSend('UR RST 5 79 5 79', step('send-over', 2).slots).notes).toEqual(['579 came out as 5 79: a gap inside it was as long as a word space, so keep its characters closer together.']);
-    expect(checkSend('C Q CQ CQ DE 9V1NE 9V1NE K', step('call-cq', 0).slots).notes).toEqual(['CQ came out as C Q: a gap inside it was as long as a word space, so keep its letters closer together.']);
+    expect(checkSend('UR RST 5 79 5 79', step('send-over', 2).slots).notes).toEqual(["579 came out as 5 79: keep its characters closer together so the gap inside doesn't read as a word space."]);
+    expect(checkSend('C Q CQ CQ DE 9V1NE 9V1NE K', step('call-cq', 0).slots).notes).toEqual(["CQ came out as C Q: keep its letters closer together so the gap inside doesn't read as a word space."]);
   });
 });
 

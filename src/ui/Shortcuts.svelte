@@ -11,7 +11,7 @@
       ['Enter', 'Start a drill or a round, check your answer, or go to the next question.'],
       ['Esc', 'Stop what is running, keeping your score so far where the drill is scored. Leaves the drill when nothing is running.'],
       ['Alt + R', 'Replay the sound while you type an answer.'],
-      ['R', 'Replay after an answer in Copy drill, Callsign and word sprint or Hear it, send it. In Send drill it replays what you sent.'],
+      ['R', 'Replay after an answer in Copy drill, Callsign and word sprint, Pocket or Hear it, send it. In Send drill it replays what you sent.'],
       ['A', 'Send it again in Send drill and Hear it, send it.'],
       ['+  =  *  %  (  &', 'Type a prosign (letters sent as one character) in an answer: AR, BT, SK, BK, KN and AS, in that order.'],
       ['B', 'Play your sending, then the standard, in Send drill.'],

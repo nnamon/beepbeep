@@ -68,7 +68,7 @@ function unstray(w: string): string[] {
   return out;
 }
 
-const times = (n: number) => (n === 2 ? 'twice' : n === 3 ? 'three times' : `${n} times`);
+const times = (n: number) => (n === 2 ? 'twice' : `${n} times`);
 const cap = (s: string) => `${s[0].toUpperCase()}${s.slice(1)}`;
 
 function listed(parts: string[]): string {
@@ -280,7 +280,7 @@ export function checkSend(text: string, slots: Slot[]): Verdict {
         notes.push(
           PROSIGNS.has(joined)
             ? `${joined} came out as ${parts.join(' ')}: send it as one character, with no gap inside.`
-            : `${joined} came out as ${parts.join(' ')}: a gap inside it was as long as a word space, so keep its ${/^[A-Z]+$/.test(joined) ? 'letters' : 'characters'} closer together.`,
+            : `${joined} came out as ${parts.join(' ')}: keep its ${/^[A-Z]+$/.test(joined) ? 'letters' : 'characters'} closer together so the gap inside doesn't read as a word space.`,
         );
         break;
       }

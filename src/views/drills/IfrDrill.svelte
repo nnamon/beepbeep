@@ -187,7 +187,7 @@
     <Keyboard {onkey} showDone={false} keys={level.known} actions={keysDrawn() ? undefined : stopper} />
   {:else if result}
     {#snippet notes()}
-      {#if rec !== null && result!.missRuns.length}<p>After a mistake, you missed an average of {rec.toFixed(1)} {rec === 1 ? 'character' : 'characters'} before you caught up.</p>{/if}
+      {#if rec !== null && result!.missRuns.length}<p>After a mistake, you missed an average of {rec.toFixed(1)} characters before you caught up.</p>{/if}
       {#if result!.unrecovered}<p>You missed the last {result!.unrecovered === 1 ? 'character' : `${result!.unrecovered} characters`}.</p>{/if}
       {#if result!.extra}<p>You also typed {result!.extra} extra {result!.extra === 1 ? 'character' : 'characters'}.</p>{/if}
       {#if tapered}<p>Your overall speed for drills with extra spacing went up to {tapered} wpm.</p>{/if}

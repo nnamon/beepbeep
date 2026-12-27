@@ -13,8 +13,8 @@ describe('Radio wording', () => {
 
   it('says how many signals are read at the same time', () => {
     expect(channels).toBe(8);
-    expect(read('src/views/Radio.svelte')).toContain(`BeepBeep reads up to ${channels} signals at the same time.`);
-    expect(read('src/views/Guide.svelte')).toContain(`It reads up to ${channels} signals at the same time.`);
+    expect(read('src/views/Radio.svelte')).toContain(`Radio reads up to ${channels} signals at once`);
+    expect(read('src/views/Guide.svelte')).toContain(`up to ${channels} signals at once`);
     expect(read('README.md')).toContain(`up to ${channels} signals at the same time`);
     expect(read('README.md')).toContain(`At most ${channels} channels run at once.`);
   });
@@ -22,7 +22,7 @@ describe('Radio wording', () => {
   it('says how close two stations can be before they are read as one signal', () => {
     expect(findTuning.mergeHz).toBe(25);
     expect(SAME_HZ).toBe(findTuning.mergeHz);
-    expect(read('src/views/Radio.svelte')).toContain(`Signals less than ${findTuning.mergeHz} Hz apart count as one.`);
+    expect(read('src/views/Radio.svelte')).toContain(`signals less than ${findTuning.mergeHz} Hz apart count as one.`);
     expect(read('AGENTS.md')).toContain(`Two stations less than ${findTuning.mergeHz} Hz apart are one signal.`);
     expect(read('README.md')).toContain(`Tones closer than ${findTuning.mergeHz} Hz share a channel.`);
   });

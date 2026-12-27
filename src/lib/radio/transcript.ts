@@ -161,10 +161,10 @@ export class Transcript {
     return n;
   }
 
-  /** Signals the source lists now with any text: those Clear takes off the screen. */
+  /** Signals with any text, those the source no longer lists included: Save writes them all, and Clear deletes them all. */
   get signals(): number {
     let n = 0;
-    for (const e of this.entries.values()) if (e.listed && (e.size || e.pendingSize)) n++;
+    for (const e of this.entries.values()) if (e.size || e.pendingSize) n++;
     return n;
   }
 

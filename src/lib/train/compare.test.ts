@@ -35,12 +35,12 @@ describe('an answer beside what it should have been', () => {
     expect(firstMistake('KM', 'EKM', 'typed')).toBe('There was an extra E at the start.');
     expect(firstMistake('CQ DE', 'CQDE', 'sent')).toBe('The gap between words after Q was missing.');
     expect(firstMistake('CQ', 'C Q', 'sent')).toBe('There was an extra gap after C.');
-    expect(firstMistake('KM', `K${UNKNOWN}`, 'sent')).toBe('The M could not be read.');
+    expect(firstMistake('KM', `K${UNKNOWN}`, 'sent')).toBe("The M couldn't be read.");
     expect(firstMistake('DE <AR>', 'DE K', 'typed')).toBe('You typed K instead of AR.');
     expect(firstMistake('.', 'Q', 'typed')).toBe('You typed Q instead of a full stop.');
     expect(firstMistake('K?', 'K', 'typed')).toBe('The question mark at the end was missing.');
     expect(firstMistake('K', '', 'typed')).toBe('You typed nothing.');
-    expect(firstMistake('K', '', 'sent')).toBe("BeepBeep didn't read any Morse.");
+    expect(firstMistake('K', '', 'sent')).toBe('No Morse was read.');
     expect(firstMistake('KMR', 'QMS', 'typed')).toBe('You typed Q instead of K. There is 1 other difference.');
     expect(firstMistake('KMRS', 'QMUA', 'typed')).toBe('You typed Q instead of K. There are 2 other differences.');
   });

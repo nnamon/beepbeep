@@ -124,8 +124,8 @@
       { id: 'stretch', name: 'Stretch session', text: `Copy a round at your stretch speed, ${settings.stretchWpm} wpm.`, href: href('practice', 'copy', 'stretch') },
     ] },
     { group: 'Send', items: [
-      { id: 'live', name: 'Live decoder', text: strict() ? 'Send anything you like and see what BeepBeep read after you pause.' : 'Send anything you like and watch what BeepBeep reads.' },
-      { id: 'send', name: 'Send drill', text: 'Send the text on screen and compare it with what BeepBeep reads.' },
+      { id: 'live', name: 'Live decoder', text: strict() ? 'Send anything you like and see what was read after you pause.' : 'Send anything you like and watch it decode live.' },
+      { id: 'send', name: 'Send drill', text: 'Send the text on screen and see how it reads back.' },
     ] },
   ]);
 </script>

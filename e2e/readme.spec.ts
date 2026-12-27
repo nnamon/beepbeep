@@ -114,7 +114,7 @@ test.describe('desktop', () => {
       // Letters run a little close, as they often do: the review names it.
       await key(page, prompt, 18, 2.2);
       await page.getByRole('button', { name: /Done/ }).click();
-      await expect(page.getByText('BeepBeep read', { exact: true }).first()).toBeVisible();
+      await expect(page.getByText('Decoded', { exact: true }).first()).toBeVisible();
       await page.waitForTimeout(400);
       await shot(page, 'send-drill', theme);
     });
@@ -202,7 +202,7 @@ test.describe('phone, microphone', () => {
       // Talking before the keying starts can lock the search onto a voice for a while; wait for the tone.
       await expect(page.getByText(/Heard at 6\d\d/)).toBeVisible({ timeout: 45_000 });
       // The README says it has read 2 Vs.
-      await expect(page.getByText(/BeepBeep read\s*V\s?V/).first()).toBeVisible({ timeout: 45_000 });
+      await expect(page.getByText(/Decoded\s*V\s?V/).first()).toBeVisible({ timeout: 45_000 });
       // From "Your tone" down: the device list above names the test's fake microphone.
       await page.getByRole('heading', { name: 'Your tone' }).evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 24));
       await page.waitForTimeout(300);

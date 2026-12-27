@@ -345,7 +345,7 @@
             <span class="mono big" class:prosign={isProsign(detail.t)}>{displayToken(detail.t)}</span>
             <p>
               {#if detail.r}You copied {Math.round(detail.r.accuracy * detail.r.n)} of {detail.r.n} right ({pct(detail.r.accuracy)}){detail.r.value ? `, averaging ${(detail.r.value / 1000).toFixed(1)} seconds` : ''}.{:else}You haven't copied this character in the last {days} days.{/if}
-              {#if detail.x}When you sent it, {Math.round(detail.x.accuracy * detail.x.n)} of {detail.x.n} were read correctly ({pct(detail.x.accuracy)}).{:else}You haven't sent this character in the last {days} days.{/if}
+              {#if detail.x}When you sent it, {Math.round(detail.x.accuracy * detail.x.n)} of {detail.x.n} came through right ({pct(detail.x.accuracy)}).{:else}You haven't sent this character in the last {days} days.{/if}
               {#if detail.mix}You mix it up most with <span class="mono">{nameOf(detail.mix)}</span>.{/if}
               {#if detail.from}It is introduced in <a href={href('practice', 'lessons', encodePart(detail.from.id))}>{detail.from.name}</a>.{/if}
             </p>

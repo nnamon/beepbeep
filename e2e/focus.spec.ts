@@ -157,12 +157,12 @@ test('a new user sends with what the device has, and starts by listening', async
 test('Spot the new character: the pad is there from the start, and Stop leaves the round', async ({ page }) => {
   await settings(page, { ...BASE });
   await page.goto('./#/practice/familiarity');
-  await page.getByRole('button', { name: 'Play' }).click();
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
   const pad = page.locator('button.tap');
   await expect(pad).toBeVisible();
   await expect(pad).toHaveAttribute('aria-disabled', 'true');
   await page.getByRole('button', { name: 'Stop' }).click();
-  await expect(page.getByRole('button', { name: 'Play' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeVisible();
 });
 
 test('Pocket: a custom set needs 2, presets fill it, and Back leads out', async ({ page }) => {
@@ -208,7 +208,7 @@ test('Progress: a tile shows what is known about its character', async ({ page }
   const tile = page.locator('.heat button').first();
   await tile.click();
   await expect(tile).toHaveAttribute('aria-expanded', 'true');
-  await expect(page.locator('#char-detail')).toContainText(/You copied \d+ of \d+ correctly/);
+  await expect(page.locator('#char-detail')).toContainText(/You copied \d+ of \d+ right/);
   await expect(page.locator('#char-detail').getByRole('button', { name: 'Hear it' })).toBeVisible();
   // Nothing on the screen scrolls sideways on a phone.
   if (phone(page)) expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);

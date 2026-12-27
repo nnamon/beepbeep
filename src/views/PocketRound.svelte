@@ -535,11 +535,11 @@
   {#if phase === 'ready'}
     <div class="intro">
       {#if kept}
-        <p class="how">You answered {kept.log.length} of {kept.repeat?.length ?? ROUND} questions before you left this round.</p>
-        <p class="muted">You can carry on with the next question, or start again. Starting again drops the answers you gave.</p>
+        <p class="how">You answered {kept.log.length} of {kept.repeat?.length ?? ROUND} questions before leaving.</p>
+        <p class="muted">Resume where you left off, or start again to clear those answers.</p>
       {:else}
-        <p class="how">{single ? 'Listen, then press the key for what you heard.' : 'Listen, type what you heard, then press Done.'}</p>
-        <p class="muted">There are {ROUND} questions{stage === 'characters' ? ` from the ${level.known.length} characters in your lessons so far` : ''}.{stage === 'phrases' ? ' Use the space key between words.' : ''}</p>
+        <p class="how">{single ? 'Listen and press the key for each character.' : 'Type what you hear, then press Done.'}</p>
+        <p class="muted">This round has {ROUND} questions{stage === 'characters' ? `, using the ${level.known.length} characters from your lessons so far` : ''}.{stage === 'phrases' ? ' Use the space key between words.' : ''}</p>
       {/if}
     </div>
   {:else if phase === 'loading'}
@@ -615,7 +615,7 @@
 
   {#snippet footer()}
     {#if phase === 'ready'}
-      {#if kept}<Button kind="primary" onclick={carryOn} hint="Enter">Resume round</Button><Button onclick={() => begin()}>Start again</Button>
+      {#if kept}<Button kind="primary" onclick={carryOn} hint="Enter">Resume</Button><Button onclick={() => begin()}>Start again</Button>
       {:else}<Button kind="primary" onclick={() => begin()} hint="Enter">Start</Button>{/if}
     {:else if phase === 'empty'}
       {#if stage === 'custom'}<Button kind="primary" href={href('pocket', 'custom')}>Edit custom set</Button>

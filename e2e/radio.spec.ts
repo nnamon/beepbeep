@@ -13,7 +13,7 @@ async function listen(page: Page, extra: Record<string, unknown> = {}) {
   await instrument(page);
   await settings(page, { ...BASE, input: 'mic', ...extra });
   await page.goto('./#/radio');
-  await expect(page.getByText("Connect your radio's audio to the microphone")).toBeVisible();
+  await expect(page.getByText("Plug your radio into the microphone input")).toBeVisible();
   await page.getByRole('button', { name: 'Start' }).click();
   await expect(box(page)).toContainText('PARIS PARIS', { timeout: 20_000 });
 }
@@ -27,7 +27,7 @@ test('decodes PARIS and follows it at its pitch and speed', async ({ page }) => 
   expect(Math.abs(hz - 650), `pitch ${hz} Hz`).toBeLessThan(20);
   await expect(line).toContainText(/\b(19|20|21) wpm/, { timeout: 10_000 });
   // One station: nothing else is listed.
-  await expect(page.getByText("BeepBeep hasn't heard another signal yet.")).toBeVisible();
+  await expect(page.getByText("No other signals have been heard yet.")).toBeVisible();
   // The signal bar shows the microphone listening, with no pitch (there may be many signals) and no speed of yours.
   const bar = page.getByRole('link', { name: /Open input setup/ }).first();
   await expect(bar).toContainText('Listening');
@@ -101,7 +101,7 @@ test('Copy text copies the followed signal, and Save writes every signal with ti
   expect(lines[1]).toMatch(/^Saved on \d+ \w+ \d{4} at \d\d:\d\d\. Times are this device's local time\.$/);
   // A line on the circle for an unreadable sound comes next, when there is one.
   const head = lines.findIndex((l) => l.startsWith('Signal at'));
-  expect(lines.slice(2, head)).toEqual(file.includes('○') ? ['○ marks a sound BeepBeep could not read as a character.', ''] : ['']);
+  expect(lines.slice(2, head)).toEqual(file.includes('○') ? ['○ marks a character that could not be read.', ''] : ['']);
   expect(lines[head]).toMatch(/^Signal at 6\d\d Hz, (\d+ wpm|speed not measured), first heard at \d\d:\d\d$/);
   expect(lines[head + 1]).toMatch(/^\d\d:\d\d {2}PARIS PARIS/);
   // The browser may still ask, so the sentence says the file was handed over, and where to look.
@@ -131,7 +131,7 @@ test('the microphone blocked: a plain sentence, and Start works again', async ({
   await page.getByRole('button', { name: 'Start' }).click();
   await expect(page.getByRole('status').filter({ hasText: "The microphone is blocked. Allow it in the browser's site settings, then try again." })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Start' })).toBeEnabled();
-  await expect(page.getByText("Connect your radio's audio to the microphone")).toBeVisible();
+  await expect(page.getByText("Plug your radio into the microphone input")).toBeVisible();
 });
 
 test('at 360 px: no sideways scrolling, five tabs that fit, and nothing under the tab bar', async ({ page }) => {
@@ -192,7 +192,7 @@ test('before Start: the instructions are plain text, with no reading box', async
   ]) {
     await page.setViewportSize(size);
     await page.goto('./#/radio');
-    const intro = page.getByText("Connect your radio's audio to the microphone");
+    const intro = page.getByText("Plug your radio into the microphone input");
     await expect(intro).toBeVisible();
     await expect(page.locator('main .box')).toHaveCount(0);
     expect(await intro.evaluate((p) => getComputedStyle(p).fontSize)).toBe(size.width >= 861 ? '16px' : '15px');
@@ -245,7 +245,7 @@ for (const theme of ['dark', 'light'] as const) {
       await instrument(page);
       await settings(page, { ...BASE, input: 'mic', theme });
       await page.goto('./#/radio');
-      await expect(page.getByText("Connect your radio's audio to the microphone")).toBeVisible();
+      await expect(page.getByText("Plug your radio into the microphone input")).toBeVisible();
       // The signal bar shows no pitch on Radio before Start.
       await expect(page.getByRole('link', { name: /Open input setup/ }).first()).toContainText('Mic off');
       await page.screenshot({ path: `test-results/screens/radio-${size.name}-${theme}-before-start.png` });

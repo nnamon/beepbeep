@@ -308,7 +308,7 @@
         <span class="muted">{outcome === 'before' ? 'You answered in time.' : outcome === 'late' ? 'Time ran out.' : `You typed ${displayToken(pressed)}.`}</span>
       {:else if hold}
         <span class="big">Paused</span>
-        <span class="muted">If you haven't answered yet, the same character will play again when you resume.</span>
+        <span class="muted">If you haven't answered yet, the same character plays again when you resume.</span>
       {:else if entered}
         <TokenText tokens={[{ t: entered }]} size="display" />
         <span class="muted">{strict() ? 'Your results appear at the end.' : 'Your answer will be checked when the sound ends.'}</span>

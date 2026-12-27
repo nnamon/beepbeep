@@ -475,8 +475,7 @@
       <a class="sim" href={href('qso')}>Go to the QSO simulator</a>
     </div>
     <p class="lead">
-      A QSO is a contact between two stations. Listen to the other station, then type or key your reply. Each
-      one is checked before you go on.
+      A QSO is a contact between two stations. Listen to the other station, then type or key your reply and check each step as you go.
     </p>
 
     <div class="you" class:slim={ready && !editing}>
@@ -541,10 +540,10 @@
     {:else if !steps.length}
       <p class="lead">{lesson.summary}</p>
       <div class="speeds"><SpeedSteps /></div>
-      <p class="muted">You can repeat a reply before moving on.</p>
+      <p class="muted">You can try any reply again before moving on.</p>
     {:else if finished}
       {@const at = LESSONS.findIndex((l) => l.id === lesson.id)}
-      {#snippet notes()}<p>You finished this lesson.</p>{#if settings.qsoInput === 'type'}<p>In the QSO simulator you key your replies with a Morse key, the Touch key or the keyboard.</p>{/if}{/snippet}
+      {#snippet notes()}{#if settings.qsoInput === 'type'}<p>In the QSO simulator you key your replies with a Morse key, the Touch key or the keyboard.</p>{/if}{/snippet}
       <RoundEnd
         items={[{ label: 'Right on the first try', value: `${firstTry} of ${checked}`, tone: firstTry === checked ? 'ok' : '' }]}
         lesson={LESSONS[at + 1] ? { label: `Next: ${LESSONS[at + 1].name}`, href: href('qso', 'learn', LESSONS[at + 1].id) } : { label: 'Try this in a QSO', href: tryIt }}
@@ -561,7 +560,7 @@
         {#if step.play}<div><Button onclick={() => play(step.play!)}>{played ? 'Play again' : 'Play'}</Button></div>{/if}
       {:else if step.kind === 'listen'}
         <div aria-live="polite">
-          <Display label={revealed ? 'What they sent' : sounding ? 'Receiving' : played ? 'Write down what you heard' : 'The other station'} tone="rx" live={sounding} meta="{receiveSpeeds().charWpm} wpm" tall={false}>
+          <Display label={revealed ? 'What they sent' : sounding ? 'Receiving' : played ? 'Type what you heard' : 'The other station'} tone="rx" live={sounding} meta="{receiveSpeeds().charWpm} wpm" tall={false}>
             {#if revealed}<TokenText tokens={textTokens(step.play).map((t) => ({ t }))} size="l" />
             {:else}<p class="cue">{sounding ? 'Listen' : played ? 'Finished' : 'Press Play'}</p>{/if}
           </Display>
@@ -617,16 +616,16 @@
           {#snippet tape()}<KeyTape live={() => live} />{/snippet}
           <div class="keyed" aria-live="polite">
             <Display
-              label={verdict ? 'BeepBeep read' : keyed.length && !strict() ? 'Sending' : 'Start sending'}
+              label={verdict ? 'Decoded' : keyed.length && !strict() ? 'Sending' : 'Start sending'}
               tone={verdict ? (verdict.result === 'pass' ? 'ok' : 'miss') : 'tx'}
               live={!verdict && signal.keyDown}
               meta={verdict ? '' : `${settings.sendWpm} wpm`}
               foot={!verdict && !strict() ? tape : undefined}
             >
             {#if verdict || !strict()}
-              {#if keyed.length}<TokenText tokens={keyed} size="l" />{:else}<p class="muted">Send your reply. BeepBeep checks it {settings.overTimeout} seconds after you stop, or when you press Done.</p>{/if}
+              {#if keyed.length}<TokenText tokens={keyed} size="l" />{:else}<p class="muted">Send your reply, then press Done or pause for {settings.overTimeout} seconds.</p>{/if}
             {:else}
-              <p class="muted">Send your reply. What BeepBeep read appears after you finish.</p>
+              <p class="muted">Send your reply. What was read appears after you finish.</p>
             {/if}
             </Display>
           </div>

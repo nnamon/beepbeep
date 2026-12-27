@@ -131,7 +131,7 @@ test('Hear it, send it: a slow sender is not cut off, and a miss waits for Next'
   // About 12 seconds of keying at 5 wpm.
   await keySpace(page, 'QQQQ', 5);
   await expect(page.getByRole('button', { name: /^Next/ })).toBeVisible({ timeout: 10_000 });
-  await expect(page.locator('.stage')).toContainText('BeepBeep read Q Q Q Q');
+  await expect(page.locator('.stage')).toContainText('Decoded Q Q Q Q');
   await page.waitForTimeout(4000);
   await expect(page.getByRole('button', { name: /^Send it again/ })).toBeVisible();
   await page.getByRole('button', { name: /^Next/ }).click();
@@ -186,7 +186,7 @@ test('Setup: the input can be tried before calibrating', async ({ page }) => {
   await instrument(page);
   await settings(page, { ...BASE, ...KOCH, sendWpm: 15 });
   await page.goto('./#/setup');
-  await expect(page.getByText('Hold Space to test it.')).toBeVisible();
+  await expect(page.getByText('Hold Space on the keyboard to test it.')).toBeVisible();
   // Opened by its address, so the browser keeps sound off until a press.
   await page.keyboard.press('Space');
   await page.waitForTimeout(3000);
@@ -227,7 +227,7 @@ test('Your text: a file with nothing to play is refused, and a good one shows wh
   await page.getByRole('radio', { name: 'Your text' }).click();
   const file = (text: string) => page.locator('input[type="file"]').setInputFiles({ name: 'words.txt', mimeType: 'text/plain', buffer: Buffer.from(text) });
   await file('\n  \n');
-  await expect(page.getByText('That file has no characters BeepBeep can play. Nothing was saved.')).toBeVisible();
+  await expect(page.getByText('That file has no playable Morse characters. Nothing was saved.')).toBeVisible();
   await file('TNX FER CALL');
   await expect(page.locator('.preview')).toHaveText('TNX');
   await expect(page.getByText('BeepBeep will play 3 words, one at a time')).toBeVisible();

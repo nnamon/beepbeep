@@ -34,7 +34,7 @@ test('Copy drill: Next lesson moves the drill on to the new lesson', async ({ pa
   await instrument(page);
   await settings(page, { ...BASE, track: 'koch', level: { koch: 'koch-1', licw: 'licw-bc1-REA' } });
   await page.goto('./#/practice/copy/groups');
-  await expect(page.locator('.intro')).toContainText('groups made from K and M');
+  await expect(page.locator('.intro')).toContainText('groups from K and M');
   await copyRound(page, 'right');
   await page.getByRole('button', { name: 'Next lesson' }).click();
   await expect(page.locator('.eyebrow')).toContainText('Lesson 2');
@@ -242,7 +242,7 @@ test('Head copy: one letter is not a copy of a name', async ({ page }) => {
   await instrument(page);
   await settings(page, { ...BASE, track: 'koch', charWpm: 40, effectiveWpm: 40 });
   await page.goto('./#/practice/head-copy');
-  await page.getByRole('button', { name: 'Play' }).click();
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Check' })).toBeVisible({ timeout: 60_000 });
   const sent = (await played(page)).filter((p) => p.kind === 'cw')[0].text;
   const name = /NAME HR IS (\S+)/.exec(sent)?.[1] ?? '';

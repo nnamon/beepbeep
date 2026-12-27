@@ -50,7 +50,7 @@ Progress: focus areas, speed trends over time, and per-character copy accuracy.
 | Radio | Decode live Morse off a radio, up to 8 signals at the same time, with one followed in large text and the rest listed by pitch. Copy any signal or save a timestamped .txt transcript |
 | LICW exercises | Syllabus exercises for BC1 to BC3, INT 1 to 3, ADV 1 to 3, TTR+ and OverLearn: familiarity, recognition, TTR, VET and VST, groups, Speed Racing, CW-voice-CW and more, at each stage's speeds |
 
-Practice opens on Today's checklist for your lesson, scaled to your session length. Press Start to open the first step, and a bar above each drill takes you to the next one as steps tick off automatically.
+Practice opens on Today's checklist for your lesson, scaled to your session length. Press Start to open the first step, and finishing a step offers the next one straight from the results screen as steps tick off automatically.
 
 BeepBeep supports 2 course tracks: classic Koch order (K M R S U…) and the LICW Beginners Carousel (BC1, BC2), where class students can start at the lesson they joined. LICW strict mode follows the LICW Method Guide: it hides rhythm drawings and the character reference, holds written answers until the end of scored copying rounds, shows decoded sending only after you pause, and hides the paddle options in BC1 and BC2.
 

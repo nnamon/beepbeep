@@ -29,7 +29,7 @@
 
   const FIRST = [
     { name: 'Learn your first characters', what: 'Choose a lesson, hear its new characters and copy them.', to: ['practice'], go: 'Open Practice' },
-    { name: 'Practise sending', what: 'Send short words with your key, the touch key or the space bar, and see what BeepBeep reads.', to: ['practice', 'send'], go: 'Open Send drill' },
+    { name: 'Practise sending', what: 'Send short words with your key, the touch key or the space bar, and see how they read back.', to: ['practice', 'send'], go: 'Open Send drill' },
     { name: 'Learn how to make a contact', what: 'Work through a contact with another station, one reply at a time.', to: ['qso', 'learn'], go: 'Open Learn QSOs' },
   ];
 
@@ -136,7 +136,7 @@
   <div class="block">
     <h2 id="guide-lessons" tabindex="-1">Lessons</h2>
     <ul>
-      <li>Pressing Start on Practice opens the first step of today's checklist. As you finish each step, a button above the drill takes you to the next one.</li>
+      <li>Pressing Start on Practice opens the first step of today's checklist. When you finish a step, the button for the next one appears on screen.</li>
       <li>Most drills use your lesson's characters, while QSOs use full contacts and some drills take your own text. Switch lessons with the arrows on Practice or Pocket, or pick any lesson in All lessons.</li>
       <li>Score at least 90% on Koch, or 80% on LICW, in a full Copy drill or Pocket Characters round to be offered the next lesson.</li>
       <li>Koch lessons add 1 character at a time, starting with 2. LICW lessons add up to 3 characters at a time across BC1 and BC2. If you are in an LICW class, turn on In an LICW class in Settings to start the carousel where you joined.</li>

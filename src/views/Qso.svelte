@@ -840,7 +840,7 @@
 
     {#if stage === 'running' && turn === 'you' && !strict()}
       <div class="over" aria-live="polite">
-        <div class="heads"><span class="label">What BeepBeep reads</span><span class="muted small">You are <span class="mono">{you.call.trim().toUpperCase()}</span></span></div>
+        <div class="heads"><span class="label">Decoded</span><span class="muted small">You are <span class="mono">{you.call.trim().toUpperCase()}</span></span></div>
         <!-- On a short screen only the newest lines show. -->
         <div class="said">{#if overTokens.length}<TokenText tokens={overTokens} size="l" />{:else}<p class="muted">What you send appears here.</p>{/if}</div>
         <KeyTape live={() => live} />
@@ -851,8 +851,7 @@
       <p class="note">Enter what you copied, then press Score. Replay last plays the station's last reply.</p>
     {:else if stage === 'paused'}
       <p class="note">
-        This QSO paused while you were away. Press Resume to pick up where you left off{interrupted ? ' (their last transmission will play again first)' : ''},
-        or Stop to end it and see your results.
+        This QSO paused while you were away.{interrupted ? ' Their last transmission plays again when you resume.' : ''}
       </p>
     {/if}
 
@@ -912,7 +911,7 @@
       </div>
       {#if stage !== 'ended'}
         <aside class="side">
-          <h3>{working ? `Copy what ${working} sends` : format === 'pileup' ? 'Copy the station you work' : 'Write down what you hear'}</h3>
+          <h3>{working ? `Copy what ${working} sends` : format === 'pileup' ? 'Copy the station you work' : 'Copy what you hear'}</h3>
           <div class="copy">
             {#each fields as f (f)}
               <label class:coming={coming(f)}><span class="label">{LABEL[f]}{#if coming(f)}<span class="now">{coming(f)}</span>{/if}</span><input class="mono" bind:value={copied[f]} autocapitalize="characters" autocomplete="off" spellcheck="false" /></label>

@@ -50,7 +50,7 @@ test('before Start, the signal bar on Radio shows no pitch from the detector for
   await expect(bar).toContainText(/\d+ Hz/, { timeout: 20_000 });
   await page.getByRole('link', { name: 'Radio' }).first().click();
   await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
-  await expect(page.getByText("Connect your radio's audio to the microphone")).toBeVisible();
+  await expect(page.getByText("Plug your radio into the microphone input")).toBeVisible();
   await page.waitForTimeout(15_000);
   const tracks = await liveTracks(page);
   const barText = await bar.innerText();
@@ -311,7 +311,7 @@ test('24 signals: the list, Clear asks first, and the page at 360 px', async ({ 
     page: document.documentElement.scrollHeight,
   }));
   await page.screenshot({ path: shot('24-signals-360-full'), fullPage: true });
-  const note = (await page.locator('.side p').allInnerTexts()).find((t) => /no longer listed/.test(t)) ?? '';
+  const note = (await page.locator('.side p').allInnerTexts()).find((t) => /no longer appear/.test(t)) ?? '';
   await page.getByRole('button', { name: 'Clear' }).click();
   observe(`Clear asked: ${JSON.stringify(dialogs)}; on screen: "${note}"; page height ${m.page} px`);
   expect(n).toBeGreaterThanOrEqual(20);
@@ -320,14 +320,13 @@ test('24 signals: the list, Clear asks first, and the page at 360 px', async ({ 
   expect(dialogs).toHaveLength(1);
   // The question counts what Clear removes: the signals on screen, and those no longer listed whose text Save still has.
   const q = dialogs[0].match(
-    /^Clear all (\d+) signals(?: \((\d+) on screen\)\? (\d+) earlier signals? (?:is|are) off-screen but still saved for export\.| and their text\?) [\d,]+ characters will be lost \(use Save all signals first if you want to keep them\)\.$/,
+    /^Clear all (\d+) signals and their text(?:, including (\d+) no longer in the list)?\? [\d,]+ characters will be lost \(use Save all signals first if you want to keep them\)\.$/,
   );
   expect(q, dialogs[0]).not.toBeNull();
-  const [, all, shown, older] = q!;
-  if (shown) {
-    expect(Number(shown)).toBe(n);
+  const [, all, older] = q!;
+  if (older) {
     expect(Number(all)).toBe(n + Number(older));
-    expect(note).toBe(`${older} earlier signal${older === '1' ? ' is' : 's are'} no longer listed, but ${older === '1' ? 'its' : 'their'} text is included in Save all signals.`);
+    expect(note).toBe(older === '1' ? 'Save all signals includes 1 earlier signal that no longer appears in the list.' : `Save all signals includes ${older} earlier signals that no longer appear in the list.`);
   } else {
     expect(Number(all)).toBe(n);
     expect(note).toBe('');
@@ -646,8 +645,8 @@ test('while listening, the screen says what the numbers beside a signal mean', a
   expect(line).toMatch(/^Following \d+ Hz · (\d+ wpm|speed not known yet)( · strength: (strong|fair|weak))?( · quiet)?$/);
   await page.getByText('About Radio').click();
   for (const s of [
-    'Strength (strong, fair or weak) tells you how far the signal rises above the background noise.',
-    "Quiet means nothing has been heard for 30 seconds, and a dotted box marks a character BeepBeep couldn't read.",
+    'strength (strong, fair or weak) shows how far a signal rises above the noise.',
+    "A signal turns quiet after 30 seconds of silence. A dotted box marks an unreadable character",
   ])
     await expect(page.locator('main .side').getByText(s, { exact: false })).toBeVisible();
 });

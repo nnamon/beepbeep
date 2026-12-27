@@ -10,8 +10,6 @@ function wrapFaults(page: Page) {
   return page.evaluate(() => {
     const faults: string[] = [];
     for (const p of document.querySelectorAll('main p.text')) {
-      const pr = p.getBoundingClientRect();
-      const left = pr.left + parseFloat(getComputedStyle(p).paddingLeft);
       const words: HTMLElement[][] = [[]];
       for (const s of p.children as HTMLCollectionOf<HTMLElement>) {
         if (s.classList.contains('sp')) words.push([]);
@@ -24,7 +22,9 @@ function wrapFaults(page: Page) {
         const text = w.map((s) => s.textContent).join('');
         if (tops.size > 1) faults.push(`"${text}" is split across lines`);
         const r = w[0].getBoundingClientRect();
-        if (prevTop >= 0 && Math.round(r.top) > prevTop + 2 && r.left - left > 2) faults.push(`the line with "${text}" starts ${Math.round(r.left - left)} px in`);
+        // The text may be centred, so look at the space before the word: is it on this line too?
+        const space = w[0].previousElementSibling?.classList.contains('sp') ? w[0].previousElementSibling.getBoundingClientRect() : null;
+        if (prevTop >= 0 && Math.round(r.top) > prevTop + 2 && space && space.width > 0 && Math.abs(space.top + space.height / 2 - (r.top + r.height / 2)) < r.height / 2) faults.push(`the line with "${text}" starts with a space`);
         prevTop = Math.round(w[w.length - 1].getBoundingClientRect().top);
       }
     }

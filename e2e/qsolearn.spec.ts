@@ -126,7 +126,7 @@ test('Answer a CQ, typed, with mistakes and second tries', async ({ page }, info
   await page.getByRole('button', { name: 'Next' }).click();
   await expect(page.getByText('You have a contact', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: 'Next' }).click();
-  await expect(page.getByText('You finished this lesson.')).toBeVisible();
+  await expect(page.getByText('Right on the first try')).toBeVisible();
   // The note at the end is not checked, so it doesn't count.
   await expect(page.getByText('0 of 2')).toBeVisible();
   // Saved under the lesson's own name, so Today can tell a whole QSO from this one.
@@ -134,7 +134,7 @@ test('Answer a CQ, typed, with mistakes and second tries', async ({ page }, info
   // The next Learn QSOs lesson, by name.
   await expect(page.getByRole('link', { name: "Next: Copy the station's first reply" })).toBeVisible();
   // Done once, on the list.
-  await page.getByText('More choices').click();
+  await page.getByText('More options').click();
   await page.getByRole('link', { name: 'All lessons' }).click();
   await expect(page.getByText('Done once')).toBeVisible();
 });
@@ -157,7 +157,7 @@ test('Next on the last step while it plays: the sound stops at the end of the le
   await page.getByRole('button', { name: 'Play', exact: true }).click();
   await expect.poll(() => playing(page)).toBeGreaterThan(0);
   await page.getByRole('button', { name: 'Next' }).click();
-  await expect(page.getByText('You finished this lesson.')).toBeVisible();
+  await expect(page.getByText('Right on the first try')).toBeVisible();
   await page.waitForTimeout(500);
   expect(await playing(page)).toBe(0);
 });
@@ -270,7 +270,7 @@ test('POTA: the reply without the leading BK is right', async ({ page }) => {
 test('LICW strict mode: prosigns are not drawn as dits and dahs', async ({ page }) => {
   await underway(page, 'sign-off', 0);
   await open(page, 'qso/learn/sign-off', { qsoInput: 'type', qsoHelp: 'text', track: 'licw', licwStrict: true });
-  await expect(page.getByText('SK, sent as one character, says the contact is over.', { exact: false })).toBeVisible();
+  await expect(page.getByText('SK, sent as one character, ends the contact.', { exact: false })).toBeVisible();
   await expect(page.locator('main')).not.toContainText('dit dit dit dah dit dah');
 });
 

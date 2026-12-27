@@ -155,7 +155,7 @@ test('An LICW exercise left part-way can carry on from there', async ({ page }) 
   const at = Number(/at (\d+) of/.exec(await left.innerText())![1]);
   expect(at).toBeGreaterThanOrEqual(3);
   const n = (await played(page)).filter((p) => p.kind === 'cw').length;
-  await page.getByRole('button', { name: 'Resume from there' }).click();
+  await page.getByRole('button', { name: 'Resume' }).click();
   await expect(page.getByText(`${at} / 30`)).toBeVisible();
   await expect.poll(async () => (await played(page)).filter((p) => p.kind === 'cw').length).toBeGreaterThan(n);
 });
@@ -209,8 +209,8 @@ test('hand-edited settings out of range still let the drills play', async ({ pag
   for (const [path, start] of [
     ['practice/copy/groups', /^Start/],
     ['practice/ttr', /^Start/],
-    ['pocket/round/characters', /^Start the round/],
-    ['practice/head-copy', /^Play/],
+    ['pocket/round/characters', /^Start/],
+    ['practice/head-copy', /^Start/],
   ] as const) {
     await page.goto(`./#/${path}`);
     const before = (await played(page)).filter((p) => p.kind === 'cw').length;
@@ -249,8 +249,8 @@ test('TTR in strict mode shows no answer after each character, and the misses at
     await expect(page.getByText(/You typed Q|In time|You did not answer in time/)).toHaveCount(0);
   }
   await page.getByRole('button', { name: /Stop/ }).click();
-  await expect(page.getByText(/You recognised \d+ of \d+ characters in time\./)).toBeVisible();
-  await expect(page.getByText(/Missed:[\s\S]*you typed Q/)).toBeVisible();
+  await expect(page.getByText('Answered in time')).toBeVisible();
+  await expect(page.getByText('You typed Q').first()).toBeVisible();
 });
 
 test('the Send drill says when your lesson cannot make the chosen material yet', async ({ page }) => {

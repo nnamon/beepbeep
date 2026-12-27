@@ -67,7 +67,7 @@ for (const route of ['practice/copy/words', 'practice/sprint', 'pocket/round/wor
     const item = await heard(page, 0);
     await page.keyboard.press('Q');
     await button(page, 'Pause').click();
-    await expect(page.getByText('Press Resume to hear it again.')).toBeVisible();
+    await expect(page.getByText(/^The same .+ plays again when you resume\.$/)).toBeVisible();
     // Keys do nothing, and nothing plays.
     await page.keyboard.press('Z');
     await page.waitForTimeout(1500);
@@ -99,9 +99,9 @@ test('Pocket: a round lost to a reload is offered again, goes on from the open q
   const open = (await cw(page)).at(-1)!;
   await page.reload();
   await expect(page.getByText('You answered 1 of 20 questions before you left this round.')).toBeVisible();
-  expect(await filled(page)).toEqual(['Resume round']);
+  expect(await filled(page)).toEqual(['Resume']);
   const n = (await cw(page)).length;
-  await button(page, 'Resume round').click();
+  await button(page, 'Resume').click();
   await expect(page.getByText('2 / 20')).toBeVisible();
   // The open question plays again, not a new one.
   await expect.poll(async () => (await cw(page)).length).toBeGreaterThan(n === 0 ? 0 : n);
@@ -112,7 +112,7 @@ test('Pocket: a round lost to a reload is offered again, goes on from the open q
   // Finished: there is nothing to resume.
   await page.reload();
   await expect(button(page, 'Start')).toBeVisible();
-  await expect(button(page, 'Resume round')).toHaveCount(0);
+  await expect(button(page, 'Resume')).toHaveCount(0);
 });
 
 test('Today: with a round still to do, the result offers it by number, and only once', async ({ page }) => {

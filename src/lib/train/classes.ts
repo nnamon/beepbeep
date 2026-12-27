@@ -106,7 +106,7 @@ function ttr(w: number, delay: number, source: Source = 'chars'): Exercise {
     count: 40,
     how: `Each character plays once at ${w} wpm, and the voice names it ${secs(delay)} later. Say it before the voice.`,
     aim: 'Name 2 out of 3 before the voice, then almost every one.',
-    mind: "BeepBeep doesn't listen to your voice here. Use the Time to recognise (TTR) drill if you want your answers timed.",
+    mind: "What you say isn't checked here. Use the Time to recognise (TTR) drill if you want your answers timed.",
   };
 }
 
@@ -203,7 +203,7 @@ function sending(w: number): Exercise {
     source: 'chars',
     drill: ['hear-send'],
     how: 'Listen to each character or word and send it back, then compare what was read with what played.',
-    aim: 'BeepBeep reads each one as you meant it.',
+    aim: 'Send each one cleanly enough to read back as you meant it.',
   };
 }
 

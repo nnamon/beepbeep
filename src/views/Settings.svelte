@@ -420,7 +420,7 @@
         ]}
       />
     </div>
-    <p class="muted small">Choose how much your timing can vary before BeepBeep points it out.</p>
+    <p class="muted small">Choose how much your timing can vary before a note flags it.</p>
     <Toggle
       bind:checked={settings.keepSends}
       label="Keep recent sends"

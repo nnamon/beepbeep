@@ -293,8 +293,7 @@
     const listed = signals.length;
     const chars = `${total.toLocaleString('en-GB')} characters will be lost (use Save all signals first if you want to keep them).`;
     if (!unlisted) return listed === 1 ? `Clear this signal and its text? ${chars}` : `Clear all ${listed} signals and their text? ${chars}`;
-    const old = unlisted === 1 ? '1 earlier signal is no longer listed, but its text is still in Save all signals.' : `${unlisted} earlier signals are no longer listed, but their text is still in Save all signals.`;
-    return `Clear all ${listed + unlisted} signals (${listed} listed)? ${old} ${chars}`;
+    return `Clear all ${listed + unlisted} signals and their text, including ${unlisted} no longer in the list? ${chars}`;
   }
 
   function clear() {

@@ -126,7 +126,7 @@
   {/if}
   {#if rest.length > 1}
     <details>
-      <summary>More choices</summary>
+      <summary>More options</summary>
       <div class="in ways">{#each rest as w (w.label)}{@render way(w, 'secondary')}{/each}</div>
     </details>
   {/if}

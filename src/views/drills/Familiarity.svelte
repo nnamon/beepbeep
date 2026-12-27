@@ -248,7 +248,7 @@
     <RoundEnd
       items={[{ label: 'Sounds caught', value: `${all.hits} of ${all.of}` }]}
       lesson={{ label: 'Copy drill', href: '#/practice/copy' }}
-      again={{ label: 'Repeat', onclick: repeat }}
+      again={{ label: 'Another round', onclick: repeat }}
       more={[{ label: 'Time to recognise (TTR)', href: '#/practice/ttr' }]}
       {notes}
     />
@@ -259,7 +259,7 @@
       <Button kind="primary" href="#/practice">Back to Practice</Button>
     {:else if stage === 'ready'}
       {#if settings.spotTried}
-        <Button kind="primary" onclick={() => play()} hint="Enter">Play</Button>
+        <Button kind="primary" onclick={() => play()} hint="Enter">Start</Button>
         <Button onclick={() => play(true)}>Try 5 sounds first</Button>
       {:else}
         <Button kind="primary" onclick={() => play(true)} hint="Enter">Try 5 sounds</Button>
@@ -271,7 +271,7 @@
     {:else if stage === 'intro' || stage === 'playing'}
       <Button onclick={stop} hint="Esc">Stop</Button>
     {:else if stage === 'scored'}
-      <Button kind="primary" onclick={() => play()} hint="Enter">Again</Button>
+      <Button kind="primary" onclick={() => play()} hint="Enter">Try again</Button>
     {:else if stage === 'revealed'}
       <Button kind="primary" onclick={nextTarget} hint="Enter">{idx < targets.length - 1 ? 'Next character' : 'Finish'}</Button>
       {#if settings.voice !== 'off'}<Button onclick={() => say(target)}>Say it again</Button>{/if}

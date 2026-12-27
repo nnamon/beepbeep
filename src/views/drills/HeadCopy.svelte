@@ -228,7 +228,7 @@
 
   {#snippet footer()}
     {#if stage === 'playing'}<Button onclick={stop} hint="Esc">Stop</Button>{/if}
-    {#if stage === 'ready'}<Button kind="primary" onclick={start} hint="Enter">Play</Button>{/if}
+    {#if stage === 'ready'}<Button kind="primary" onclick={start} hint="Enter">Start</Button>{/if}
   {/snippet}
 </DrillFrame>
 

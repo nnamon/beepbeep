@@ -266,7 +266,7 @@
   {:else if stage === 'done'}
     {#snippet notes()}
       {#if log.length < total}<p>You answered {log.length} of {total} {kind}s.</p>
-      {:else if repeat}<p>You repeated the {kind}s you missed at their original speeds.</p>{/if}
+      {:else if repeat}<p>{repeat.length === 1 ? `You repeated the missed ${kind} at its original speed.` : `You repeated the ${kind}s you missed at their original speeds.`}</p>{/if}
     {/snippet}
     {#snippet review()}
       <ul class="list">
@@ -294,11 +294,11 @@
       {#if stage === 'shown' && last}
         <Display sweep={brief ? GO_ON : 0} label={last.ok ? 'Right' : 'Missed'} tone={last.ok ? 'ok' : 'miss'} meta="{last.wpm} wpm">
           <Compare want={last.item} got={last.got} />
-          <p class="muted">{n >= total ? `You have answered all ${total} ${kind}s.` : repeat ? `The next one plays at ${repeat[n].wpm} wpm.` : wpm === last.wpm ? `The next one stays at ${wpm} wpm.` : `The next one plays at ${wpm} wpm.`}</p>
+          <p class="muted">{n >= total ? (total === 1 ? `That was the last ${kind}.` : `You have answered all ${total} ${kind}s.`) : repeat ? `The next one plays at ${repeat[n].wpm} wpm.` : wpm === last.wpm ? `The next one stays at ${wpm} wpm.` : `The next one plays at ${wpm} wpm.`}</p>
           {#snippet foot()}{#if drawn}<RhythmView rows={[{ label: '', marks: drawn.marks, chars: drawn.chars, tone: 'rx', missed: off, played: played('sprint') }]} labelWidth={0} height={14} unit={1.2 / last!.wpm} center />{/if}{/snippet}
         </Display>
       {:else if stage === 'paused'}
-        <Display label="Paused" meta="{wpm} wpm"><p class="cue still">Paused</p><p class="muted">The same one plays again when you resume.</p></Display>
+        <Display label="Paused" meta="{wpm} wpm"><p class="cue still">Paused</p><p class="muted">The same {kind} plays again when you resume.</p></Display>
       {:else}
         <Display label={early ? 'Answer entered' : stage === 'playing' ? 'Receiving' : 'Type what you heard'} tone="rx" live={stage === 'playing'} meta="{wpm} wpm">
           {#if stage === 'playing' && !typed.length}<p class="cue">Listen</p>{:else}<Typed {typed} />{/if}

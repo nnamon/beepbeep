@@ -462,10 +462,10 @@
   {:else}
     <div class="block">
       {#snippet bars()}<RhythmView rows={lit} unit={1.2 / (report?.wpm || settings.sendWpm)} />{/snippet}
-      <Display foot={rhythm.length && !strict() ? bars : undefined} label="BeepBeep read" tone={received === prompt ? 'ok' : 'miss'} meta={report ? `${report.wpm.toFixed(0)} wpm` : ''}>
+      <Display foot={rhythm.length && !strict() ? bars : undefined} label="Decoded" tone={received === prompt ? 'ok' : 'miss'} meta={report ? `${report.wpm.toFixed(0)} wpm` : ''}>
         {#if received.trim()}<p class="matched">{matched.n} of {matched.of} characters matched.</p><Compare want={prompt} got={received} how="sent" onunknown={(k) => (inspecting = unknownMarks[k] ?? [])} />
         {:else}
-          <p>BeepBeep didn't read any Morse. Check your input, then send it again.</p>
+          <p>No Morse came through. Check your input, then send it again.</p>
           <p class="muted">The text was <span class="mono">{textTokens(prompt).map(displayToken).join('')}</span></p>
         {/if}
       </Display>

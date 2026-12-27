@@ -78,7 +78,7 @@ test('your own text, with Morse Browser markup, plays one card per line', async 
   await page.getByLabel('Name').fill('My story');
   await page.getByLabel('Text', { exact: true }).fill('{CQ|} cq\nTHE RIG IS ON\n{|that is all}');
   await page.getByRole('button', { name: 'Save text' }).click();
-  await expect(page.getByText('BeepBeep will play 2 lines, one at a time')).toBeVisible();
+  await expect(page.getByText('This plays 2 lines, one at a time')).toBeVisible();
   await page.getByText('Keep a list of what played').click();
   await page.getByRole('radio', { name: '30 wpm' }).click();
   await page.getByRole('button', { name: /Start/ }).click();
@@ -88,7 +88,7 @@ test('your own text, with Morse Browser markup, plays one card per line', async 
   // Saved for next time.
   await page.reload();
   await expect(page.getByLabel('Text', { exact: true })).toHaveValue(/.+/);
-  await expect(page.getByText('BeepBeep will play 2 lines, one at a time')).toBeVisible();
+  await expect(page.getByText('This plays 2 lines, one at a time')).toBeVisible();
 });
 
 test('VET runs 2 minutes of groups with the spacing stepping up', async ({ page }, info) => {

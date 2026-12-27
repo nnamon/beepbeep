@@ -35,7 +35,7 @@ export function correction(rows: readonly { want: string; got: string }[], known
   if (pair && pair.n >= one[1]) {
     return {
       text: `You typed ${nameOf(pair.got)} instead of ${nameOf(pair.want)}${times(pair.n)}.`,
-      action: `Tell ${displayToken(pair.want)} and ${displayToken(pair.got)} apart`,
+      action: `Tell ${nameOf(pair.want)} and ${nameOf(pair.got)} apart`,
       to: ['practice', 'pair', encodePart(pair.want), encodePart(pair.got)],
       times: pair.rows.size,
     };
