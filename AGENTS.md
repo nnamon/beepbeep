@@ -76,7 +76,7 @@ Use these terms and only these. If you need a new term, add it here first.
 | group | Random characters played together to copy: "groups of 5". | |
 | exercise | An LICW exercise, played by the exercise player. | card, item |
 | drill | One of BeepBeep's own practice screens: Copy drill, Send drill. | |
-| round | One run of a Pocket quiz. | stage |
+| round | One run of a drill, an exercise or a Pocket quiz, from Start to the results. | stage |
 | prompt | One thing a drill plays for you to copy, or shows for you to send. In Pocket it is a question. | item, card |
 | Pause, Resume | Stop the clock and the sound of a running drill, and carry on with the same prompt. | |
 | Short combinations | Pocket's round of letters often sent together, such as CQ, DE and ING. | chunks |
