@@ -44,6 +44,10 @@
   let results = $state<{ ch: string; outcome: 'before' | 'late' | 'wrong'; pressed: string }[]>([]);
   /** The character has played: the time left before the voice runs down. */
   let counting = $state(false);
+  /** Your answer is in: until the last tone, and in strict mode until the next character. */
+  let entered = $state('');
+  /** The time each character was given, for the figure that is saved. */
+  let times: number[] = [];
   let recent: number[] = [];
   let got = 0;
   let stopFlag = false;
@@ -98,6 +102,7 @@
     running = true;
     stopFlag = false;
     results = [];
+    times = [];
     practice.start();
     got = 0;
     map = await stats('rx:');
@@ -111,6 +116,7 @@
       last = [...last, ch].slice(-3);
       shown = '';
       outcome = '';
+      entered = '';
       const sp = receiveSpeeds();
       const pb = await playCw(ch, { charWpm: sp.charWpm, plain: false });
       if (hold) {
@@ -135,6 +141,7 @@
       pending = null;
       asked++;
       counting = false;
+      entered = hold ? '' : key;
       // Stopped or left: this one wasn't answered, so it isn't scored.
       if (stopFlag) break;
       if (hold) {
@@ -153,6 +160,7 @@
         continue;
       }
       const right = key === ch;
+      times.push(time);
       outcome = !key ? 'late' : right ? 'before' : 'wrong';
       pressed = key;
       practice.touch();
@@ -179,6 +187,7 @@
   function finish() {
     running = false;
     shown = '';
+    entered = '';
     void keepAwake(false);
     settings.ttrDelay = delay;
     if (!n) return;
@@ -190,7 +199,8 @@
       items: n,
       accuracy: n ? got / n : null,
       wpm: receiveSpeeds().charWpm,
-      ttrDelay: delay,
+      // What you had to answer in, not the time the next round starts with.
+      ttrDelay: [...times].sort((a, b) => a - b)[times.length >> 1] ?? delay,
     });
   }
 
@@ -220,13 +230,13 @@
 </script>
 
 {#snippet beside()}
-  {#if running}<RoundLog rows={results.map((r) => ({ sent: [{ t: r.ch, state: r.outcome === 'before' ? 'ok' : 'miss' }], got: r.outcome === 'late' ? 'nothing in time' : (r.pressed ?? ''), ok: r.outcome === 'before' }))} />
+  {#if running}<RoundLog rows={results.map((r) => ({ sent: [{ t: r.ch, state: r.outcome === 'before' ? 'ok' : 'miss' }], got: r.pressed, says: r.outcome === 'late' ? 'too late' : undefined, ok: r.outcome === 'before' }))} />
   {:else}<div class="speed"><h2>Speed</h2><SpeedSteps overall={false} /></div>{/if}
 {/snippet}
 
 <DrillFrame
   title="Time to recognise (TTR)"
-  eyebrow="{level.name} · {receiveSpeeds().charWpm} wpm characters"
+  eyebrow={running && upright.current ? level.name : `${level.name} · ${receiveSpeeds().charWpm} wpm characters`}
   count={running ? `${shown ? results.length : n + 1} / ${MAX}` : ''}
   running={running || finding.length > 0}
   answers={running || results.length ? results.map((r) => (strict() && running ? 'in' : r.outcome === 'before' ? 'ok' : 'miss')) : undefined}
@@ -242,7 +252,7 @@
     <div class="grow" aria-live="polite">
       <Display label="Find the keys" meta="{6 - finding.length} of 5">
         <TokenText tokens={[{ t: finding[0] }]} size="display" />
-        <p class="muted">{foundWrong ? `You pressed ${nameOf(foundWrong)}. Press ${nameOf(finding[0])}.` : `Press ${nameOf(finding[0])} on the keys below.`}</p>
+        <p class="muted">{foundWrong ? `You pressed ${nameOf(foundWrong)}. Press ${nameOf(finding[0])}.` : `Press ${nameOf(finding[0])} on ${keysDrawn() ? 'the keys below' : 'your keyboard'}.`}</p>
       </Display>
     </div>
     <Keyboard onkey={find} showDone={false} showSpace={false} showDel={false} keys={level.known} />
@@ -256,14 +266,27 @@
         >{#if running}<span class:counting style:animation-duration="{allowed}s"></span>{:else}<span style:width="{((delay - 0.3) / 2.7) * 100}%"></span>{/if}</span
       >
     </div>
+    {#if !running && !results.length}
+      <div class="how">
+        <p>Type each character before its time runs out. {voiced ? 'Then a voice names it.' : strict() ? 'Your results appear at the end.' : 'Then its name appears on screen.'}</p>
+        <p class="muted">Your answer time includes the time you take to find the key. Find the keys is a try with no sound and no time limit.</p>
+        <details>
+          <summary>How the time changes</summary>
+          <p class="muted">{strict() ? 'When the round ends' : 'After 8 answers'}, BeepBeep gives you less time if you get more than 80% right. You get more time if you get fewer than 55% right.{strict() ? ' The new time starts with your next round.' : ''}</p>
+        </details>
+      </div>
+    {:else}
     <div class="answer" aria-live="polite">
-    <Display label={shown ? (outcome === 'before' ? 'Right' : outcome === 'late' ? 'Too late' : 'Missed') : hold ? 'Paused' : running ? (counting ? 'Type what you heard' : 'Receiving') : results.length ? 'Your round' : ''} tone={shown ? (outcome === 'before' ? 'ok' : 'miss') : running ? 'rx' : ''} live={running && !shown && !hold}>
+    <Display label={shown ? (outcome === 'before' ? 'Right' : outcome === 'late' ? 'Too late' : 'Missed') : hold ? 'Paused' : running ? entered ? 'Answer entered' : (counting ? 'Your answer' : 'Receiving') : results.length ? 'Your round' : ''} tone={shown ? (outcome === 'before' ? 'ok' : 'miss') : running ? 'rx' : ''} live={running && !shown && !hold && !counting} meta={running ? `${receiveSpeeds().charWpm} wpm` : ''}>
       {#if shown}
         <TokenText tokens={[{ t: shown, state: outcome === 'before' ? 'ok' : 'miss' }]} size="display" graded />
         <span class="muted">{outcome === 'before' ? 'You answered in time.' : outcome === 'late' ? 'Time ran out.' : `You typed ${displayToken(pressed)}.`}</span>
       {:else if hold}
         <span class="big">Paused</span>
-        <span class="muted">Press Resume to go on. A character you haven't answered plays again.</span>
+        <span class="muted">Press Resume. If you haven't answered yet, the same character plays again.</span>
+      {:else if entered}
+        <TokenText tokens={[{ t: entered }]} size="display" />
+        <span class="muted">{strict() ? 'Your results appear at the end.' : 'BeepBeep checks it when the sound ends.'}</span>
       {:else if running}
         <span class="big">{counting ? 'Type the character' : 'Listen'}</span>
       {:else if results.length}
@@ -277,12 +300,10 @@
               .join(', ')}
           </p>
         {/if}
-      {:else}
-        <p class="muted">Type each character before its time runs out. {voiced ? 'Then a voice names it.' : strict() ? 'Your results appear at the end.' : 'Then its name appears on screen.'} {strict() ? 'The time for your next round gets' : 'After 8 answers, the time gets'} shorter above 80% right and longer below 55%.</p>
-        {#if keysDrawn()}<p class="muted">Your answer time includes the time you take to find the key.</p>{/if}
       {/if}
     </Display>
     </div>
+    {/if}
   </div>
   {#if running}<Keyboard {onkey} showDone={false} showSpace={false} showDel={false} keys={level.known} disabled={hold} />{/if}
   {/if}
@@ -295,7 +316,7 @@
       {#if !upright.current}<Button onclick={stop} hint="Esc">Stop</Button>{/if}
     {:else}
       <Button kind={n ? againKind() : 'primary'} onclick={run} hint="Enter">{n ? 'Again' : 'Start'}</Button>
-      {#if !results.length && keysDrawn()}<Button onclick={findKeys}>Find the keys first</Button>{/if}
+      {#if !results.length}<Button onclick={findKeys}>Find the keys</Button>{/if}
       {#if missed.length}<Button href={href('practice', 'copy', 'only', ...missed.map(encodePart))}>{missed.length === 1 ? 'Practise the missed character' : 'Practise the missed characters'}</Button>{/if}
     {/if}
   {/snippet}
@@ -400,8 +421,23 @@
     }
   }
 
-  .answer p {
+  .answer p,
+  .how p {
     max-width: 56ch;
+  }
+
+  .how {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-1);
+  }
+
+  summary {
+    display: flex;
+    align-items: center;
+    min-height: var(--target);
+    color: var(--muted);
+    text-decoration: underline;
   }
 
   .big {

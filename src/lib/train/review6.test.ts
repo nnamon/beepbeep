@@ -50,8 +50,8 @@ describe('Today counts a round only on the step\'s own characters', () => {
     expect(roundsDone(pair, [{ mode: 'pair', chars: ['K', 'M'] }], here)).toBe(0);
     expect(roundsDone(pair, [{ mode: 'pair', chars: ['V', 'U'] }], here)).toBe(1);
   });
-  it('a round recorded before characters were kept still counts', () => {
-    expect(roundsDone(pair, [{ mode: 'pair' }], here)).toBe(1);
+  it('a round recorded without its characters is not counted: they may have been others', () => {
+    expect(roundsDone(pair, [{ mode: 'pair' }], here)).toBe(0);
   });
   it('the steps say which characters they are about', () => {
     const steps = todaySteps({ track: 'koch', stage: 'bc1', fresh: [], weak: ['AR', 'K'], weakTokens: ['<AR>', 'K'], pair: { want: 'U', got: 'V' }, added: ['R'], sessionMinutes: 15, day: 0 } as never);

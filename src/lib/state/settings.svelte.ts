@@ -30,6 +30,8 @@ export interface Settings {
   licwAsked: boolean;
   /** The guide has been opened; hides the pointer to it on Practice. */
   guideSeen: boolean;
+  /** Spot the new character has been tried, so the full round comes first from now on. */
+  spotTried: boolean;
   level: Record<TrackId, string>;
   /** LICW: in an LICW class. Off, the carousel runs from REA and KMY and Practice says stage, not class. */
   licwEnrolled: boolean;
@@ -109,6 +111,7 @@ const DEFAULTS: Settings = {
   licwStrict: false,
   licwAsked: false,
   guideSeen: false,
+  spotTried: false,
   level: { koch: 'koch-1', licw: 'licw-bc1-REA' },
   licwEnrolled: false,
   carousel: { ...DEFAULT_CAROUSEL },

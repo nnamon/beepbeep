@@ -11,8 +11,8 @@
 </script>
 
 <section class="start" aria-labelledby="start-h">
-  <h2 id="start-h">Start here</h2>
-  <p>You can start without a Morse key. Press Start for today's first step.</p>
+  <h3 id="start-h">Start here</h3>
+  <p>You can start without a Morse key. Press Start to open the first exercise.</p>
   <div class="acts">
     <Button onclick={() => playCw(first, { plain: true })}>Hear {nameOf(first)}</Button>
     <Button kind="quiet" href={href('guide')}>Open Guide</Button>
@@ -26,10 +26,8 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--s-half) var(--s-3);
-    padding: var(--s-1) var(--s-1) var(--s-1) var(--s-2);
-    border: var(--hairline) solid var(--line);
-    border-radius: var(--radius);
-    background: var(--surface);
+    padding-left: var(--s-2);
+    border-left: 3px solid var(--signal);
   }
 
   p {
@@ -43,7 +41,7 @@
 
   /* On a phone the sentence is enough; the heading stays for screen readers. */
   @media (max-width: 700px) {
-    h2 {
+    h3 {
       position: absolute;
       width: 1px;
       height: 1px;

@@ -35,8 +35,11 @@ async function setup(page: Page, format: string, opener: 'The station' | 'You', 
   if (await more.isVisible()) await more.click();
   await page.locator('.formats label', { has: page.locator('.name', { hasText: new RegExp(`^${format}$`) }) }).click();
   await page.getByRole('radiogroup', { name: 'Who sends CQ' }).getByRole('radio', { name: opener }).click();
-  await page.getByLabel(/^Station (character )?speed$/).fill(String(speed));
-  await page.getByLabel(/^Station (overall speed|spacing)$/).fill(String(speed));
+  // Characters first: the overall speed can't be higher.
+  for (const [group, name] of [['Character speed', 'characters'], ['Overall speed', 'overall']]) {
+    const at = async () => Number(await page.getByRole('group', { name: group }).locator('.num').innerText());
+    for (let v = await at(); v !== speed; v = await at()) await page.getByRole('button', { name: `${v < speed ? 'Faster' : 'Slower'} ${name}` }).click();
+  }
 }
 
 /**
@@ -180,6 +183,7 @@ test('what the station sends last can still be copied, and is scored; the QSO is
   const box = page.getByLabel(/^Serial/);
   await expect(box).toBeEditable();
   await box.fill(serial);
+  await page.getByLabel(/^Callsign/).fill(call);
   await page.getByRole('button', { name: 'Score' }).click();
   await expect(page.locator('table.res caption')).toContainText('100%');
   await expect.poll(async () => (await all(page, 'qsos')).length).toBe(1);

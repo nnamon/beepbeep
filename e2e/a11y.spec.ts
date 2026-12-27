@@ -177,13 +177,15 @@ test('Sprint: each result is announced', async ({ page }) => {
   expect(texts.some((t) => t && /You typed Q/.test(t))).toBe(true);
 });
 
-test('Practice: the sentence for a new user and its buttons share one line on a computer', async ({ page }) => {
+test('Practice: the buttons for a new user share one line under the sentence on a computer', async ({ page }) => {
   await open(page, 'practice', { guideSeen: false });
   const start = page.locator('section.start');
   await expect(start.getByText('You can start without a Morse key.')).toBeVisible();
-  const boxes = await Promise.all([start.locator('p'), start.getByRole('link', { name: 'Open Guide' }), start.getByRole('button', { name: 'Dismiss' })].map(async (l) => (await l.boundingBox())!));
+  const text = (await start.locator('p').boundingBox())!;
+  const boxes = await Promise.all([start.getByRole('button', { name: /^Hear / }), start.getByRole('link', { name: 'Open Guide' }), start.getByRole('button', { name: 'Dismiss' })].map(async (l) => (await l.boundingBox())!));
   const mid = boxes.map((b) => b.y + b.height / 2);
   for (const m of mid) expect(Math.abs(m - mid[0])).toBeLessThanOrEqual(2);
+  expect(boxes[0].y).toBeGreaterThanOrEqual(text.y + text.height);
   for (let i = 1; i < boxes.length; i++) expect(boxes[i].x).toBeGreaterThanOrEqual(boxes[i - 1].x + boxes[i - 1].width);
 });
 

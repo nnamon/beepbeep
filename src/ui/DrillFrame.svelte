@@ -320,12 +320,6 @@
       width: 100%;
     }
 
-    .eyebrow {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
     .review:not(.flow) .footer {
       position: sticky;
       bottom: calc(var(--tabbar) + var(--s-1));
@@ -362,12 +356,12 @@
 
     .dock .main {
       flex: 1;
-      justify-content: flex-end;
+      gap: var(--s-2);
     }
 
     /* The pads take the height, and are the same size before and after a miss. */
     .dock .main > :global(.pads) {
-      flex: 0 1 60dvh;
+      flex: 1;
     }
 
     /* One row of buttons before and after a miss, so the pads don't move. */

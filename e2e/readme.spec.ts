@@ -112,7 +112,7 @@ test.describe('desktop', () => {
       // Letters run a little close, as they often do: the review names it.
       await key(page, prompt, 18, 2.2);
       await page.getByRole('button', { name: /Done/ }).click();
-      await expect(page.getByText('BeepBeep read', { exact: true })).toBeVisible();
+      await expect(page.getByText('BeepBeep read', { exact: true }).first()).toBeVisible();
       await page.waitForTimeout(400);
       await shot(page, 'send-drill', theme);
     });
@@ -128,6 +128,7 @@ test.describe('desktop', () => {
       await expect(page.getByText('Station sending')).toBeVisible({ timeout: 10_000 });
       await expect(page.getByText('Your turn', { exact: true })).toBeVisible({ timeout: 30_000 });
       const serial = (await page.locator('main').innerText()).match(/K1ABC 5NN (\d+)/)![1];
+      await page.getByLabel(/^Callsign/).fill((await page.locator('.log .line:not(.mine) .who').first().innerText()).trim());
       await page.getByLabel('Serial').fill(serial);
       await page.getByRole('heading', { level: 1 }).click();
       await key(page, 'TU 5NN 001', 18);

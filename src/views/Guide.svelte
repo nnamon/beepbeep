@@ -156,7 +156,7 @@
         {/each}
       </tbody>
     </table>
-    <p class="muted small">Switch inputs anytime in <a href={href('setup')}>Setup</a> or Settings. The signal bar shows your input on screens that use it.</p>
+    <p class="muted small">Switch inputs at any time in <a href={href('setup')}>Setup</a> or Settings. The signal bar shows your input on screens that use it.</p>
     {@render up()}
   </div>
 

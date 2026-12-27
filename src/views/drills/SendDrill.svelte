@@ -9,7 +9,9 @@
   import { displayToken } from '../../lib/morse/code';
   import KeyTape from '../../ui/KeyTape.svelte';
   import Button from '../../ui/Button.svelte';
-  import Slider from '../../ui/Slider.svelte';
+  import Readout from '../../ui/Readout.svelte';
+  import Stepper from '../../ui/Stepper.svelte';
+  import Steppers from '../../ui/Steppers.svelte';
   import Segmented from '../../ui/Segmented.svelte';
   import TextPicker from '../../ui/TextPicker.svelte';
   import type { SavedText } from '../../lib/state/texts';
@@ -23,7 +25,7 @@
   import { engine } from '../../lib/audio/engine';
   import { settings, strict } from '../../lib/state/settings.svelte';
   import { signal, touchKeyArea, startMic } from '../../lib/state/signal.svelte';
-  import { currentLevel, followInput, keepSend, playMarks, recordSend, saveSession, sendInput } from '../../lib/train/session';
+  import { currentLevel, followInput, keepSend, playMarks, recordSend, saveSession, sendInput, wait } from '../../lib/train/session';
   import { href } from '../../lib/state/router.svelte';
   import { items, stationLine, type Material } from '../../lib/train/generate';
   import { usesOnly } from '../../lib/train/words';
@@ -38,11 +40,11 @@
   import type { DecodedChar } from '../../lib/decoder/decoder';
 
   import { follow, sounding } from '../../lib/audio/sounding.svelte';
+  import { againKind } from '../../lib/state/today.svelte';
   import { route } from '../../lib/state/router.svelte';
   import { decodePart } from '../../lib/util/path';
   import { nameOf } from '../../lib/train/compare';
   import { listed } from '../../lib/util/list';
-  import Icon from '../../ui/Icon.svelte';
 
   // From a link: /practice/send/only/<character>... Every group holds one of them.
   const only = route.path[2] === 'only' ? [...new Set(route.path.slice(3).map(decodePart))].filter((c) => currentLevel().known.includes(c)) : [];
@@ -55,7 +57,7 @@
     void followInput(live);
   });
 
-  type Stage = 'ready' | 'sending' | 'review';
+  type Stage = 'ready' | 'sending' | 'review' | 'done';
 
   let material = $state<Material | 'station' | 'text'>(only.length ? 'characters' : 'words');
   let stage = $state<Stage>('ready');
@@ -74,9 +76,11 @@
   let ignored = $state(false);
   let inspecting = $state<{ start: number; end: number }[] | null>(null);
   let n = $state(0);
-  let correctTotal = 0;
-  let tokenTotal = 0;
-  let lastFist: FistReport | null = null;
+  let correctTotal = $state(0);
+  let tokenTotal = $state(0);
+  let lastFist = $state.raw<FistReport | null>(null);
+  /** Bumped for each replay and on moving on: an earlier pair stops there. */
+  let hearing = 0;
   let lastKey = 0;
   let live: LiveDecoder | null = null;
   let timer: ReturnType<typeof setInterval> | null = null;
@@ -135,6 +139,9 @@
     ignored = false;
     if (material === 'text' && !ownLines.length) return;
     if (starting || (stage === 'sending' && fresh)) return;
+    hearing++;
+    engine.stopAll();
+    if (stage === 'done') reset();
     starting = true;
     try {
       if (settings.input === 'mic' && !signal.micOn) {
@@ -286,12 +293,26 @@
   );
 
   async function replayMine() {
+    hearing++;
     engine.stopAll();
     const marks = chars.flatMap((c) => c.marks.map((m) => ({ start: m.start, end: m.end })));
     if (marks.length) follow('mine', await playMarks(marks));
   }
 
+  /** Yours, a short pause, then the standard. */
+  async function playBoth() {
+    const mine = ++hearing;
+    engine.stopAll();
+    const marks = chars.flatMap((c) => c.marks.map((m) => ({ start: m.start, end: m.end })));
+    if (marks.length) await follow('mine', await playMarks(marks)).done;
+    if (mine !== hearing || gone) return;
+    await wait(350);
+    if (mine !== hearing || gone || stage !== 'review') return;
+    follow('std', await engine.playText(prompt, { charWpm: Math.round(report?.wpm ?? settings.sendWpm), pitch: settings.pitch }));
+  }
+
   async function hearStandard() {
+    hearing++;
     engine.stopAll();
     follow('std', await engine.playText(prompt, { charWpm: Math.round(report?.wpm ?? settings.sendWpm), pitch: settings.pitch }));
   }
@@ -301,13 +322,18 @@
     void engine.playText('PARIS', { charWpm: settings.sendWpm, pitch: settings.pitch });
   }
 
-  /** Ends the session: what you sent is saved, and the choices come back. */
+  /** Ends the session: what you sent is saved, and its figures show. With nothing sent, the choices come back. */
   function stop() {
+    hearing++;
     end();
     live = null;
+    engine.stopAll();
+    stage = n ? 'done' : 'ready';
+  }
+
+  function reset() {
     n = correctTotal = tokenTotal = 0;
     lastFist = report = null;
-    engine.stopAll();
     stage = 'ready';
   }
 
@@ -332,11 +358,12 @@
 
   onDestroy(() => {
     gone = true;
-    end();
+    // After Stop it is saved already.
+    if (stage !== 'done') end();
   });
 
   function onKey(e: KeyboardEvent) {
-    if (e.key === 'Escape' && stage !== 'ready') {
+    if (e.key === 'Escape' && stage !== 'ready' && stage !== 'done') {
       e.preventDefault();
       stop();
       return;
@@ -347,6 +374,7 @@
       if (stage === 'sending') finish();
       else void begin();
     } else if (stage === 'review' && (e.key === 'a' || e.key === 'A')) void begin(false);
+    else if (stage === 'review' && (e.key === 'b' || e.key === 'B')) void playBoth();
     else if (stage === 'review' && (e.key === 'r' || e.key === 'R')) void replayMine();
     else if (stage === 'review' && (e.key === 's' || e.key === 'S')) void hearStandard();
   }
@@ -357,14 +385,14 @@
 <DrillFrame
   title="Send drill"
   eyebrow={currentLevel().name}
-  count={n ? `${n} sent` : ''}
-  running={stage !== 'ready'}
+  count={n && stage !== 'done' ? `${n} sent` : ''}
+  running={stage === 'sending' || stage === 'review'}
   review={stage === 'review'}
   flow
   sideFirst={stage === 'ready'}
   setup={stage === 'ready'}
   chars={material === 'characters' ? currentLevel().known : undefined}
-  leave={stage === 'ready' ? undefined : { label: 'Stop', onclick: stop }}
+  leave={stage === 'ready' || stage === 'done' ? undefined : { label: 'Stop', onclick: stop }}
 >
   {#if stage === 'ready'}
     <div class="intro">
@@ -384,10 +412,23 @@
         <p class="muted">Add your callsign under Your station in <a href={href('settings')}>Settings</a> to practise your own details. Until then, the drill uses practice phrases.</p>
       {/if}
       {#if material === 'text'}<TextPicker bind:texts value={textId} perLine onchange={(id) => ((settings.exercisePrefs.send = { ...settings.exercisePrefs.send, text: id }), (line = 0))} />{/if}
-      <p class="muted">Send the text on screen, then press Done to check your sending. After {settings.overTimeout} seconds of silence, BeepBeep checks it automatically.{settings.input === 'mic' ? ' Very short sounds, such as a knock on the table, are ignored.' : ''}</p>
+      <p class="muted">Send the text on screen, then press Done. BeepBeep also checks your sending after {settings.overTimeout} seconds of silence.{settings.input === 'mic' ? ' It ignores very short sounds, such as a knock on the table.' : ''}</p>
       {#if only.length}<p class="muted">Each group includes {listed(only.map(nameOf))}.</p>{/if}
       <InputHelp />
     </div>
+  {:else if stage === 'done'}
+    <Readout
+      big
+      items={[
+        { label: n === 1 ? 'Text sent' : 'Texts sent', value: n },
+        { label: 'Characters matched', value: tokenTotal ? `${Math.round((correctTotal / tokenTotal) * 100)}%` : 'no data yet', tone: tokenTotal && correctTotal / tokenTotal >= 0.9 ? 'ok' : '' },
+        { label: 'Your last speed', value: lastFist ? Math.round(lastFist.wpm) : 'not measured', unit: lastFist ? 'wpm' : '' },
+      ]}
+    />
+    {#if lastFist}
+      <h2 class="last">Timing of your last send</h2>
+      <div class="timing"><FistPanel report={lastFist} note={oneNote(lastFist, [], settings.sendTolerance)} /></div>
+    {/if}
   {:else if stage === 'sending'}
     <div class="block">
       {#snippet tape()}
@@ -397,7 +438,7 @@
         </div>
         <KeyTape live={() => live} />
       {/snippet}
-      <Display foot={strict() ? undefined : tape} label="Send" tone="tx" live meta="{settings.sendWpm} wpm">
+      <Display foot={strict() ? undefined : tape} label={liveTokens.length ? 'Sending' : 'Start sending'} tone="tx" live={signal.keyDown} meta="{settings.sendWpm} wpm">
         <TokenText tokens={asked} graded size={prompt.length > 12 ? 'xl' : 'display'} />
       </Display>
       {#if ignored && !liveTokens.length}<p class="muted" role="status">BeepBeep heard only a short sound and ignored it. Send the whole text, then press Done.</p>{/if}
@@ -407,21 +448,26 @@
     <div class="block">
       {#snippet bars()}<RhythmView rows={lit} unit={1.2 / (report?.wpm || settings.sendWpm)} />{/snippet}
       <Display foot={rhythm.length && !strict() ? bars : undefined} label="BeepBeep read" tone={received === prompt ? 'ok' : 'miss'} meta={report ? `${report.wpm.toFixed(0)} wpm` : ''}>
-        {#if received.trim()}<Compare want={prompt} got={received} how="sent" onunknown={(k) => (inspecting = unknownMarks[k] ?? [])} />
+        {#if received.trim()}<p class="matched">{matched.n} of {matched.of} characters matched.</p><Compare want={prompt} got={received} how="sent" onunknown={(k) => (inspecting = unknownMarks[k] ?? [])} />
         {:else}
           <p>BeepBeep didn't read any Morse. Check your input, then send it again.</p>
           <p class="muted">The text was <span class="mono">{textTokens(prompt).map(displayToken).join('')}</span></p>
         {/if}
       </Display>
-      {#if received.trim()}<p>{matched.n} of {matched.of} characters matched.</p>{/if}
-      {#if note}<p class="note">{note}</p>{/if}
+      {#if received.trim()}
+        <div class="replays">
+          <button type="button" class="hear" onclick={replayMine}>Replay mine</button>
+          <button type="button" class="hear" onclick={hearStandard}>Play standard</button>
+        </div>
+      {/if}
+      {#if note}<p class="note" class:second={matched.n < matched.of}>{note}</p>{/if}
       {#each [...new Set(issues.map(describeIssue))] as text (text)}<p class="issue muted">{text}</p>{/each}
     </div>
     {#if inspecting}<Inspect marks={inspecting} onclose={() => (inspecting = null)} />{/if}
   {/if}
 
   {#snippet side()}
-    {#if stage === 'ready'}<div class="speed"><h2>Speed</h2><Slider label="Your sending" bind:value={settings.sendWpm} min={5} max={45} unit="wpm" /><button type="button" class="hear" onclick={hearSpeed}><Icon name="play" size={14} /> Hear this speed</button></div>
+    {#if stage === 'ready'}<div class="speed"><h2>Speed</h2><Steppers onhear={hearSpeed}><Stepper label="Your sending speed" name="sending" value={settings.sendWpm} min={5} max={45} onstep={(d) => (settings.sendWpm += d)} /></Steppers></div>
     {:else if stage === 'sending' || report}<FistPanel {report} note={stage === 'review' ? null : note} />{/if}
   {/snippet}
 
@@ -431,17 +477,25 @@
     {:else if stage === 'sending'}
       <Button kind="primary" onclick={finish} hint="Enter">Done</Button>
       {#if !upright.current}<Button kind="quiet" onclick={stop} hint="Esc">Stop</Button>{/if}
+    {:else if stage === 'done'}
+      <Button kind={againKind()} onclick={() => begin()} hint="Enter">Send more</Button>
+      <Button onclick={reset}>Change options</Button>
     {:else}
       <Button kind="primary" onclick={() => begin()} hint="Enter">Next</Button>
       <Button onclick={() => begin(false)} hint="A">Send it again</Button>
-      <Button onclick={replayMine} hint="R">Replay mine</Button>
-      <Button onclick={hearStandard} hint="S">Play standard</Button>
+      {#if received.trim()}<Button onclick={playBoth} hint="B">Play both</Button>{/if}
       {#if !upright.current}<Button kind="quiet" onclick={stop} hint="Esc">Stop</Button>{/if}
     {/if}
   {/snippet}
 </DrillFrame>
 
 <style>
+  .speed {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-1);
+  }
+
   .speed h2 {
     font-size: var(--size-m);
   }
@@ -491,6 +545,28 @@
   .note {
     font-size: var(--size-l);
     line-height: 1.35;
+  }
+
+  /* With a character missed, that comes first and the timing after it. */
+  .note.second {
+    font-size: var(--size-m);
+  }
+
+  .matched {
+    font-size: var(--size-m);
+  }
+
+  .replays {
+    display: flex;
+    gap: var(--s-3);
+  }
+
+  .last {
+    font-size: var(--size-l);
+  }
+
+  .timing {
+    max-width: 480px;
   }
 
   .issue {

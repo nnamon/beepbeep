@@ -43,7 +43,7 @@
 
 <div class="compare mono" class:long class:list style:--n={longest}>
   <span class="visually-hidden">{how === 'typed' ? `It was ${spoken(want)}. You typed ${spoken(got)}.` : `BeepBeep read ${spoken(got)}. The text was ${spoken(want)}.`}</span>
-  {#if both}<span class="sides" aria-hidden="true"><span>{how === 'typed' ? 'Sent' : 'Read'}</span><span>{how === 'typed' ? 'You' : 'Text'}</span></span>{/if}
+  {#if both}<span class="sides" aria-hidden="true"><span>{how === 'typed' ? 'Sent' : 'BeepBeep read'}</span><span>{how === 'typed' ? 'You typed' : 'Text to send'}</span></span>{/if}
   <span class="words" aria-hidden={onunknown ? undefined : 'true'}>
     {#each words as w, i (i)}
       <span class="word">
@@ -66,7 +66,7 @@
 <style>
   .compare {
     --full: var(--size-display);
-    --big: clamp(var(--size-l), calc((100vw - 130px) / var(--n) / 0.68), var(--full));
+    --big: clamp(var(--size-l), calc((100vw - 156px) / var(--n) / 0.68), var(--full));
 
     display: flex;
     align-items: flex-start;
@@ -79,11 +79,13 @@
   .sides {
     display: grid;
     flex: none;
+    max-width: 9ch;
     grid-template-rows: calc(var(--big) * 1.15) calc(var(--size-l) * 1.6);
     align-items: center;
     color: var(--muted);
     font-family: var(--font-ui);
     font-size: var(--size-s);
+    line-height: 1.1;
     text-align: right;
   }
 

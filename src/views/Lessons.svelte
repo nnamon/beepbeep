@@ -12,7 +12,7 @@
   import { advanceThreshold, currentLevel, laterStage, playCw, receiveSpeeds, trackLevels } from '../lib/train/session';
   import { TRACK_NAMES, type Level } from '../lib/train/courses';
   import { windowStats, type ItemStat } from '../lib/train/srs';
-  import { displayToken, isProsign, tokenize } from '../lib/morse/code';
+  import { displayToken, isProsign, signName, tokenize } from '../lib/morse/code';
   import { nameOf } from '../lib/train/compare';
 
   let rx = $state<Map<string, ItemStat>>(new Map());
@@ -88,7 +88,7 @@
           { name: 'Lessons 11 to 20', items: levels.slice(10, 20) },
           { name: 'Lessons 21 to 30', items: levels.slice(20, 30) },
           { name: 'Lessons 31 to 39', items: levels.slice(30, 39) },
-          { name: 'Prosigns: lessons 40 to 44', items: levels.slice(39) },
+          { name: 'Lessons 40 to 44: prosigns', items: levels.slice(39) },
         ],
   );
 
@@ -125,16 +125,18 @@
     <div class="track" aria-hidden="true"><span style:width="{(known / total) * 100}%"></span></div>
   </div>
   <p class="muted lead">
-    Each lesson includes the characters you have already learnt. Press Play to hear the new characters without changing
+    Each lesson includes the characters from earlier lessons. Press Play to hear the new characters without changing
     lessons. {#if rx.size}Each percentage is your accuracy for those characters in the last 30 days.{/if}
   </p>
   <form class="find" onsubmit={find}>
     <label><span class="label">Find a character</span><input class="mono" bind:value={wanted} maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="R" /></label>
     <button type="submit" class="mine" disabled={!wanted.trim()}>Find</button>
+    {#if found}<button type="button" class="mine" onclick={() => { wanted = found = ''; toMine(); }}>Clear</button>{/if}
     <p role="status" class="muted">{found}</p>
   </form>
   {#each groups as g (g.name)}
     {#if g.name}<h2>{g.name}</h2>{/if}
+    {#if g.name.endsWith('prosigns')}<p class="muted lead">A prosign is 2 letters sent as 1 character, with no gap between them.</p>{/if}
     <ol>
       {#each g.items as l (l.id)}
         {@const n = levels.indexOf(l) + 1}
@@ -145,6 +147,7 @@
             <span class="chars mono" class:tight={[...l.added, ...(l.addedWords ?? [])].map(displayToken).join(' ').length > 5}
               >{#each l.added as t, i (t)}{#if i}{' '}{/if}<span class:prosign={isProsign(t)}>{displayToken(t)}</span>{/each}{#if l.addedWords}{` ${l.addedWords.join(' ')}`}{/if}</span
             >
+            {#if settings.track === 'koch' && l.added.length && l.added.every(isProsign)}<span class="sign muted">{l.added.map(signName).join(', ')}</span>{/if}
             {#if c !== null}
               <span class="pc num" class:good={c.share >= advanceThreshold()}><span class="visually-hidden">, copied </span>{Math.round(c.share * 100)}%</span>
             {/if}
@@ -392,6 +395,12 @@
     font-size: var(--size-s);
     line-height: 1.3;
     color: var(--muted);
+  }
+
+  .sign {
+    grid-column: 1 / -1;
+    font-size: var(--size-s);
+    line-height: 1.3;
   }
 
   .chars.tight {

@@ -254,7 +254,7 @@
     <Toggle
       bind:checked={settings.autoNext}
       label="Go on after a right answer"
-      detail="In Copy drill and Callsign and word sprint, the next one plays about 1 second after a right answer. After a miss, the drill waits for Next."
+      detail="In Copy drill and Callsign and word sprint, the next one plays about 1 second after a right answer, and after a miss the drill waits for Next. In LICW strict mode the next one always follows, right or wrong."
     />
     <Toggle
       bind:checked={settings.useCourseSpeeds}
@@ -272,19 +272,21 @@
     <div class="two">
       <Slider label="Receive: character speed" bind:value={settings.charWpm} min={3} least={5} max={45} unit="wpm" onchange={() => (settings.effectiveWpm = Math.min(settings.effectiveWpm, settings.charWpm))} />
       <Slider label="Receive: overall speed" bind:value={settings.effectiveWpm} min={3} max={45} limit={settings.charWpm} unit="wpm" />
-      <Slider label="Your sending" bind:value={settings.sendWpm} min={5} max={45} unit="wpm" />
-      <Slider label="Session length" bind:value={settings.sessionMinutes} min={5} max={45} step={5} unit="min" />
-      <Slider label="Comfort speed" bind:value={settings.comfortWpm} min={5} max={45} unit="wpm" />
-      <Slider label="Stretch speed" bind:value={settings.stretchWpm} min={5} max={50} unit="wpm" />
     </div>
     <div class="hear-line">
       <p>You will hear {speedText(receiveSpeeds().charWpm, receiveSpeeds().effectiveWpm)}.</p>
       <Button onclick={() => { engine.stopAll(); void playCw('PARIS', { plain: true }); }}>Hear this speed</Button>
     </div>
+    <div class="two">
+      <Slider label="Your sending" bind:value={settings.sendWpm} min={5} max={45} unit="wpm" />
+      <Slider label="Session length" bind:value={settings.sessionMinutes} min={5} max={45} step={5} unit="min" />
+      <Slider label="Comfort speed" bind:value={settings.comfortWpm} min={5} max={45} unit="wpm" />
+      <Slider label="Stretch speed" bind:value={settings.stretchWpm} min={5} max={50} unit="wpm" />
+    </div>
     <p class="muted small">
       A longer session can add rounds to the steps in Today.
-      Character speed sets how fast each character sounds; overall speed adds extra space between characters. Comfort and
-      stretch set the speeds for those extra copy sessions on Practice.
+      Character speed sets how fast each character sounds; overall speed adds extra space between characters. Comfort speed
+      and Stretch speed set how fast the Comfort and Stretch sessions play.
     </p>
     {#if courseSpeedsInUse()}
       <p class="muted small">Your lesson sets the receive speeds. Turn off Use lesson speeds to change them.</p>
@@ -405,7 +407,7 @@
       label="Headphones"
       detail="With headphones, you can keep the microphone on while the other station sends during a QSO (a contact between two stations). Turn this off when using speakers."
     />
-    <Slider label="Your turn ends after" bind:value={settings.overTimeout} min={1.5} max={6} step={0.5} unit="s of silence" />
+    <Slider label="Your turn ends after" bind:value={settings.overTimeout} min={1.5} max={6} step={0.5} unit="seconds of silence" />
     <div class="field">
       <span class="label">Timing notes</span>
       <Segmented

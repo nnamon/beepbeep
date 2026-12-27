@@ -66,6 +66,8 @@
   let log = $state<{ want: string; got: string; ms: number }[]>([]);
   let map = new Map<string, ItemStat>();
   let endPerf = 0;
+  /** The sound has started: the pads take an answer. */
+  let open = $state(false);
   const practice = practiceClock();
   let sameRun = 0;
   /** Bumped for each press before the last tone, and on Replay: only the newest press counts. */
@@ -100,6 +102,7 @@
     item = pair[i];
     right = false;
     endPerf = 0;
+    open = false;
     stage = 'playing';
     n++;
     await wait(250);
@@ -112,6 +115,7 @@
     endPerf = Infinity;
     const pb = await playCw(item);
     endPerf = performance.now() + (pb.startTime - engine.now + pb.duration - 0.2) * 1000;
+    open = true;
   }
 
   async function choose(got: string) {
@@ -274,6 +278,8 @@
           type="button"
           class="pad mono"
           class:sounds={stage === 'missed' && sounding.id === `pair ${t}`}
+          class:waits={stage === 'playing' && !open}
+          aria-disabled={(stage === 'playing' && !open) || undefined}
           class:it={(stage === 'missed' || (right && !strict())) && t === item}
           class:not={stage === 'missed' && t !== item}
           aria-label={stage === 'missed' ? `Hear ${displayToken(t)} again` : undefined}
@@ -375,6 +381,12 @@
   .pad:active {
     border-color: var(--ink);
     background: var(--surface-2);
+  }
+
+  /* Before the first tone an answer would be a guess, so the pads don't take one yet. */
+  .pad.waits {
+    border-color: var(--line);
+    color: var(--muted);
   }
 
   /* After a miss: the one you are hearing now. */

@@ -87,7 +87,7 @@ test('the radio worklet takes a small share of each render quantum, and the page
   expect(longMs).toBeLessThan(2000);
 });
 
-test('arrow keys move through the list and Enter follows a signal; Follow the signal that is sending goes back', async ({ page }) => {
+test('arrow keys move through the list and Enter follows a signal; Follow automatically goes back', async ({ page }) => {
   await listen(page);
   const first = rows(page).first();
   await first.focus();
@@ -107,7 +107,7 @@ test('arrow keys move through the list and Enter follows a signal; Follow the si
   // The row moved up into the big text; focus went with it.
   await expect(box(page)).toBeFocused();
   await expect(box(page)).toHaveAccessibleName(`Text from the signal at ${want} Hz`);
-  const auto = page.getByRole('button', { name: 'Follow the signal that is sending' });
+  const auto = page.getByRole('button', { name: 'Follow automatically' });
   await expect(auto).toBeVisible();
   // Chosen, it stays followed while the others send.
   await page.waitForTimeout(12_000);

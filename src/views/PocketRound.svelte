@@ -498,7 +498,7 @@
         <Compare want={last.item} got={last.got} />
         {#if last.rows.length && !strict()}<div class="rhythm"><RhythmView rows={last.rows.map((r, k) => ({ ...r, played: played(k ? 'got' : 'sent') }))} labelWidth={90} unit={1.2 / receiveSpeeds().charWpm} /></div>{/if}
       {:else}
-        <span class="muted">{early ? 'Answer entered. BeepBeep checks it when the sound ends.' : 'Tap to replay'}</span>
+        <span class="muted">{early ? 'Answer entered. BeepBeep checks it when the sound ends.' : 'Press Play to hear it again.'}</span>
         <Typed {typed} caret={!single} />
       {/if}
     </div>
@@ -642,6 +642,18 @@
   .play:active:not(:disabled) {
     transform: translateY(1px);
     border-color: var(--ink);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .play:active:not(:disabled) {
+      transform: none;
+    }
+  }
+
+  /* The answer is in: it matters more than playing the sound again. */
+  .miss > .play {
+    width: 72px;
+    height: 72px;
   }
 
   .play:disabled {

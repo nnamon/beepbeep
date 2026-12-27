@@ -66,9 +66,26 @@
     background: var(--surface-2);
   }
 
+  /* As the answer keys: a deeper lower edge, which goes flat when pressed. */
+  .secondary {
+    border-bottom-width: 2px;
+    background: var(--surface);
+  }
+
+  .secondary:active:not(:disabled) {
+    border-bottom-width: 1px;
+    border-color: var(--ink);
+  }
+
   .btn:active:not(:disabled) {
     transform: translateY(1px);
     transition: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .btn:active:not(:disabled) {
+      transform: none;
+    }
   }
 
   .btn:disabled {

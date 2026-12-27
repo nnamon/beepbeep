@@ -76,11 +76,11 @@ test('Sprint goes on by itself after a right answer', async ({ page }) => {
   await expect.poll(async () => (await cw(page)).length, { timeout: 5000 }).toBe(2);
 });
 
-test('Sprint says at once when the lesson is too early for it, and Start is off', async ({ page }) => {
+test('Sprint says at once when the lesson is too early for it, and has no Start', async ({ page }) => {
   await settings(page, { ...BASE, level: { koch: 'koch-1', licw: 'licw-bc1-REA' } });
   await page.goto('./#/practice/sprint');
-  await expect(page.getByText(/needs more characters for this drill|have enough characters for words yet/)).toBeVisible();
-  await expect(button(page, 'Start')).toBeDisabled();
+  await expect(page.getByText(/needs more characters than|have enough characters for words yet/)).toBeVisible();
+  await expect(button(page, 'Start')).toHaveCount(0);
 });
 
 test('an answer typed while it still plays says it is in', async ({ page }) => {
@@ -148,7 +148,7 @@ test('Pocket on a computer: the display is no taller than the others', async ({ 
   await settings(page, LAST);
   await page.goto('./#/pocket/round/words');
   await button(page, 'Start the round').click();
-  await expect(page.getByText('Tap to replay')).toBeVisible();
+  await expect(page.getByText('Press Play to hear it again.')).toBeVisible();
   expect((await page.locator('.well').boundingBox())!.height).toBeLessThan(420);
 });
 

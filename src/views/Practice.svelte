@@ -17,7 +17,8 @@
   import type { Step } from '../lib/train/today';
   import { doneBySession, isDone, lastDone, licwStage, nextStep, practised, roundsOf, setRunning, steps, toggle } from '../lib/state/today.svelte';
   import Segmented from '../ui/Segmented.svelte';
-  import Slider from '../ui/Slider.svelte';
+  import Stepper from '../ui/Stepper.svelte';
+  import Steppers from '../ui/Steppers.svelte';
   import Button from '../ui/Button.svelte';
   import CharTiles from '../ui/CharTiles.svelte';
   import CourseStrip from '../ui/CourseStrip.svelte';
@@ -81,6 +82,9 @@
   const asking = $derived(settings.track === 'licw' && !settings.licwAsked);
   const welcome = $derived(!settings.guideSeen && practised() === false);
 
+  /** Its note in Today. On an iPhone the bar that turns sound on comes first: one thing to do at a time. */
+  const greet = $derived(welcome && !soundGate.shut);
+
   const minutesLeft = $derived(required.filter((s) => !isDone(s)).reduce((a, s) => a + (s.minutes * (s.rounds - roundsOf(s))) / s.rounds, 0));
 
   function setTrack(t: TrackId) {
@@ -108,7 +112,7 @@
       { id: 'head-copy', name: 'Head copy', text: 'Listen to a station, then answer 6 questions. You can take short notes.' },
     ] },
     { group: 'Send and copy', items: [
-      { id: 'hear-send', name: 'Hear it, send it', text: 'Listen to a character or word, then key it straight back.' },
+      { id: 'hear-send', name: 'Hear it, send it', text: 'Listen to a character or word, then send it back.' },
       { id: 'qso-learn', name: 'Learn QSOs', text: 'Practise a QSO (a contact between two stations) one reply at a time.', href: href('qso', 'learn') },
       { id: 'qso', name: 'QSO simulator', text: 'Practise a whole contact. The other station answers what you send.', href: href('qso') },
     ] },
@@ -120,7 +124,7 @@
       { id: 'stretch', name: 'Stretch session', text: `Copy a round at your stretch speed, ${settings.stretchWpm} wpm.`, href: href('practice', 'copy', 'stretch') },
     ] },
     { group: 'Send', items: [
-      { id: 'live', name: 'Live decoder', text: strict() ? 'Key anything and see what BeepBeep reads. The text appears after you pause.' : 'Key anything and see what BeepBeep reads.' },
+      { id: 'live', name: 'Live decoder', text: strict() ? 'Send any text. BeepBeep writes down what it hears after you pause.' : 'Send any text. BeepBeep writes down what it hears.' },
       { id: 'send', name: 'Send drill', text: 'Send the text on screen and compare it with what BeepBeep reads.' },
     ] },
   ]);
@@ -185,18 +189,19 @@
     </section>
 
     <!-- On an iPhone the bar that turns sound on comes first: one thing to do at a time. -->
-    {#if welcome && !soundGate.shut}<div class="wide"><StartHere first={level.added[0]} /></div>{/if}
-
     <section class="today" aria-labelledby="today-h">
       <div class="today-head">
         <h2 id="today-h">Today</h2>
-        <span class="muted">{doneCount} of {required.length} done{#if next}{' · '}about {Math.round(minutesLeft)} min left{/if}</span>
+        <span class="muted">{doneCount} of {required.length} done{#if next}<span class="left">{' · '}about {Math.round(minutesLeft)} min left</span>{/if}</span>
+        <!-- On a phone the list of drills is a long way down. -->
+        <button type="button" class="to-drills" onclick={toDrills}>All drills</button>
       </div>
-      {#if !later}
+      {#if greet}<StartHere first={level.added[0]} />{/if}
+      {#if !later && !greet}
         <!-- On a phone the lesson panel is under Today: which lesson this is, its new sounds, and the way to another. -->
         <div class="now-lesson">
           <Button label="Hear {listed(level.added.map((t) => signName(t) || displayToken(t)))}" onclick={() => (engine.stopAll(), void playCw(level.added.join(' '), { plain: true }))}><Icon name="play" size={16} /></Button>
-          <a href={href('practice', 'lessons')}>{level.name}{#if settings.track === 'koch'}{' · '}<span class="mono">{level.added.map(displayToken).join(' ')}</span>{/if}<span class="visually-hidden">, choose another lesson</span><Icon name="forward" size={16} /></a>
+          <a href={href('practice', 'lessons')}>{level.name}{#if settings.track === 'koch'}{' · '}{#each level.added as t, i (t)}{i ? ' ' : ''}{#if signName(t) && !t.startsWith('<')}{signName(t)}{:else}<span class="mono">{displayToken(t)}</span>{/if}{/each}{/if}<span class="visually-hidden">, choose another lesson</span><Icon name="forward" size={16} /></a>
         </div>
       {/if}
       <!-- One stretch per step, as long as the step takes. -->
@@ -206,7 +211,7 @@
       {#if !next}
         <div>
           <p class="up-name">All steps are done for today.</p>
-          <p class="muted">Tomorrow's practice starts with a new list.</p>
+          <p class="muted">Your steps start again tomorrow.</p>
         </div>
       {/if}
       {#snippet stepList(list: Step[])}
@@ -240,8 +245,6 @@
         <h3 class="extra">If you have time</h3>
         {@render stepList(extras)}
       {/if}
-      <!-- On a phone the list of drills is a long way down. -->
-      <button type="button" class="to-drills" onclick={toDrills}>All drills</button>
     </section>
 
     <section class="lesson" aria-labelledby="lesson-h">
@@ -263,15 +266,15 @@
         </div>
       {/if}
       {#if later}
-        <Readout items={[{ label: 'Characters introduced', value: level.known.length }, { label: 'Character speed', value: speeds.charWpm, unit: 'wpm' }, { label: 'Overall', value: speeds.effectiveWpm, unit: 'wpm' }, { label: 'Your sending', value: settings.sendWpm, unit: 'wpm' }]} />
+        <Readout items={[{ label: 'Characters introduced', value: level.known.length }, { label: 'Characters', value: speeds.charWpm, unit: 'wpm' }, { label: 'Overall', value: speeds.effectiveWpm, unit: 'wpm' }, { label: 'Sending', value: settings.sendWpm, unit: 'wpm' }]} />
       {:else}
         <CourseStrip />
-        <Readout items={[{ label: 'Character speed', value: speeds.charWpm, unit: 'wpm' }, { label: 'Overall', value: speeds.effectiveWpm, unit: 'wpm' }, { label: 'Your sending', value: settings.sendWpm, unit: 'wpm' }]} />
+        <Readout items={[{ label: 'Characters', value: speeds.charWpm, unit: 'wpm' }, { label: 'Overall', value: speeds.effectiveWpm, unit: 'wpm' }, { label: 'Sending', value: settings.sendWpm, unit: 'wpm' }]} />
       {/if}
         {#if speedsOpen}
           <div class="speeds" id="lesson-speeds">
             <SpeedSteps />
-            <Slider label="Your sending speed" bind:value={settings.sendWpm} min={5} max={45} unit="wpm" />
+            <Steppers><Stepper label="Your sending speed" name="sending" value={settings.sendWpm} min={5} max={45} onstep={(d) => (settings.sendWpm += d)} /></Steppers>
           </div>
         {/if}
       <div class="more">
@@ -495,7 +498,7 @@
 
   .to-drills {
     display: none;
-    align-self: flex-start;
+    margin-left: auto;
     min-height: var(--target);
     padding: 0;
     border: 0;
@@ -505,6 +508,11 @@
   }
 
   @media (max-width: 760px) {
+    /* The steps say their minutes; one line for the head. */
+    .left {
+      display: none;
+    }
+
     .to-drills {
       display: block;
     }

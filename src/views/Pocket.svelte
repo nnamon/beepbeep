@@ -58,7 +58,7 @@
   // A round needs at least two different things to ask.
   const ROUNDS = $derived([
     { id: 'characters', name: 'Characters', count: level.known.length, unit: 'characters', note: level.name },
-    { id: 'chunks', name: 'Short combinations', count: wordsFromKnown(CHUNKS, known).length, unit: 'combinations', note: 'Copy letters that often come together, such as CQ, DE, TU, 5NN and ING.' },
+    { id: 'chunks', name: 'Short combinations', count: wordsFromKnown(CHUNKS, known).length, unit: 'combinations', note: 'Copy short combinations of characters, such as CQ, DE, 5NN and ING.' },
     { id: 'words', name: 'Words', count: wordsFromKnown([...QSO_WORDS, ...COMMON_WORDS], known).length, unit: 'words', note: 'Copy everyday words, and words used on the radio.' },
     { id: 'callsigns', name: 'Callsigns', count: enough('callsigns', known) ? null : 0, unit: '', note: 'Copy practice callsigns made with real prefixes.' },
     { id: 'phrases', name: 'Phrases', count: enough('phrases', known) ? null : 0, unit: '', note: 'Copy full lines from a QSO (a contact between two stations).' },
@@ -146,8 +146,8 @@
       </div>
     </div>
     <p class="muted lead">
-      Listen, then type what you heard. You don't need a Morse key. A full quiz has 20 questions.
-      {idx < levels.length - 1 ? `If you score at least ${settings.track === 'licw' ? '80' : '90'}% in a full quiz of Characters, BeepBeep suggests the next lesson.` : ''}
+      Listen, then type what you heard. You don't need a Morse key. A full round has 20 questions.
+      {idx < levels.length - 1 ? `If you score at least ${settings.track === 'licw' ? '80' : '90'}% in a full round of Characters, BeepBeep suggests the next lesson.` : ''}
     </p>
     {#if speedsOpen}<div id="pocket-speeds"><SpeedSteps /></div>{/if}
     <div class="speeds-toggle">

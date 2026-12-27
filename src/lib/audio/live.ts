@@ -139,10 +139,10 @@ export class LiveDecoder {
     this.keyer?.stop();
     this.keyer = null;
     this.detachKeyboard();
+    if (this.opts.source !== 'mic') signal.keyDown = false;
     if (touchTarget === this) {
       touchTarget = null;
       signal.touchKey = false;
-      signal.keyDown = false;
     }
   }
 
@@ -278,6 +278,8 @@ export class LiveDecoder {
   private onKey(e: KeyEvent) {
     this.lastEventTime = e.t;
     this.isDown = e.down;
+    // The microphone reports its own; the keyboard and the touch key light the lamps from here.
+    if (this.opts.source !== 'mic') signal.keyDown = e.down;
     this.opts.onKey?.(e.down, e.t);
     if (e.down) {
       this.downAt = e.t;

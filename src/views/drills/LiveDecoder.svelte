@@ -4,7 +4,7 @@
   // updates as you go. In LICW strict mode the text shows only when you pause
   // (or press Done sending), and there are no rhythm bars.
   import { onDestroy } from 'svelte';
-  import DrillFrame from '../../ui/DrillFrame.svelte';
+  import DrillFrame, { upright } from '../../ui/DrillFrame.svelte';
   import Display from '../../ui/Display.svelte';
   import KeyTape from '../../ui/KeyTape.svelte';
   import Button from '../../ui/Button.svelte';
@@ -16,7 +16,8 @@
   import { LiveDecoder } from '../../lib/audio/live';
   import type { DecoderOutput } from '../../lib/decoder/decoder';
   import { settings, strict } from '../../lib/state/settings.svelte';
-  import { signal, touchKeyArea, startMic } from '../../lib/state/signal.svelte';
+  import { displayToken } from '../../lib/morse/code';
+  import { notify, signal, touchKeyArea, startMic } from '../../lib/state/signal.svelte';
   import { analyseFist, type FistReport } from '../../lib/train/fist';
   import { oneNote } from '../../lib/train/scoring';
   import { keepAwake } from '../../lib/util/wakelock';
@@ -173,6 +174,19 @@
     void keepSend(live.text, live.marks);
   }
 
+  let copied = $state(false);
+  /** What BeepBeep read, as plain text: ○ where it could not read a character. */
+  async function copy() {
+    const text = shown.map((t) => (t.state === 'unknown' ? '○' : displayToken(t.t))).join('').trim();
+    try {
+      await navigator.clipboard.writeText(text);
+      copied = true;
+      setTimeout(() => (copied = false), 2000);
+    } catch {
+      notify("The text couldn't be copied. Select it on the screen and copy it from there.");
+    }
+  }
+
   function clear() {
     tokens = [];
     rows = [];
@@ -201,14 +215,14 @@
 
 {#snippet tape()}<KeyTape live={() => live} />{/snippet}
 
-<DrillFrame title="Live decoder" eyebrow={strict() ? 'The text appears after you pause' : 'BeepBeep writes down what you send'} {running}>
-  <Display foot={running && !strict() ? tape : undefined} label={running ? (strict() ? 'Listening to your key' : 'Decoded') : 'Not started'} tone={running ? 'tx' : ''} live={running} meta={running && report ? `${report.wpm.toFixed(0)} wpm` : ''} align="start">
+<DrillFrame title="Live decoder" eyebrow={strict() ? 'The text appears after you pause' : 'BeepBeep writes down what you send'} {running} leave={running ? { label: 'Stop', onclick: stop } : undefined}>
+  <Display foot={running && !strict() ? tape : undefined} label={running ? (strict() ? 'Listening to your key' : 'Decoded') : 'Not started'} tone={running ? 'tx' : ''} live={running && signal.keyDown} meta={running && report ? `${report.wpm.toFixed(0)} wpm` : ''} align="start">
   <div class="screen" aria-live="polite">
     {#if shown.length}
       <TokenText tokens={shown} size="xl" label="Decoded sending" />
     {:else}
       <p class="muted placeholder">
-        {running ? (strict() ? `Decoded text appears after ${settings.overTimeout} seconds of silence, or when you press Done sending.` : 'Start sending. The text appears as BeepBeep reads it.') : 'Press Start and key anything.'}
+        {running ? (strict() ? `Decoded text appears after ${settings.overTimeout} seconds of silence, or when you press Done sending.` : 'Start sending. The text appears as BeepBeep reads it.') : 'Press Start, then send any text.'}
       </p>
     {/if}
   </div>
@@ -229,11 +243,12 @@
   {#snippet footer()}
     {#if running}
       <Button onclick={endOver}>Done sending</Button>
-      <Button onclick={stop} hint="Esc">Stop</Button>
+      {#if !upright.current}<Button onclick={stop} hint="Esc">Stop</Button>{/if}
     {:else}
-      <Button kind="primary" onclick={start} disabled={signal.starting}>Start</Button>
+      <Button kind="primary" onclick={start} hint="Enter" disabled={signal.starting}>Start</Button>
     {/if}
-    <Button kind="quiet" onclick={clear}>Clear</Button>
+    {#if shown.length}<Button onclick={copy}>{copied ? 'Copied' : 'Copy text'}</Button>{/if}
+    {#if running || tokens.length}<Button kind="quiet" onclick={clear}>Clear</Button>{/if}
   {/snippet}
 </DrillFrame>
 

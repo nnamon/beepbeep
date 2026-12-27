@@ -50,7 +50,7 @@ test('in a class, Practice lists the class exercises for your carousel group', a
   await expect(page.getByText('Stage INT 2')).toBeVisible();
   await expect(page.getByText('New in this lesson')).toHaveCount(0);
   await expect(page.locator('.lesson')).not.toContainText('BC2 ·');
-  await expect(page.locator('.lesson').getByText('Character speed', { exact: true }).locator('..')).toContainText('16');
+  await expect(page.locator('.lesson').getByText('Characters', { exact: true }).locator('..')).toContainText('16');
   await expect(page.getByText('Characters introduced', { exact: true }).locator('..')).toContainText('43');
 });
 
@@ -79,7 +79,7 @@ test('your own text, with Morse Browser markup, plays one card per line', async 
   await page.getByLabel('Text', { exact: true }).fill('{CQ|} cq\nTHE RIG IS ON\n{|that is all}');
   await page.getByRole('button', { name: 'Save text' }).click();
   await expect(page.getByText('BeepBeep will play 2 lines, one at a time')).toBeVisible();
-  await page.getByText('Show the text after each sound').click();
+  await page.getByText('Keep a list of what played').click();
   await page.getByRole('radio', { name: '30 wpm' }).click();
   await page.getByRole('button', { name: /Start/ }).click();
   await expect(page.getByText('ADV 1 · 30 wpm')).toBeVisible();

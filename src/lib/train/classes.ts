@@ -464,8 +464,8 @@ const overlearnClass: ClassInfo = {
     ol('voice-after', 'Voice after words', 'Each word plays 3 times, then the voice says it.', { repeats: 2, voice: { when: 'after', spell: false, delay: 0, after: 0, lastWord: true }, wait: 1 }, 'words', 'Recognise it before the voice speaks.'),
     ol('send-alphabet', 'Sending: alphabet', 'Each letter from A to Z plays 3 times, with a gap to send it back.', { repeats: 2, wait: 2 }, 'alphabet', 'Listen to the 3 plays, then send the letter back in the gap.'),
     ol('send-numbers', 'Sending: numbers', 'Each number from 1 to 0 plays 3 times, with a gap to send it back.', { repeats: 2, wait: 2 }, 'numbers', 'Listen to the 3 plays, then send the number back in the gap.'),
-    ol('send-trigrams', 'Sending: 3 letters', 'The voice spells a 3-letter group, it plays in Morse, and you get 5 seconds to key it back.', { voice: spell('before', 0), wait: 5 }, 'trigrams', 'Listen to the voice and the Morse, then key the group back during the 5-second gap.'),
-    ol('send-words', 'Sending: words', 'The voice says a word, it plays in Morse, and you get 5 seconds to key it back.', { voice: word('before', 0), wait: 5 }, 'words', 'Listen to the voice and the Morse, then key the word back during the 5-second gap.'),
+    ol('send-trigrams', 'Sending: 3 letters', 'The voice spells a 3-letter group, it plays in Morse, and you get 5 seconds to send it back.', { voice: spell('before', 0), wait: 5 }, 'trigrams', 'Listen to the voice and the Morse, then send the group back during the 5-second gap.'),
+    ol('send-words', 'Sending: words', 'The voice says a word, it plays in Morse, and you get 5 seconds to send it back.', { voice: word('before', 0), wait: 5 }, 'words', 'Listen to the voice and the Morse, then send the word back during the 5-second gap.'),
     {
       id: 'stories',
       name: 'Stories',

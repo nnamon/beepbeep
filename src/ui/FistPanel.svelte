@@ -25,7 +25,7 @@
       <TimingGauge label="Dit to gap inside a letter" value={report.weighting} aim={1} low={ok.weighting[0]} high={ok.weighting[1]} digits={2} none="not measured" />
     </div>
     <dl>
-      <div><dt>Sent clearly enough to read</dt><dd class="num">{Math.round(report.clean * 100)}%</dd></div>
+      <div><dt>Characters read with confidence</dt><dd class="num">{Math.round(report.clean * 100)}%</dd></div>
       <div><dt>Speed</dt><dd><span class="num">{report.wpm.toFixed(0)}</span> wpm</dd></div>
     </dl>
   {/if}

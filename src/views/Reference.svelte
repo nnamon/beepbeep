@@ -226,7 +226,7 @@
     border-bottom: var(--hairline) solid var(--line);
     background: transparent;
     text-align: left;
-    padding: 0;
+    padding: var(--s-half) 0;
   }
 
   .char:hover .tok {
@@ -245,5 +245,6 @@
 
   .bars {
     display: block;
+    padding-right: var(--s-1);
   }
 </style>

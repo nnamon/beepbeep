@@ -71,8 +71,8 @@ export function notesOf(e: Exercise, voice: boolean): Notes {
     if (/voice/i.test(silent.how)) silent.how = `Write each ${one} on paper as it plays. The text appears when the exercise ends, so you can check your answers.`;
   } else if (e.id.startsWith('send-')) {
     silent = {
-      summary: `Each ${one} plays in Morse, and you get ${seconds(r.wait ?? 0)} to key it back.`,
-      how: `Listen to the ${one}, then key it back during the ${r.wait}-second gap.`,
+      summary: `Each ${one} plays in Morse, and you get ${seconds(r.wait ?? 0)} to send it back.`,
+      how: `Listen to the ${one}, then send it back during the ${r.wait}-second gap.`,
       aim: e.aim,
     };
   } else {
@@ -104,7 +104,7 @@ export function routineOf(c: ClassInfo, voice: boolean): string[] {
   );
 }
 
-/** When the text of an exercise shows outside strict mode. `show`: "Show the text after each sound" is on. */
+/** When the text of an exercise shows outside strict mode. `show`: "Keep a list of what played" is on. */
 export function textNote(e: Exercise, show: boolean, voice: boolean): string {
   const when = e.recipe.voice?.when;
   const one = ONE[e.source];
@@ -114,5 +114,5 @@ export function textNote(e: Exercise, show: boolean, voice: boolean): string {
       : when === 'after'
         ? voice ? `You see each ${one} when the voice says it.` : `You see each ${one} after a short pause.`
         : show ? '' : 'The text appears when the exercise ends.';
-  return [first, show ? `A list shows each ${one} after it plays.` : ''].filter(Boolean).join(' ');
+  return [first, show ? `Each ${one} joins the list after it plays.` : ''].filter(Boolean).join(' ');
 }

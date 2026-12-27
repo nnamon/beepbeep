@@ -224,8 +224,8 @@ test('Sprint: callsigns use only the lesson\'s characters', async ({ page }) => 
   await settings(page, { ...BASE, track: 'koch', level: { koch: 'koch-1', licw: 'licw-bc1-REA' } });
   await page.goto('./#/practice/sprint');
   await page.getByRole('radio', { name: 'Callsigns' }).click();
-  await expect(page.getByRole('button', { name: /Start/ })).toBeDisabled();
-  await expect(page.getByText('Your lesson needs more characters for this drill.')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Start/ })).toHaveCount(0);
+  await expect(page.getByText(/^This drill needs more characters than Lesson 1 includes\./)).toBeVisible();
 });
 
 test('Sprint: before the lesson has digits it opens on words, which play', async ({ page }) => {
@@ -355,7 +355,7 @@ for (const c of [
     } else {
       await page.getByRole('button', { name: /^Start/ }).click();
       // Hear it, send it listens for your sending after it has played the character.
-      if (c.path === 'practice/hear-send') await expect(page.getByText('Send', { exact: true })).toBeVisible({ timeout: 10_000 });
+      if (c.path === 'practice/hear-send') await expect(page.getByText('Send it back', { exact: true })).toBeVisible({ timeout: 10_000 });
       else await page.waitForTimeout(500);
     }
     await tabToButton(page, c.button);
@@ -451,9 +451,9 @@ for (const how of ['right', 'with a letter missed'] as const) {
     await typeText(page, how === 'right' ? item : item.replace(/(\S) /, ' '));
     await page.keyboard.press('Enter');
     await expect(page.getByText(/^(Right|Missed)$/)).toHaveText(how === 'right' ? 'Right' : 'Missed', { timeout: 15_000 });
-    await expect.poll(() => itemKeys(page)).not.toEqual([]);
-    const keys = await itemKeys(page);
-    expect(keys.filter((k) => k.trim() !== k || k === 'rx:')).toEqual([]);
-    expect(keys.sort()).toEqual([...new Set(item.replace(/ /g, '').split('').map((c) => `rx:${c}`))].sort());
+    // Saved one after another: the last may still be on its way.
+    await expect.poll(async () => (await itemKeys(page)).sort()).toEqual([...new Set(item.replace(/ /g, '').split('').map((c) => `rx:${c}`))].sort());
+    await page.waitForTimeout(300);
+    expect((await itemKeys(page)).filter((k) => k.trim() !== k || k === 'rx:')).toEqual([]);
   });
 }

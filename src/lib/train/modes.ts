@@ -20,6 +20,9 @@ const NAMES: Record<string, string> = {
   'pocket-chunks': 'Pocket, short combinations',
 };
 
+/** The rounds Pocket has. */
+const POCKET = ['characters', 'chunks', 'words', 'callsigns', 'phrases', 'custom'];
+
 /** Where a recorded session is practised again, or null when that has gone. The lesson and the speeds are the ones set now. */
 export function routeOf(x: { mode: string; stretch?: boolean; comfort?: boolean; only?: boolean; chars?: string[] }): string[] | null {
   if (x.mode === 'copy') {
@@ -30,7 +33,8 @@ export function routeOf(x: { mode: string; stretch?: boolean; comfort?: boolean;
   if (x.mode === 'pair') return x.chars?.length === 2 ? ['practice', 'pair', ...x.chars.map(encodePart)] : ['practice', 'pair'];
   if (x.mode === 'qso') return ['qso'];
   if (x.mode.startsWith('qso-learn')) return ['qso', 'learn', ...x.mode.split(':').slice(1).filter(Boolean)];
-  if (x.mode.startsWith('pocket-')) return ['pocket'];
+  if (x.mode === 'pocket-listen') return ['pocket', 'listen'];
+  if (x.mode.startsWith('pocket-')) return POCKET.includes(x.mode.slice(7)) ? ['pocket', 'round', x.mode.slice(7)] : ['pocket'];
   const [, stage, id] = /^class:([^/]+)\/(.+)$/.exec(x.mode) ?? [];
   if (stage) return classById(stage)?.exercises.some((e) => e.id === id) ? ['practice', 'class', stage, id] : null;
   return NAMES[x.mode] && !x.mode.includes(':') ? ['practice', x.mode] : null;

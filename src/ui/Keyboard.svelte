@@ -10,7 +10,7 @@
   // The in-app keyboard: every key always shown, ABC and 123 layers, keys as
   // tall as the phone's own. Physical keyboards work too.
   import { onMount, type Snippet } from 'svelte';
-  import { displayToken, tokenize } from '../lib/morse/code';
+  import { displayToken, PROSIGN_ALIASES, tokenize } from '../lib/morse/code';
   import { forControl, inField } from '../lib/util/keys';
 
   let {
@@ -53,7 +53,9 @@
   /** More than 24 don't fit at once: letters on one layer, in order, and everything else on the other. */
   const split = $derived(!!keys && keys.length > 24);
   const LETTER = /^[A-Z]$/;
-  const large = $derived(!keys ? [] : split ? [...keys].filter((k) => LETTER.test(k) === (layer === 'abc')).sort() : keys.length > 6 ? [...keys].sort((a, b) => kind(a) - kind(b) || a.localeCompare(b)) : keys);
+  /** With only letters, or none, there is one layer: the other would be empty. */
+  const layers = $derived(split && keys!.some((k) => LETTER.test(k)) && keys!.some((k) => !LETTER.test(k)));
+  const large = $derived(!keys ? [] : layers ? [...keys].filter((k) => LETTER.test(k) === (layer === 'abc')).sort() : keys.length > 6 ? [...keys].sort((a, b) => kind(a) - kind(b) || a.localeCompare(b)) : keys);
   /** Four to a row, then five, six and seven: at least 44 px wide on the narrowest phone. */
   const across = $derived(split ? 7 : Math.min(large.length > 20 ? 6 : large.length > 12 ? 5 : 4, large.length));
 
@@ -85,9 +87,10 @@
   /** Only the switch between the two keyboards is left at the bottom: a link, well apart from the answers. */
   const alone = $derived(few && !showDel && !showSpace && !showDone);
 
+  /** A key that is the same sound as a prosign answers with the prosign: ( is KN. */
   function press(k: string) {
     if (disabled) return;
-    onkey(k);
+    onkey(PROSIGN_ALIASES[k] ?? k);
   }
 
   onMount(() => {
@@ -158,9 +161,9 @@
   {#if (drawn && (showSpace || few || narrow)) || showDone}
     <div class="row">
       {#if few}<button type="button" class={alone ? 'swap' : 'key fn'} onclick={() => (settings.lessonKeys = !settings.lessonKeys)}>{short ? 'All keys' : 'Large keys'}</button>{/if}
-      {#if drawn && (short ? split : narrow)}<button type="button" class="key fn" onclick={() => (layer = layer === 'abc' ? '123' : 'abc')}>{layer === 'abc' ? '123' : 'ABC'}</button>{/if}
+      {#if drawn && (short ? layers : narrow)}<button type="button" class="key fn" onclick={() => (layer = layer === 'abc' ? '123' : 'abc')}>{layer === 'abc' ? '123' : 'ABC'}</button>{/if}
       {#if drawn && (short || narrow) && showDel}<button type="button" class="key fn" aria-disabled={disabled || undefined} onclick={() => press('DEL')} aria-label="Delete">Del</button>{/if}
-      {#if drawn && showSpace}<button type="button" class="key space" aria-disabled={disabled || undefined} onclick={() => press(' ')}>space</button>{/if}
+      {#if drawn && showSpace}<button type="button" class="key space" aria-disabled={disabled || undefined} onclick={() => press(' ')}>Space</button>{/if}
       {#if showDone}<button type="button" class="key done" class:go aria-disabled={disabled || undefined} onclick={() => press('DONE')}>{done}{#if !drawn}<span class="cap" aria-hidden="true">Enter</span>{/if}</button>{/if}
     </div>
   {/if}
@@ -277,6 +280,12 @@
     background: var(--surface-2);
     transform: translateY(1px);
     transition: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .key:active:not([aria-disabled='true']) {
+      transform: none;
+    }
   }
 
   .fn {

@@ -22,11 +22,11 @@
   import { signal } from '../../lib/state/signal.svelte';
   import { settings, strict } from '../../lib/state/settings.svelte';
   import SpeedSteps from '../../ui/SpeedSteps.svelte';
-  import { currentLevel, playCw, receiveSpeeds, saveSession, wait } from '../../lib/train/session';
+  import { currentLevel, playCw, receiveSpeeds, saveSession, trackLevels, wait } from '../../lib/train/session';
   import { items } from '../../lib/train/generate';
   import { usesOnly } from '../../lib/train/words';
   import { forControl } from '../../lib/util/keys';
-  import { sameText } from '../../lib/util/text';
+  import { align, sameText, textTokens } from '../../lib/util/text';
   import { mulberry32, pick, randomSeed, shuffle } from '../../lib/util/random';
   import { keepAwake } from '../../lib/util/wakelock';
 
@@ -191,6 +191,18 @@
   const kind = $derived(material === 'callsigns' ? 'callsign' : 'word');
   /** Drawn only once the answer is in. */
   const drawn = $derived(stage === 'shown' && last && !strict() ? buildSchedule(last.item, { charWpm: last.wpm, leadIn: 0, tail: 0 }) : null);
+  /** The characters missed, marked in the drawing as in Copy drill. */
+  const off = $derived.by(() => {
+    if (!drawn || !last || last.ok) return [];
+    const ops = align(textTokens(last.item), textTokens(last.got)).filter((o) => o.op !== 'ins');
+    return drawn.chars.filter((_, k) => ops[k] && ops[k].op !== 'match');
+  });
+  /** The first lesson that has enough characters for a round of these. */
+  const opensAt = (kind: 'callsigns' | 'words') =>
+    trackLevels().find((l) => {
+      const known = new Set(l.known);
+      return new Set(items(mulberry32(7), kind, known, 60).filter((x) => usesOnly(x, known))).size >= 2;
+    })?.name;
 </script>
 
 {#snippet speed()}<div class="speed"><h2>Speed</h2><SpeedSteps overall={false} /></div>{/snippet}
@@ -200,8 +212,8 @@
   {#if log.length}<Button kind="quiet" onclick={finishEarly} hint="Esc">Finish now</Button>{/if}
 {/snippet}
 
-<DrillFrame title="Callsign and word sprint" eyebrow="{currentLevel().name} · {material === 'callsigns' ? 'callsigns' : 'words'}"
-  side={stage === 'ready' ? speed : undefined}
+<DrillFrame title="Callsign and word sprint" eyebrow={stage !== 'ready' && upright.current ? currentLevel().name : `${currentLevel().name} · ${material}`}
+  side={stage === 'ready' && !tooFew ? speed : undefined}
   sideFirst count={stage !== 'ready' && stage !== 'done' ? `${stage === 'shown' ? n : Math.min(n + 1, total)} / ${total}` : ''}
   running={stage !== 'ready' && stage !== 'done'}
   review={stage === 'shown' && !brief}
@@ -213,13 +225,13 @@
 >
   {#if stage === 'ready'}
     <Segmented label="Material" bind:value={material} options={[{ value: 'callsigns', label: 'Callsigns' }, { value: 'words', label: 'Words' }]} />
-    <p class="muted">Type each {material === 'callsigns' ? 'callsign' : 'word'} you hear. The round has {ROUND} {material}, and the first plays at {receiveSpeeds().charWpm} wpm. The speed goes up by 2 wpm after a correct answer. After a miss it drops by 2 wpm, down to 5 wpm.</p>
-    {#if tooFew}
+    {#if !tooFew}<p class="muted">You will hear {ROUND} {material}. Type each one. The first plays at {receiveSpeeds().charWpm} wpm. The speed goes up by 2 wpm after a correct answer. After a miss it drops by 2 wpm, down to 5 wpm.</p>
+    {:else}
       {#if buildPool(material === 'callsigns' ? 'words' : 'callsigns').length > 1}
         <p>{currentLevel().name} doesn't have enough characters for {material} yet. Choose {material === 'callsigns' ? 'Words' : 'Callsigns'} above, or a later lesson.</p>
       {:else}
-        <p>Your lesson needs more characters for this drill. Choose another lesson or return to Practice.</p>
-        <div class="ways"><Button href={href('practice', 'lessons')}>All lessons</Button><Button href={href('practice')}>Back to Practice</Button></div>
+        <p>This drill needs more characters than {currentLevel().name} includes. Words open at {opensAt('words')}, and callsigns open at {opensAt('callsigns')}.</p>
+        <div class="ways"><Button href={href('practice', 'lessons')}>Choose a lesson</Button><Button href={href('practice')}>Back to Practice</Button></div>
       {/if}
     {/if}
   {:else if stage === 'done'}
@@ -230,7 +242,7 @@
         { label: 'Copied', value: `${log.filter((l) => l.ok).length} of ${log.length}` },
       ]}
     />
-    {#if repeat}<p class="muted">You repeated the {kind}s you missed, at the speeds they first played.</p>
+    {#if repeat}<p class="muted">You repeated the {kind}s you missed at their original speeds.</p>
     {:else if log.length < ROUND}<p class="muted">You answered {log.length} of {ROUND} {kind}s.</p>{/if}
     <Correction rows={log.map((l) => ({ want: l.item, got: l.got }))} />
     <Misses misses={log.filter((l) => !l.ok).map((l) => ({ want: l.item, got: l.got, charWpm: l.wpm }))} />
@@ -246,7 +258,7 @@
         <Display label={last.ok ? 'Right' : 'Missed'} tone={last.ok ? 'ok' : 'miss'} meta="{last.wpm} wpm">
           <Compare want={last.item} got={last.got} />
           <p class="muted">{n >= total ? `You have answered all ${total} ${kind}s.` : repeat ? `The next one plays at ${repeat[n].wpm} wpm.` : wpm === last.wpm ? `The next one stays at ${wpm} wpm.` : `The next one plays at ${wpm} wpm.`}</p>
-          {#snippet foot()}{#if drawn}<RhythmView rows={[{ label: '', marks: drawn.marks, chars: drawn.chars, tone: 'rx', played: played('sprint') }]} labelWidth={0} height={14} unit={1.2 / last!.wpm} center />{/if}{/snippet}
+          {#snippet foot()}{#if drawn}<RhythmView rows={[{ label: '', marks: drawn.marks, chars: drawn.chars, tone: 'rx', missed: off, played: played('sprint') }]} labelWidth={0} height={14} unit={1.2 / last!.wpm} center />{/if}{/snippet}
         </Display>
       {:else}
         <Display label={early ? 'Answer entered' : stage === 'playing' ? 'Receiving' : 'Type what you heard'} tone="rx" live={stage === 'playing'} meta="{wpm} wpm">
@@ -262,10 +274,10 @@
     {#if inline}<!-- In one row with Done. -->
     {:else if stage !== 'ready' && stage !== 'done'}
       {#if stage === 'shown' && !brief}<Button kind="primary" onclick={next} hint="Enter">Next</Button>{/if}
-      <Button onclick={replay} hint={stage === 'shown' ? 'R' : ''}>Replay</Button>
+      <Button onclick={replay} hint={stage === 'shown' ? 'R' : 'Alt+R'}>Replay</Button>
       {#if log.length && !upright.current}<Button kind="quiet" onclick={finishEarly} hint="Esc">Finish now</Button>{/if}
     {:else}
-      <Button kind={stage === 'done' ? againKind() : 'primary'} onclick={() => start()} hint="Enter" disabled={tooFew}>{stage === 'done' ? 'Again' : 'Start'}</Button>
+      {#if !tooFew}<Button kind={stage === 'done' ? againKind() : 'primary'} onclick={() => start()} hint="Enter">{stage === 'done' ? 'Again' : 'Start'}</Button>{/if}
       {#if stage === 'done' && missed.length}<Button onclick={() => start(shuffle(rng, missed.map((l) => ({ item: l.item, wpm: l.wpm }))))}>{missed.length === 1 ? `Repeat the missed ${kind}` : `Repeat ${missed.length} missed ${kind}s`}</Button>{/if}
     {/if}
   {/snippet}

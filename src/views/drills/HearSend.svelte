@@ -4,7 +4,11 @@
   // track with lesson speeds on, every set uses the lesson's character speed.
   import { againKind } from '../../lib/state/today.svelte';
   import { onDestroy } from 'svelte';
-  import DrillFrame from '../../ui/DrillFrame.svelte';
+  import DrillFrame, { upright } from '../../ui/DrillFrame.svelte';
+  import Stepper from '../../ui/Stepper.svelte';
+  import Steppers from '../../ui/Steppers.svelte';
+  import Readout from '../../ui/Readout.svelte';
+  import { follow, played } from '../../lib/audio/sounding.svelte';
   import Display from '../../ui/Display.svelte';
   import Compare from '../../ui/Compare.svelte';
   import KeyTape from '../../ui/KeyTape.svelte';
@@ -62,6 +66,8 @@
   /** How long it waits for the first press, and the whole seconds left of the last 3. */
   const PATIENCE = 8000;
   let left = $state(0);
+  /** Your key has been heard for this one. */
+  let started = $state(false);
   /** Set on leaving: a start still waiting for the microphone gives up. */
   let gone = false;
 
@@ -168,11 +174,24 @@
     decide?.(what);
   }
 
+  /** The one just played, again: its standard rhythm is underlined as it sounds. */
+  async function hearAgain() {
+    if (!lastResult) return;
+    engine.stopAll();
+    follow('std', await engine.playText(lastResult.want, { charWpm: speedFor(i), pitch: settings.pitch }));
+  }
+
+  function hearSpeed() {
+    engine.stopAll();
+    void engine.playText('PARIS', { charWpm: speedFor(0), pitch: settings.pitch });
+  }
+
   /** Listens until a pause after your sending. If nothing is sent for 8 seconds it stops waiting. Once you start, only a pause or Done ends it. */
   async function listen(wpm: number): Promise<{ text: string; marks: { start: number; end: number }[]; chars: DecodedChar[]; keyed: number }> {
     let from = 0;
     let last = 0;
     finished = false;
+    started = false;
     let began = Infinity;
     const live = new LiveDecoder({
       source: sendInput(),
@@ -181,6 +200,7 @@
       onKey: () => {
         last = performance.now();
         from ||= last;
+        started = true;
         left = 0;
       },
     });
@@ -258,9 +278,17 @@
   const done = $derived(!running && results.length > 0);
 </script>
 
+{#snippet speed()}
+  <div class="speed">
+    <h2>Speed</h2>
+    <Steppers onhear={hearSpeed}><Stepper label={course ? 'Character speed' : 'Comfort speed'} name="comfort" value={speedFor(0)} min={5} max={45} locked={course} onstep={(d) => (settings.comfortWpm += d)} /></Steppers>
+    <p class="muted small">{course ? 'Your lesson sets this speed.' : 'Comfort session uses this speed too.'}</p>
+  </div>
+{/snippet}
+
 <DrillFrame
   title="Hear it, send it"
-  eyebrow={course ? `${currentLevel().name} · ${speedFor(0)} wpm` : `${currentLevel().name} · ${running ? speedFor(i) : `${settings.comfortWpm}, then ${settings.comfortWpm + 4}`} wpm`}
+  eyebrow={running && upright.current ? currentLevel().name : course ? `${currentLevel().name} · ${speedFor(0)} wpm` : `${currentLevel().name} · ${running ? speedFor(i) : `${settings.comfortWpm}, then ${settings.comfortWpm + 4}`} wpm`}
   count={running ? `${Math.min(i + 1, total)} / ${total}` : ''}
   {running}
   answers={running || done ? results.map((r) => (strict() && running ? 'in' : r.ok ? 'ok' : 'miss')) : undefined}
@@ -268,15 +296,19 @@
   setup={!running && !done}
   chars={material === 'characters' ? currentLevel().known : undefined}
   waiting={running && phase !== 'shown'}
+  leave={running ? { label: 'Stop', onclick: stop } : undefined}
+  review={running && phase === 'shown' && !!lastResult && !lastResult.ok && !strict()}
+  side={!running && !done ? speed : undefined}
+  sideFirst
 >
   {#if !running && !done}
     <div class="intro">
       <Segmented label="Material" bind:value={material} options={[{ value: 'characters', label: 'Characters' }, { value: 'words', label: 'Words' }]} />
       <p class="muted">
-        Listen to each character or word, then send it back. Start sending within 8 seconds, and pause or press Done when you finish.
+        Listen to each character or word, then send it back. Start sending within 8 seconds. Pause or press Done when you finish.
         {strict() ? 'In strict mode you see what BeepBeep read at the end of the round.' : 'BeepBeep then shows what it read.'} {course ? '' : `The first ${SET} play at ${settings.comfortWpm} wpm and the next ${SET} at ${settings.comfortWpm + 4} wpm.`}
       </p>
-      {#if material === 'words' && !hasWords}<p class="muted">Your lesson doesn't have enough characters to make words yet, so this round plays character groups instead.</p>{/if}
+      {#if material === 'words' && !hasWords}<p class="muted">This lesson can't make any words yet. You will hear groups of characters instead.</p>{/if}
       <InputHelp />
     </div>
   {:else if running}
@@ -287,12 +319,12 @@
         <Display label="Receiving" tone="rx" live meta="{speedFor(i)} wpm"><p class="cue rx">Listen</p></Display>
       {:else if phase === 'send'}
         {#snippet tape()}<KeyTape live={() => listening} />{/snippet}
-        <Display foot={strict() ? undefined : tape} label="Your key" tone="tx" live meta={left ? `${left} ${left === 1 ? 'second' : 'seconds'} left` : `${speedFor(i)} wpm`}><p class="cue tx">Send</p></Display>
+        <Display foot={strict() ? undefined : tape} label={started ? 'Sending' : 'Start sending'} tone="tx" live={signal.keyDown} meta={left ? `${left} ${left === 1 ? 'second' : 'seconds'} left` : `${speedFor(i)} wpm`}><p class="cue tx">{started ? 'Sending' : 'Send it back'}</p></Display>
       {:else if lastResult}
         {#if strict()}
           <Display><p class="cue muted">Next</p></Display>
         {:else}
-          {#snippet rhythm()}<RhythmView rows={lastResult!.rows} />{/snippet}
+          {#snippet rhythm()}<RhythmView rows={lastResult!.rows.map((r, k) => (k ? { ...r, played: played('std') } : r))} />{/snippet}
           <Display foot={lastResult.ok ? undefined : rhythm} label={lastResult.ok ? 'Right' : 'BeepBeep read'} tone={lastResult.ok ? 'ok' : 'miss'}>
             {#if lastResult.got}<Compare want={lastResult.want} got={lastResult.got} how="sent" />
             {:else}
@@ -305,7 +337,8 @@
     </div>
   {:else}
     <div class="summary">
-      <p class="big">Your sending matched {results.filter((r) => r.ok).length} of {results.length} prompts.</p>
+      <Readout big items={[{ label: 'Read as sent', value: `${results.filter((r) => r.ok).length} of ${results.length}`, tone: results.every((r) => r.ok) ? 'ok' : '' }]} />
+      <p>BeepBeep read {results.filter((r) => r.ok).length} of your {results.length} {results.length === 1 ? 'reply' : 'replies'} correctly.</p>
       <ul class="list">
         {#each results as r, k (k)}
           <li>
@@ -327,13 +360,13 @@
       {#if phase === 'shown' && lastResult && !lastResult.ok && !strict()}
         <Button kind="primary" onclick={() => go('next')} hint="Enter">Next</Button>
         <Button onclick={() => go('again')} hint="A">Send it again</Button>
-        <Button onclick={() => engine.playText(lastResult!.want, { charWpm: speedFor(i), pitch: settings.pitch })} hint="R">Hear it again</Button>
+        <Button onclick={hearAgain} hint="R">Hear it again</Button>
       {:else if hold}<Button kind="primary" onclick={resume}>Resume</Button>
       {:else}
-        {#if phase === 'send'}<Button kind="primary" onclick={() => (finished = true)}>Done</Button>{/if}
+        {#if phase === 'send'}<Button kind="primary" onclick={() => (finished = true)} hint="Enter">Done</Button>{/if}
         {#if phase !== 'shown'}<Button onclick={pause}>Pause</Button>{/if}
       {/if}
-      <Button kind="quiet" onclick={stop} hint="Esc">Stop</Button>
+      {#if !upright.current}<Button kind="quiet" onclick={stop} hint="Esc">Stop</Button>{/if}
     {:else}
       <Button kind={done ? againKind() : 'primary'} onclick={run} hint="Enter">{done ? 'Another set' : 'Start'}</Button>
     {/if}
@@ -348,12 +381,15 @@
     } else if (e.key === 'Enter' && !running && !forControl(e)) {
       e.preventDefault();
       void run();
+    } else if (e.key === 'Enter' && running && phase === 'send' && !hold && !e.repeat && !forControl(e)) {
+      e.preventDefault();
+      finished = true;
     } else if (decide && lastResult && !forControl(e) && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) {
       if (e.key === 'Enter') {
         e.preventDefault();
         go('next');
       } else if (e.key.toLowerCase() === 'a') go('again');
-      else if (e.key.toLowerCase() === 'r') void engine.playText(lastResult.want, { charWpm: speedFor(i), pitch: settings.pitch });
+      else if (e.key.toLowerCase() === 'r') void hearAgain();
     }
   }}
 />
@@ -396,13 +432,18 @@
     color: var(--fault);
   }
 
-  .big {
-    line-height: 1.1;
+  .speed {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-1);
   }
 
-  .summary .big {
-    font-size: var(--size-big);
-    font-weight: var(--weight-strong);
+  .speed h2 {
+    font-size: var(--size-m);
+  }
+
+  .small {
+    font-size: var(--size-s);
   }
 
   .list {

@@ -69,6 +69,8 @@
   let calUnsub: (() => void) | null = null;
   let calPin = $state<number | null>(null);
   let calLevelNote = $state('');
+  /** The last calibration read the Vs: the drills are next. */
+  let calGood = $state(false);
   const CAL_SECONDS = 9;
   let calLeft = $state(CAL_SECONDS);
   let calTimer: ReturnType<typeof setInterval> | null = null;
@@ -105,6 +107,7 @@
     calReq++;
     calText = '';
     calNote = '';
+    calGood = false;
     calLevelNote = '';
     calPin = null;
     calLeft = CAL_SECONDS;
@@ -177,6 +180,7 @@
         : "BeepBeep didn't detect any keying. Hold the key down for each dit and dah.";
     } else if (vs >= 2 && (!mic || marks <= vs * 4 + 2)) {
       settings.sendWpm = Math.round(wpm);
+      calGood = true;
       const where = mic && signal.pitch ? ` at ${Math.round(signal.pitch)} Hz` : '';
       const gaps = inner !== null && inner >= 1.8 ? ` The gaps inside your letters are ${inner.toFixed(1)} dits long; the standard is 1.` : '';
       calNote = `BeepBeep read ${vs} Vs at ${Math.round(wpm)} wpm${where} and saved that as your sending speed.${gaps}`;
@@ -361,6 +365,9 @@
         <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
         <svg class="spec" viewBox="0 0 {W} {H}" width={W} height={H} role="img" aria-label="Input spectrum, 200 to 1500 Hz" onclick={pinAt}>
           <rect x={xOf(300)} y="0" width={xOf(1200) - xOf(300)} height={H} class="band" />
+          <!-- 20 and 40 dB below the loudest sound. -->
+          {#each [20, 40] as d (d)}<line x1="0" x2={W} y1={(d / 60) * H} y2={(d / 60) * H} class="grid" />{/each}
+          {#if settings.pinnedHz}<rect x={xOf(settings.pinnedHz - 75)} y="0" width={xOf(settings.pinnedHz + 75) - xOf(settings.pinnedHz - 75)} height={H} class="near" />{/if}
           {#if path}<path d={path} class="line" />{/if}
           {#if signal.pitch}<line x1={xOf(signal.pitch)} x2={xOf(signal.pitch)} y1="0" y2={H} class="lock" />{/if}
           {#each [400, 600, 800, 1000, 1200] as t (t)}<text x={xOf(t)} y={H - 4} class="tick" text-anchor="middle">{t}</text>{/each}
@@ -393,8 +400,7 @@
           {/if}
         </div>
         <p class="muted small">
-          Press the top of the line at the pitch you want BeepBeep to follow, or send a few Vs and pin the pitch it hears. If
-          you keep sending at a different pitch, BeepBeep can move to it.
+          Press the graph at your key's pitch, or send a few Vs and pin the pitch BeepBeep hears. If you keep sending at a different pitch, BeepBeep can move to it.
         </p>
         <div class="row between">
           <p class="muted small">
@@ -440,6 +446,7 @@
       {:else}
         <Button kind={cal === 'idle' && (settings.input !== 'mic' || (signal.micOn && !!settings.pinnedHz)) ? 'primary' : 'secondary'} onclick={calibrate} disabled={cal === 'settling'}>Calibrate</Button>
         <Button onclick={hearV} disabled={cal === 'settling'}>Hear V</Button>
+        {#if cal === 'done' && calGood}<Button kind={calPin ? 'secondary' : 'primary'} href={back ? href(...back.path) : href('practice', 'send')}>{back ? back.label : 'Open Send drill'}</Button>{/if}
       {/if}
     </div>
   </div>
@@ -608,6 +615,16 @@
     fill: none;
     stroke: var(--rx);
     stroke-width: 1.5;
+  }
+
+  .grid {
+    stroke: var(--line);
+    stroke-width: 1;
+  }
+
+  /* Where BeepBeep listens first: 75 Hz either side of the pinned pitch. */
+  .near {
+    fill: var(--signal-soft);
   }
 
   .lock {

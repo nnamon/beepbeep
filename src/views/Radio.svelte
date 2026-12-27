@@ -463,11 +463,11 @@
       <!-- The detector's limits (detector.ts: at most 8 channels; peaks closer than findTuning.mergeHz share one). -->
       <p class="muted">
         BeepBeep reads up to 8 signals at the same time. Signals less than 25 Hz apart count as one. Pitch is
-        shown in Hz and speed in wpm (words per minute).
+        shown in Hz (hertz) and speed in wpm (words per minute).
       </p>
       {#if devices.length > 1}
         {#if listening && !changing}
-          <div><Button kind="quiet" onclick={() => (changing = true)}>Change device</Button></div>
+          <div><Button onclick={() => (changing = true)}>Change device</Button></div>
         {:else}
           {@render chooser()}
         {/if}
@@ -489,6 +489,7 @@
           {#if strength(followed)}
             <span class="bars" aria-hidden="true">{#each [1, 10, 20, 35] as db (db)}<span class:full={followed.snr >= db}></span>{/each}</span>
           {/if}
+          {#if chosen !== null}<button type="button" class="auto" onclick={followSending}>Follow automatically</button>{/if}
           <!-- On a phone the size is chosen beside the text it changes. -->
           <button type="button" class="sizer" aria-expanded={sizing} onclick={() => (sizing = !sizing)}>Text size</button>
         </div>
@@ -534,7 +535,6 @@
             : 'BeepBeep is following your choice.'}
         </p>
         </div>
-        {#if chosen !== null}<div class="back-auto"><Button kind="quiet" onclick={followSending}>Follow the signal that is sending</Button></div>{/if}
         {#if others.length}
           <ul class="list" role="list">
             {#each others as s (s.id)}
@@ -574,7 +574,7 @@
         {/if}
         <div class="field wide-size">{@render sizes()}</div>
         {#if devices.length > 1}
-          {#if listening && !changing}<div class="back-auto"><Button kind="quiet" onclick={() => (changing = true)}>Change device</Button></div>
+          {#if listening && !changing}<div class="back-auto"><Button onclick={() => (changing = true)}>Change device</Button></div>
           {:else}{@render chooser()}{/if}
         {/if}
         <details class="small about">
@@ -582,7 +582,8 @@
           <p class="muted">
           BeepBeep follows the signal that is sending. It keeps the same signal while you scroll back. Pitch is in Hz,
           speed is in wpm (words per minute). Strength (strong, fair or weak) tells you how far the signal rises above the
-          background noise. Quiet means nothing has been heard for 30 seconds, and ○ marks a character BeepBeep couldn't read.
+          background noise. Quiet means nothing has been heard for 30 seconds, and a dotted box marks a character BeepBeep couldn't read. Copied and saved text has ○ there. The last word can
+          change while BeepBeep is still reading it.
           </p>
         </details>
       </section>
@@ -624,7 +625,7 @@
 
 <!-- Facts about a signal on one line, a dot between them; a screen reader hears commas. -->
 {#snippet facts(items: string[])}{#each items.filter(Boolean) as f, k (k)}<span>{#if k}<span class="sep" aria-hidden="true">·</span><span class="visually-hidden">, </span>{/if}<span
-      >{#if f.startsWith('strength: ')}<span class="whole"><span class="pre">strength:</span>{' '}{f.slice(10)}</span>{:else}{f}{/if}</span
+      >{#if f.startsWith('strength: ')}<span class="whole"><span class="pre">strength:</span>{' '}{f.slice(10)}</span>{:else}<span class="whole">{f}</span>{/if}</span
     ></span>{/each}{/snippet}
 
 {#snippet text(s: string)}{#each parts(s) as p, k (k)}{#if p.kind === 'prosign'}<span class="prosign">{p.text}</span>{:else if p.kind === 'unreadable'}<span
@@ -649,6 +650,22 @@
     font-size: var(--size-s);
     text-decoration: underline;
     white-space: nowrap;
+  }
+
+  .auto {
+    min-height: var(--target-min);
+    margin-left: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-size: var(--size-s);
+    text-decoration: underline;
+    white-space: nowrap;
+  }
+
+  .auto + .sizer {
+    margin-left: 0;
   }
 
   .phone-size {
@@ -919,8 +936,15 @@
   }
 
   .pending,
+  /* An empty dotted place: a circle here would read as the letter O. */
   .unreadable {
-    color: var(--muted);
+    display: inline-block;
+    width: 0.6em;
+    height: 0.72em;
+    overflow: hidden;
+    border: 1.5px dotted var(--muted);
+    border-radius: 2px;
+    color: transparent;
   }
 
   /* The overline sits just above the capitals, as in the rest of the app (TokenText). */

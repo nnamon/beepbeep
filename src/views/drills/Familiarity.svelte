@@ -50,6 +50,7 @@
   /** Of the 20 sounds, how many are the new one, and how many of those to catch. */
   const TIMES = 7;
   const NEED = 6;
+  const RULE = `In a full round you hear 20 sounds, and ${TIMES} of them are the new one. Tap for at least ${NEED} of those, with no more than 2 extra taps, to see its name.`;
   /** Seconds after a sound ends in which a tap still counts for it. */
   const LATE = 1.2;
   const target = $derived(targets[idx]);
@@ -64,6 +65,7 @@
   }
 
   async function play(tryOut = false) {
+    settings.spotTried = true;
     if (stage === 'intro' || stage === 'playing') return;
     const me = ++run;
     trial = tryOut;
@@ -197,7 +199,8 @@
     } else if (e.key === 'Enter') {
       e.preventDefault();
       if (!targets.length) return;
-      if (stage === 'ready' || stage === 'scored' || stage === 'tried') void play();
+      if (stage === 'ready') void play(!settings.spotTried);
+      else if (stage === 'scored' || stage === 'tried') void play();
       else if (stage === 'revealed') nextTarget();
     }
   }
@@ -209,8 +212,9 @@
   {#if !targets.length}
     <p class="lead">{level.name} doesn't add any new characters, so there is nothing to spot here.</p>
   {:else if stage === 'ready'}
-    <p class="lead">Listen to the same sound 3 times. Then tap whenever you hear it among the other sounds.</p>
-    <p class="muted lead">The new sound plays {TIMES} times. Catch at least {NEED} and make no more than 2 extra taps to see its name. You can try it with 5 sounds first.</p>
+    <p class="lead">Listen to a new sound 3 times. Then tap whenever you hear it among other sounds.</p>
+    {#if settings.spotTried}<p class="muted lead">{RULE}</p>
+    {:else}<p class="muted lead">Try it with 5 sounds first. That try doesn't change your results.</p>{/if}
   {:else if stage === 'intro' || stage === 'playing'}
     <Display label="Receiving" tone="rx" live>
       <p class="big">{stage === 'intro' ? 'Listen for this sound.' : 'Tap whenever you hear it.'}</p>
@@ -218,13 +222,13 @@
         <p class="three"><span class="visually-hidden">Playing {Math.min(example, 3)} of 3</span>{#each [1, 2, 3] as k (k)}<span aria-hidden="true" class:past={example >= k}>{k}</span>{/each}</p>
       {:else}<p class="muted" role="status">{said === 'yes' ? 'Yes, that was it.' : said === 'twice' ? 'You had already caught that one.' : said === 'no' ? 'That was another sound.' : 'Other characters are playing too.'}</p>{/if}
     </Display>
-    <button type="button" class="tap" class:pulse aria-disabled={stage === 'intro'} onpointerdown={press} onclick={click}>{stage === 'intro' ? 'Listen first' : 'Tap'}<span class="muted">{stage === 'intro' ? 'Tap here when the round starts.' : count ? `${count} ${count === 1 ? 'tap' : 'taps'}` : 'or press Space'}</span></button>
+    <button type="button" class="tap" class:pulse aria-disabled={stage === 'intro'} onpointerdown={press} onclick={click}>{stage === 'intro' ? 'Listen first' : 'Tap'}<span class="muted">{stage === 'intro' ? 'Tap here when the round starts.' : count ? `${count} ${count === 1 ? 'tap' : 'taps'}` : 'You can also press Space.'}</span></button>
   {:else if stage === 'tried'}
     <p class="big">You caught {hits} of {occurrences}{extra ? `, with ${extra} extra ${extra === 1 ? 'tap' : 'taps'}` : ''}.</p>
-    <p class="muted lead">This try isn't saved. The round has 20 sounds, and {TIMES} of them are the new one.</p>
+    <p class="muted lead">This try doesn't change your results. {RULE}</p>
   {:else if stage === 'scored'}
     <p class="big">You caught {hits} of {occurrences}{extra ? `, with ${extra} extra ${extra === 1 ? 'tap' : 'taps'}` : ''}.</p>
-    <p class="muted lead">Catch at least {NEED}, with no more than 2 extra taps, to see its name. Press Again to hear the sound 3 times before the next round.</p>
+    <p class="muted lead">You need at least {NEED} correct taps and no more than 2 extra taps to see its name. Press Again to hear the sound 3 times before the next round.</p>
   {:else if stage === 'revealed'}
     <Display label="It was" tone="ok">
       <TokenText tokens={[{ t: target }]} size="display" />
@@ -239,8 +243,13 @@
     {#if !targets.length}
       <Button kind="primary" href="#/practice">Back to Practice</Button>
     {:else if stage === 'ready'}
-      <Button kind="primary" onclick={() => play()} hint="Enter">Play</Button>
-      <Button onclick={() => play(true)}>Try 5 sounds first</Button>
+      {#if settings.spotTried}
+        <Button kind="primary" onclick={() => play()} hint="Enter">Play</Button>
+        <Button onclick={() => play(true)}>Try 5 sounds first</Button>
+      {:else}
+        <Button kind="primary" onclick={() => play(true)} hint="Enter">Try 5 sounds</Button>
+        <Button onclick={() => play()}>Start the full round</Button>
+      {/if}
     {:else if stage === 'tried'}
       <Button kind="primary" onclick={() => play()} hint="Enter">Start the round</Button>
       <Button onclick={() => play(true)}>Try 5 sounds again</Button>

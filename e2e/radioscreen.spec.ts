@@ -428,7 +428,7 @@ test('screenshots: Show newest over the text, phone, both themes', async ({ page
 });
 
 // Focus must not fall to the page when the control that had it goes away.
-test('focus after Clear and after Follow the signal that is sending stays on the screen', async ({ page }) => {
+test('focus after Clear and after Follow automatically stays on the screen', async ({ page }) => {
   test.setTimeout(150_000);
   await instrument(page);
   await synthMic(page, [
@@ -444,7 +444,7 @@ test('focus after Clear and after Follow the signal that is sending stays on the
   // Follow a listed signal, then go back with the keyboard.
   await rows(page).first().focus();
   await page.keyboard.press('Enter');
-  const auto = page.getByRole('button', { name: 'Follow the signal that is sending' });
+  const auto = page.getByRole('button', { name: 'Follow automatically' });
   await auto.focus();
   await page.keyboard.press('Enter');
   await expect(auto).toBeHidden();
@@ -454,8 +454,8 @@ test('focus after Clear and after Follow the signal that is sending stays on the
   await page.keyboard.press('Enter');
   await expect(page.getByRole('status').filter({ hasText: 'All decoded text has been cleared.' })).toBeVisible();
   const afterClear = await active();
-  observe(`focus after Follow the signal that is sending: ${afterAuto}; after Clear: ${afterClear}`);
-  expect.soft(afterAuto, 'after Follow the signal that is sending').not.toBe('body');
+  observe(`focus after Follow automatically: ${afterAuto}; after Clear: ${afterClear}`);
+  expect.soft(afterAuto, 'after Follow automatically').not.toBe('body');
   expect(afterClear, 'after Clear').not.toBe('body');
   // Where it went: the text box, which now shows the signal that is sending; after Clear, Start or Stop.
   expect.soft(afterAuto).toMatch(/^DIV /);
@@ -647,7 +647,7 @@ test('while listening, the screen says what the numbers beside a signal mean', a
   await page.getByText('About Radio').click();
   for (const s of [
     'Strength (strong, fair or weak) tells you how far the signal rises above the background noise.',
-    "Quiet means nothing has been heard for 30 seconds, and ○ marks a character BeepBeep couldn't read.",
+    "Quiet means nothing has been heard for 30 seconds, and a dotted box marks a character BeepBeep couldn't read.",
   ])
     await expect(page.locator('main .side').getByText(s, { exact: false })).toBeVisible();
 });

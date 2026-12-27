@@ -54,7 +54,7 @@
     const rows: RadioSignal[][] = [[], []];
     const out = new Map<number, number>();
     for (const s of [...signals].sort((a, b) => Number(b.id === followed) - Number(a.id === followed) || b.snr - a.snr)) {
-      const row = rows.findIndex((r) => r.every((o) => Math.abs(at(o) - at(s)) >= 48));
+      const row = rows.findIndex((r) => r.every((o) => Math.abs(at(o) - at(s)) >= 56));
       if (row < 0) continue;
       rows[row].push(s);
       out.set(s.id, row);

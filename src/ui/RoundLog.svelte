@@ -4,7 +4,7 @@
   // this until the round ends. Phones leave it out: the results list it all.
   import TokenText, { type Tok } from './TokenText.svelte';
 
-  let { rows }: { rows: { sent: Tok[]; got: string; ok: boolean }[] } = $props();
+  let { rows }: { rows: { sent: Tok[]; got: string; ok: boolean; /** What to say of a miss in place of what was typed. */ says?: string }[] } = $props();
   const right = $derived(rows.filter((r) => r.ok).length);
   const last = $derived(rows.map((r, i) => ({ ...r, n: i + 1 })).reverse().slice(0, 8));
 </script>
@@ -18,7 +18,7 @@
         <li>
           <span class="n num">{r.n}</span>
           <TokenText tokens={r.sent} size="m" graded />
-          <span class="got">{r.ok ? 'right' : `you typed ${r.got || 'nothing'}`}</span>
+          <span class="got">{r.ok ? 'right' : r.says ? r.says : `you typed ${r.got || 'nothing'}`}</span>
         </li>
       {/each}
     </ol>

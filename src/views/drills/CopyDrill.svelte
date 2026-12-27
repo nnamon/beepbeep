@@ -408,7 +408,7 @@
 
 <DrillFrame
   title={session === 'stretch' ? 'Stretch session' : session === 'comfort' ? 'Comfort session' : 'Copy drill'}
-  eyebrow="{level.name}{only ? ` · only ${only.map(displayToken).join(' ')}` : ''} · {speedShort(speeds.charWpm, speeds.effectiveWpm)}"
+  eyebrow="{level.name}{only ? ` · only ${only.map(displayToken).join(' ')}` : ''}{stage !== 'ready' && upright.current ? '' : ` · ${speedShort(speeds.charWpm, speeds.effectiveWpm)}`}"
   count={stage !== 'ready' && stage !== 'done' ? `${stage === 'shown' ? i : Math.min(i + 1, total)} / ${total}` : ''}
   running={stage !== 'ready' && stage !== 'done'}
   review={stage === 'shown' && !brief}
@@ -439,13 +439,13 @@
       {:else}<p class="how">{single ? 'Press 1 key to answer.' : 'Type what you hear, then press Done.'}</p>
       <p class="muted">
         You will hear {ROUND} {material === 'chars' ? 'characters' : material === 'words' && !fewWords ? 'words' : material === 'context' && !fewWords ? 'short phrases' : 'groups'} made from {known.length <= 5 ? listed(known.map(nameOf)) : `your lesson's ${known.length} characters`}.
-        Replays don't change your score. {strict() ? 'The answers appear at the end of the round.' : 'BeepBeep shows the answer after each one.'}
+        Replays don't change your score. {strict() ? 'The answers appear at the end of the round.' : 'You see the answer after each one.'}
         {material === 'context' && !fewWords ? 'Use the space key between words.' : ''}
       </p>{/if}
       {#if only}<p class="muted">This round plays only {listed(only.map(nameOf))}, so it doesn't count towards the next lesson.</p>
       {:else if favour}<p class="muted">{nameOf(favour)} comes up more often in this round, so it doesn't count towards the next lesson.</p>{/if}
       {#if fewWords && (material === 'words' || material === 'context')}
-        <p class="muted">Your lesson doesn't have enough characters to make 5 words yet, so this round plays character groups instead.</p>
+        <p class="muted">This lesson can make fewer than 5 words. You will hear groups of characters instead.</p>
       {/if}
     </div>
   {:else if stage === 'done' && result}

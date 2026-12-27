@@ -13,6 +13,9 @@
   import { onDestroy, untrack } from 'svelte';
   import DrillFrame from '../ui/DrillFrame.svelte';
   import Button from '../ui/Button.svelte';
+  import Display from '../ui/Display.svelte';
+  import KeyTape from '../ui/KeyTape.svelte';
+  import Readout from '../ui/Readout.svelte';
   import Icon from '../ui/Icon.svelte';
   import Segmented from '../ui/Segmented.svelte';
   import TokenText, { type Tok } from '../ui/TokenText.svelte';
@@ -476,7 +479,7 @@
         <p><span class="muted">{practice.on ? 'Practice details:' : 'Your station:'}</span> <span class="mono">{[me.call, me.name, me.qth, me.state].map((x) => x.trim().toUpperCase()).filter(Boolean).join(' · ')}</span></p>
         <Button kind="quiet" onclick={() => (practice.on ? (practice.on = false) : (editing = true))}>{practice.on ? 'Use my own details' : 'Change'}</Button>
       {:else if !ready && !editing}
-        <p>Your replies need a callsign, a name and a location. You can start with practice details: <span class="mono">{SAMPLE.call}</span>, <span class="mono">{SAMPLE.name}</span>, <span class="mono">{SAMPLE.qth}</span>.</p>
+        <p>Your replies need a callsign, a name and a location. You can practise as <span class="mono">{SAMPLE.call}</span>, <span class="mono">{SAMPLE.name}</span>, <span class="mono">{SAMPLE.qth}</span>.</p>
         <div class="row">
           <Button kind="primary" onclick={() => (practice.on = true)}>Use practice details</Button>
           <Button onclick={() => (editing = true)}>Enter my details</Button>
@@ -505,7 +508,7 @@
         <Segmented label="Your part" bind:value={settings.qsoInput} options={[{ value: 'key', label: 'Key it' }, { value: 'type', label: 'Type it' }]} />
       </div>
     </div>
-    <p class="muted small">You can type your reply or send it with a key. These choices apply to every lesson.</p>
+    <p class="muted small">You can type your reply or send it with a key. BeepBeep uses these settings in every QSO lesson.</p>
 
     <div class="speeds">
       <div><Button expanded={speedsOpen} onclick={() => (speedsOpen = !speedsOpen)}>{speedsOpen ? 'Close speeds' : 'Change speeds'}</Button></div>
@@ -521,14 +524,21 @@
     running={!!steps.length && !finished}
   >
     {#if !ready}
-      <div class="you"><h2>Your station</h2>{@render station()}</div>
+      <p class="lead">{lesson.summary}</p>
+      <div class="you">
+        {#if editing}<h2>Your station</h2>{@render station()}
+        {:else}
+          <p>Your replies need a callsign, a name and a location. You can practise as <span class="mono">{SAMPLE.call}</span>, <span class="mono">{SAMPLE.name}</span>, <span class="mono">{SAMPLE.qth}</span>.</p>
+          <div><Button onclick={() => (editing = true)}>Enter my details</Button></div>
+        {/if}
+      </div>
     {:else if !steps.length}
       <p class="lead">{lesson.summary}</p>
       <div class="speeds"><SpeedSteps /></div>
       <p class="muted">You can repeat a reply before moving on.</p>
     {:else if finished}
-      <p class="big">You finished this lesson.</p>
-      <p>You got {firstTry} of {checked} {checked === 1 ? 'step' : 'steps'} right on the first try.</p>
+      <Readout big items={[{ label: 'Right on the first try', value: `${firstTry} of ${checked}`, tone: firstTry === checked ? 'ok' : '' }]} />
+      <p>You finished this lesson.{settings.qsoInput === 'type' ? ' In the simulator you send your reply with a Morse key, the Touch key or the keyboard.' : ''}</p>
       <p class="muted">Press Again to repeat the lesson with another station.</p>
     {:else if step}
       <div class="explain">
@@ -589,13 +599,21 @@
             />
           </label>
         {:else}
-          <div class="keyed {verdict ? (verdict.result === 'pass' ? 'ok' : 'miss') : ''}" aria-live="polite">
-            <span class="label">{verdict ? 'BeepBeep read' : 'Read so far'}</span>
+          {#snippet tape()}<KeyTape live={() => live} />{/snippet}
+          <div class="keyed" aria-live="polite">
+            <Display
+              label={verdict ? 'BeepBeep read' : keyed.length && !strict() ? 'Sending' : 'Start sending'}
+              tone={verdict ? (verdict.result === 'pass' ? 'ok' : 'miss') : 'tx'}
+              live={!verdict && signal.keyDown}
+              meta={verdict ? '' : `${settings.sendWpm} wpm`}
+              foot={!verdict && !strict() ? tape : undefined}
+            >
             {#if verdict || !strict()}
               {#if keyed.length}<TokenText tokens={keyed} size="l" />{:else}<p class="muted">Send your reply. BeepBeep checks it {settings.overTimeout} seconds after you stop, or when you press Done.</p>{/if}
             {:else}
               <p class="muted">Send your reply. What BeepBeep read appears after you finish.</p>
             {/if}
+            </Display>
           </div>
           {#if !verdict}
             <div class="keywith">
@@ -835,33 +853,22 @@
     gap: var(--s-1);
   }
 
-  .model,
-  .keyed,
+  /* What to send: a plain note above the display your sending goes to. */
+  .model {
+    padding: var(--s-1) var(--s-2);
+    border-left: 3px solid var(--signal);
+    background: var(--surface);
+  }
+
   .sent {
     display: flex;
     flex-direction: column;
     gap: 2px;
     padding: var(--s-1) var(--s-2) var(--s-2);
     border: var(--hairline) solid var(--line);
-    border-top: 2px solid var(--line);
+    border-top: 2px solid var(--rx);
     border-radius: var(--radius);
     background: var(--well);
-  }
-
-  .model.tx {
-    border-top-color: var(--signal);
-  }
-
-  .sent {
-    border-top-color: var(--rx);
-  }
-
-  .keyed.ok {
-    border-top-color: var(--ok);
-  }
-
-  .keyed.miss {
-    border-top-color: var(--fault);
   }
 
   .outline {

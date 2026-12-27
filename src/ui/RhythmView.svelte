@@ -8,7 +8,7 @@
     note?: string;
     /** How many of the marks have sounded so far while it plays: drawn in the receiving colour. */
     lit?: number;
-    /** While it plays again: how many of the marks have sounded. The rest are drawn faint. */
+    /** While it plays again: how many of the marks have sounded. Those are underlined. */
     played?: number;
     /** Marks from one time to another that belong to a character missed, drawn in the colour for a miss. */
     missed?: { start: number; end: number }[];
@@ -73,9 +73,10 @@
             y={r.style === 'outline' ? 0.5 : 0}
             width={Math.max(2, x(r, m.end) - x(r, m.start))}
             height={r.style === 'outline' ? height - 1 : height}
-            class="{r.style === 'outline' ? 'outline' : 'filled'} {j < (r.lit ?? 0) ? 'rx' : r.missed?.some((c) => m.start >= c.start && m.end <= c.end) ? 'miss' : (r.tone ?? '')} {r.played !== undefined && j >= r.played ? 'later' : ''}"
+            class="{r.style === 'outline' ? 'outline' : 'filled'} {j < (r.lit ?? 0) ? 'rx' : r.missed?.some((c) => m.start >= c.start && m.end <= c.end) ? 'miss' : (r.tone ?? '')}"
             vector-effect="non-scaling-stroke"
           />
+          {#if r.played !== undefined && j < r.played}<rect class="sounded" x={x(r, m.start)} y={height - 4} width={Math.max(2, x(r, m.end) - x(r, m.start))} height="4" />{/if}
         {/each}
       </svg>
       {#if hasNotes}<span class="note">{r.note ?? ''}</span>{/if}
@@ -164,8 +165,9 @@
     fill: var(--fault);
   }
 
-  .later {
-    opacity: 0.55;
+  /* As each one sounds: a band along its foot. The bars themselves keep their full contrast. */
+  .sounded {
+    fill: var(--ink);
   }
 
   .outline {

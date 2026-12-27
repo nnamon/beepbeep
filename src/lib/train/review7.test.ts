@@ -31,7 +31,7 @@ describe('LICW exercises with spoken answers off', () => {
     const end = all.find(({ e }) => e.recipe.voice?.when === 'end')!.e;
     expect(textNote(fam, false, true)).toMatch(/before it plays\.$/);
     expect(textNote(end, false, true)).toBe('The text appears when the exercise ends.');
-    expect(textNote(end, true, true)).toMatch(/^A list shows/);
+    expect(textNote(end, true, true)).toMatch(/^Each .* joins the list/);
   });
 });
 
@@ -71,8 +71,8 @@ describe('Practise again', () => {
     expect(routeOf({ mode: 'copy' })).toEqual(['practice', 'copy']);
     expect(routeOf({ mode: 'copy', only: true, chars: ['/'] })).toEqual(['practice', 'copy', 'only', '%2F']);
     expect(routeOf({ mode: 'copy', comfort: true })).toEqual(['practice', 'copy', 'comfort']);
-    expect(routeOf({ mode: 'pocket-callsigns' })).toEqual(['pocket']);
-    expect(routeOf({ mode: 'pocket-listen' })).toEqual(['pocket']);
+    expect(routeOf({ mode: 'pocket-callsigns' })).toEqual(['pocket', 'round', 'callsigns']);
+    expect(routeOf({ mode: 'pocket-listen' })).toEqual(['pocket', 'listen']);
     expect(routeOf({ mode: 'qso-learn:whole' })).toEqual(['qso', 'learn', 'whole']);
     expect(routeOf({ mode: 'class:bc1/vet' })).toEqual(['practice', 'class', 'bc1', 'vet']);
     expect(routeOf({ mode: 'class:bc1/gone' })).toBeNull();

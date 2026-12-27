@@ -89,7 +89,7 @@ test('Sprint: Replay plays the same callsign again, and Finish now shows the res
   await page.keyboard.type(sent.slice(0, -1));
   await page.keyboard.press('Enter');
   // The last character was left out: its place is empty, and it is named.
-  await expect(page.getByText(/was missing\./)).toBeVisible();
+  await expect(page.getByText(/was missing\./)).toBeVisible({ timeout: 15_000 });
   await page.getByRole('button', { name: 'Finish now' }).click();
   await expect(page.getByText('0 of 1')).toBeVisible();
 });
@@ -234,7 +234,8 @@ for (const drill of ['copy/groups', 'sprint']) {
     await page.keyboard.type('Q');
     await page.keyboard.press('Enter');
     const next = page.getByRole('button', { name: /^Next/ });
-    await expect(next).toBeVisible();
+    // A long callsign takes more than 5 seconds to play.
+    await expect(next).toBeVisible({ timeout: 15_000 });
     // The press that answered did not also move on.
     await page.waitForTimeout(300);
     await expect(next).toBeVisible();

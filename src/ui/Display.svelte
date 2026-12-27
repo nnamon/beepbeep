@@ -140,7 +140,7 @@
   /* On a computer the drill is the screen: the display takes a good part of its height. */
   @media (min-width: 861px) and (min-height: 700px) {
     .tall .face {
-      min-height: clamp(240px, 38dvh, 440px);
+      min-height: clamp(240px, 34dvh, 320px);
     }
 
     .edge {

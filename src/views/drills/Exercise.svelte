@@ -309,7 +309,7 @@
         {#if texts.length}<Toggle label="Shuffle" checked={!!prefs.shuffle} onchange={(v) => setPref('shuffle', v)} />{/if}
       {/if}
       {#if !strict()}
-        <Toggle label="Show the text after each sound" detail={textNote(ex, !!prefs.show, settings.voice !== 'off')} checked={!!prefs.show} onchange={(v) => setPref('show', v)} />
+        <Toggle label="Keep a list of what played" detail={textNote(ex, !!prefs.show, settings.voice !== 'off')} checked={!!prefs.show} onchange={(v) => setPref('show', v)} />
       {/if}
       <Toggle label="Repeat" detail="The exercise starts again automatically when it finishes." checked={!!prefs.loop} onchange={(v) => setPref('loop', v)} />
       {#if !useText && !playable}

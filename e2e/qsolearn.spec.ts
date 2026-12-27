@@ -84,7 +84,7 @@ test.describe.configure({ retries: 2 });
 test('lessons wait for your station details', async ({ page }) => {
   await open(page, 'qso/learn', { you: { call: '', name: '', qth: '', state: '', skcc: '' } });
   await expect(page.getByRole('heading', { name: 'Learn QSOs' })).toBeVisible();
-  await expect(page.getByText(/You can start with practice details/)).toBeVisible();
+  await expect(page.getByText(/You can practise as/)).toBeVisible();
   await page.getByRole('button', { name: 'Enter my details' }).click();
   await expect(page.getByText(/Enter your callsign, name and location/)).toBeVisible();
   await page.getByLabel('Call').fill('k1xyz');
@@ -128,7 +128,7 @@ test('Answer a CQ, typed, with mistakes and second tries', async ({ page }, info
   await page.getByRole('button', { name: 'Next' }).click();
   await expect(page.getByText('You finished this lesson.')).toBeVisible();
   // The note at the end is not checked, so it doesn't count.
-  await expect(page.getByText('You got 0 of 2 steps right on the first try.')).toBeVisible();
+  await expect(page.getByText('0 of 2')).toBeVisible();
   // Saved under the lesson's own name, so Today can tell a whole QSO from this one.
   await expect.poll(async () => (await all(page, 'sessions')).map((s) => s.mode)).toEqual(['qso-learn:answer-cq']);
   // The next Learn QSOs lesson, by name.

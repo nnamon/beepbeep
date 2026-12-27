@@ -14,6 +14,7 @@
       ['R', 'Replay after an answer. In Send drill it replays what you sent.'],
       ['A', 'Send it again in Send drill and Hear it, send it.'],
       ['+  =  *  %  (  &', 'Type a prosign (letters sent as one character) in an answer: AR, BT, SK, BK, KN and AS, in that order.'],
+      ['B', 'Play your sending, then the standard, in Send drill.'],
       ['S', 'Play the standard timing after you send in Send drill.'],
       ['← and →', 'Choose a character in Tell two apart, or go to the previous or next line in an LICW exercise.'],
       ['Space', 'Tap in Spot the new character. Pause or resume an LICW exercise or Listen only.'],

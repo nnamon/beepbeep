@@ -53,9 +53,9 @@ export interface TodayInput {
   day: number;
 }
 
-const SPOT = 'Hear a new sound 3 times, then tap whenever it plays among other sounds.';
+const SPOT = 'Listen to a new sound 3 times. Then tap whenever you hear it.';
 
-const SEND = 'Hear a character or word, then key it straight back. 2 minutes in Send drill or Live decoder count as a round too.';
+const SEND = 'Listen to a character or word, then send it back. You can also complete a round with 2 minutes in Send drill or Live decoder.';
 const copyWhy = (pc: number, last?: boolean) => `Type what you hear.${last ? '' : ` If you score at least ${pc}% in a full round, BeepBeep suggests the next lesson.`}`;
 
 /** What an exercise says about itself, so Today never promises more than the exercise does. */
@@ -190,7 +190,7 @@ function koch(i: TodayInput): Draft[] {
     { id: 'ttr', title: 'Time to recognise (TTR)', why: 'Type each character before the time runs out.', minutes: 3, to: ['practice', 'ttr'], modes: ['ttr'] },
     { id: 'send', title: 'Hear it, send it', why: SEND, minutes: 4, each: 3, to: ['practice', 'hear-send'], modes: ['hear-send', 'send', 'live'] },
     ...(i.weak.length
-      ? [{ id: 'weak', title: `Copy ${listed(i.weak)}`, why: i.weak.length > 1 ? 'You copied these characters least accurately in the last 30 days. This round uses only these characters.' : `You copied ${i.weak[0]} least accurately in the last 30 days. It comes up more often in this round.`, minutes: 3, to: ['practice', 'copy', 'only', ...(i.weakTokens ?? i.weak).map(encodePart)], modes: ['copy:only'], chars: i.weakTokens ?? i.weak, optional: true }]
+      ? [{ id: 'weak', title: `Copy ${listed(i.weak)}`, why: i.weak.length > 1 ? 'You had the most trouble copying these characters in the last 30 days. This round uses only them.' : `You copied ${i.weak[0]} least accurately in the last 30 days. It comes up more often in this round.`, minutes: 3, to: ['practice', 'copy', 'only', ...(i.weakTokens ?? i.weak).map(encodePart)], modes: ['copy:only'], chars: i.weakTokens ?? i.weak, optional: true }]
       : []),
     { id: 'more', title: 'Sound surfing', why: 'Type a steady stream of characters. If you miss one, continue with the next.', minutes: 3, to: ['practice', 'ifr'], modes: ['ifr'], optional: true },
   ];
@@ -252,8 +252,7 @@ export function roundsDone(s: Pick<Step, 'modes' | 'lesson' | 'chars'>, today: r
   for (const x of today) {
     const mode = x.mode === 'copy' && x.only ? 'copy:only' : x.mode;
     if (!s.modes.includes(mode) || x.partial || x.own) continue;
-    // One recorded without its characters can't be told apart, so it counts.
-    if (s.chars && x.chars && !same(s.chars, x.chars)) continue;
+    if (s.chars && !(x.chars && same(s.chars, x.chars))) continue;
     if (x.track !== undefined && x.track !== here.track) continue;
     if (s.lesson && x.level !== undefined && x.level !== here.level) continue;
     if (OPEN.includes(mode)) open += x.seconds ?? 0;

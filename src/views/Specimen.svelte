@@ -34,7 +34,7 @@
     <p style:font-size="var(--size-xl)">40 Atkinson Hyperlegible Next</p>
     <p style:font-size="var(--size-l)">20 Decoded text and headings</p>
     <p>16 Body, labels and controls (15 on a phone)</p>
-    <p style:font-size="var(--size-s)">13 Secondary text</p>
+    <p style:font-size="var(--size-s)">14 Secondary text</p>
     <p class="mono" style:font-size="var(--size-l)">K1ABC 0O 1Il 5NN 73</p>
   </div>
 

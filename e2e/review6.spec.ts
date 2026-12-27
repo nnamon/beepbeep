@@ -109,11 +109,10 @@ test('QSO: the newest line shows once, and the results show the whole contact wi
   await instrument(page);
   await settings(page, { ...BASE, charWpm: 30, sendWpm: 30, input: 'straight', you: STATION });
   await page.goto('./#/qso');
-  const slider = page.getByRole('slider', { name: 'Station character speed' });
-  await slider.focus();
-  await page.keyboard.press('End');
-  await page.getByRole('slider', { name: 'Station overall speed' }).focus();
-  await page.keyboard.press('End');
+  for (const name of ['Faster characters', 'Faster overall']) {
+    const faster = page.getByRole('button', { name });
+    while (await faster.isEnabled()) await faster.click();
+  }
   const show = page.getByRole('switch', { name: 'Show transcript' }).or(page.getByRole('checkbox', { name: 'Show transcript' })).first();
   if (await show.isChecked().catch(() => true)) await page.getByText('Show transcript').click();
   await page.getByRole('button', { name: 'Start QSO' }).click();
@@ -168,7 +167,7 @@ test('Progress lists recent sessions by the names of their screens', async ({ pa
   await page.goto('./#/progress');
   await seed(page);
   await page.reload();
-  await page.getByRole('button', { name: /^Show your last/ }).click();
+  await page.getByRole('button', { name: /^Show all \d+ sessions/ }).click();
   const rows = page.locator('.recent li');
   expect(await rows.count()).toBeLessThanOrEqual(15);
   await expect(rows.first()).toBeVisible();

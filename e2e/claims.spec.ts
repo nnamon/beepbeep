@@ -146,9 +146,7 @@ test('QSO: practice details start a contact without a callsign, and Settings kee
   await instrument(page);
   await settings(page, { ...BASE, ...LAST, you: { call: '', name: '', qth: '', state: '', skcc: '' } });
   await page.goto('./#/qso');
-  await page.getByRole('button', { name: 'Use practice details' }).click();
-  await expect(page.getByText('You are using practice details')).toBeVisible();
-  await page.getByRole('button', { name: /^Start/ }).last().click();
+  await page.getByRole('button', { name: 'Start with practice details' }).click();
   await heard(page, 0);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('beepbeep.settings.v1')!).you.call)).toBe('');
 });

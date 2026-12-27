@@ -65,6 +65,8 @@ test('contest QSO with the bot, start to log', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(page.getByText('Station sending')).toBeVisible({ timeout: 10_000 });
   await expect(page.getByText('Your turn', { exact: true })).toBeVisible({ timeout: 30_000 });
+  // Every box is filled, so it is scored at once, though the station signs off with its callsign.
+  await page.getByLabel(/^Callsign/).fill('K1ABC');
   await page.getByLabel('Serial').fill('42');
   await page.getByRole('heading', { level: 1 }).click(); // move focus off the field before keying
   await key(page, 'TU 5NN 001');

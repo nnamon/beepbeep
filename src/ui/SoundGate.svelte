@@ -9,11 +9,11 @@
   // plays a short dit. Shows again if iOS suspends audio (a call, another app).
   import { engine, IS_IOS } from '../lib/audio/engine';
   import { settings } from '../lib/state/settings.svelte';
-  import { currentLevel, playCw } from '../lib/train/session';
+  import { currentLevel, playCw, trackLevels } from '../lib/train/session';
   import { nameOf } from '../lib/train/compare';
 
   /** The first time, the test sound is the first character to learn. */
-  const first = $derived(settings.guideSeen ? '' : (currentLevel().added[0] ?? ''));
+  const first = $derived(settings.guideSeen || currentLevel().id !== trackLevels()[0]?.id ? '' : (currentLevel().added[0] ?? ''));
 
   let running = $state(false);
 
@@ -39,7 +39,7 @@
 
 {#if IS_IOS && !running}
   <div class="gate" role="status">
-    <span>{first ? `Tap Turn sound on to hear ${nameOf(first)}, your first character.` : 'Tap Turn sound on to hear a test tone.'} It may play even in silent mode.</span>
+    <span class="short">Sound is off.</span><span class="long">{first ? `Tap Turn sound on to hear ${nameOf(first)}, your first character.` : 'Tap Turn sound on to hear a test tone.'} It may play even in silent mode.</span>
     <button type="button" onclick={enable}>Turn sound on</button>
   </div>
 {/if}
@@ -54,6 +54,19 @@
     border-bottom: var(--hairline) solid var(--line);
     font-size: var(--size-s);
     color: var(--muted);
+  }
+
+  .short {
+    display: none;
+  }
+
+  /* During a drill it is one row, so the drill keeps the screen. */
+  :global(:root[data-focus]) .short {
+    display: inline;
+  }
+
+  :global(:root[data-focus]) .long {
+    display: none;
   }
 
   button {

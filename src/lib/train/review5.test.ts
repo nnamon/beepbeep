@@ -15,7 +15,7 @@ describe('Today', () => {
   it('one weak character opens a round that favours it, and that round ticks the step', () => {
     const step = todaySteps({ track: 'koch', stage: 'bc1', fresh: [], weak: ['AR'], weakTokens: ['<AR>'], added: ['R'], sessionMinutes: 15, day: 0 }).find((s) => s.id === 'weak')!;
     expect(step.to).toEqual(['practice', 'copy', 'only', '%3CAR%3E']);
-    expect(roundsDone(step, [{ mode: 'copy', only: true }], here)).toBe(1);
+    expect(roundsDone(step, [{ mode: 'copy', only: true, chars: ['<AR>'] }], here)).toBe(1);
   });
 });
 

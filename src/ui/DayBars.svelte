@@ -3,7 +3,7 @@
   // in the table too, and the arrow keys step through the days.
   import type { DayMinutes } from '../lib/train/daily';
 
-  let { days, title }: { days: DayMinutes[]; title: string } = $props();
+  let { days, title, goal = 0 }: { days: DayMinutes[]; title: string; /** The session length set in Settings: a line across the chart. */ goal?: number } = $props();
 
   let table = $state(false);
   let active = $state<number | null>(null);
@@ -15,7 +15,7 @@
   const T = 8;
   const total = (d: DayMinutes) => d.receive + d.send;
   const top = $derived.by(() => {
-    const most = Math.max(10, ...days.map(total));
+    const most = Math.max(10, goal, ...days.map(total));
     const step = [5, 10, 15, 30, 60, 120, 240].find((s) => most / s <= 4) ?? 480;
     return { step, hi: Math.ceil(most / step) * step };
   });
@@ -81,12 +81,13 @@
           {#if d.receive > 0}<rect {x} y={y(d.receive)} width={w} height={y(0) - y(d.receive)} class="receive" />{/if}
           {#if d.send > 0}<rect {x} y={y(total(d))} width={w} height={Math.max(1, y(d.receive) - y(total(d)) - (d.receive > 0 ? 2 : 0))} class="send" />{/if}
         {/each}
+        {#if goal}<line x1={L} x2={W} y1={y(goal)} y2={y(goal)} class="goal" />{/if}
         <text x={L} y={H - 6} class="tick">{date(days[0].t)}</text>
         <text x={W} y={H - 6} text-anchor="end" class="tick">{date(days[days.length - 1].t)}</text>
       </svg>
     </div>
     <p class="key" aria-hidden="true">
-      <span><span class="swatch receive-s"></span>Copying</span><span><span class="swatch send-s"></span>Sending</span>
+      <span><span class="swatch receive-s"></span>Copying</span><span><span class="swatch send-s"></span>Sending</span>{#if goal}<span><span class="swatch goal-s"></span>Your session length, {goal} min</span>{/if}
       <span class="muted">{active === null ? '' : says(shown)}</span>
     </p>
   {/if}
@@ -143,6 +144,12 @@
     font-family: var(--font-mono);
   }
 
+  .goal {
+    stroke: var(--muted);
+    stroke-width: 1;
+    stroke-dasharray: 5 4;
+  }
+
   .receive {
     fill: var(--rx);
   }
@@ -177,6 +184,12 @@
 
   .send-s {
     background: var(--signal);
+  }
+
+  .goal-s {
+    height: 0;
+    border-top: 1px dashed var(--muted);
+    vertical-align: middle;
   }
 
   table {

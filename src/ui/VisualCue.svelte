@@ -11,6 +11,7 @@
 
   onMount(() => {
     let raf = 0;
+    let timer = 0;
     const loop = () => {
       const c = engine.cue;
       const now = engine.now;
@@ -26,10 +27,15 @@
         }
       }
       on = lit;
-      raf = requestAnimationFrame(loop);
+      // Nothing playing: a look now and then is enough, and saves the battery.
+      if (c && c.marks.length && now <= c.start + c.marks[c.marks.length - 1].end) raf = requestAnimationFrame(loop);
+      else timer = window.setTimeout(loop, 40);
     };
     raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(timer);
+    };
   });
 </script>
 

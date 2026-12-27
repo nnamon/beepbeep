@@ -127,7 +127,7 @@ test('Hear it, send it: a slow sender is not cut off, and a miss waits for Next'
   await settings(page, { ...BASE, ...LAST, sendWpm: 5, comfortWpm: 20 });
   await page.goto('./#/practice/hear-send');
   await page.getByRole('button', { name: /^Start/ }).click();
-  await expect(page.getByText('Send', { exact: true })).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText('Send it back', { exact: true })).toBeVisible({ timeout: 10_000 });
   // About 12 seconds of keying at 5 wpm.
   await keySpace(page, 'QQQQ', 5);
   await expect(page.getByRole('button', { name: /^Next/ })).toBeVisible({ timeout: 10_000 });

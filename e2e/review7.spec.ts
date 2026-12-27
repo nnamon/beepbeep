@@ -137,7 +137,7 @@ test('Time to recognise: Find the keys plays nothing and records nothing', async
   await instrument(page);
   await settings(page, TEN);
   await page.goto('./#/practice/ttr');
-  await button(page, 'Find the keys first').click();
+  await button(page, 'Find the keys').click();
   const n = (await cw(page)).length;
   for (let i = 0; i < 5; i++) {
     const t = await page.getByText(/^Press .+ on the keys below\.$/).textContent();

@@ -135,6 +135,12 @@
     transform: translateY(2px);
   }
 
+  @media (prefers-reduced-motion: reduce) {
+    .pad.on {
+      transform: none;
+    }
+  }
+
   .name {
     font-size: var(--size-l);
     font-weight: var(--weight-strong);

@@ -63,6 +63,8 @@
   import { QsoBot as Bot, FORMATS, reportSent } from '../lib/qso/bot';
   import { whenSent } from '../lib/qso/fields';
   import { pauseLeft, sendScore } from '../lib/qso/score';
+  import Stepper from '../ui/Stepper.svelte';
+  import Steppers from '../ui/Steppers.svelte';
   import StationFields from '../ui/StationFields.svelte';
   import { practice, SAMPLE } from './QsoLearn.svelte';
   import { endsTurn, words } from '../lib/qso/parse';
@@ -83,14 +85,15 @@
   /** The list of formats is open. On a wide screen it always is. */
   let formatsOpen = $state(false);
 
+  /** What there is to copy, in the order it usually comes. */
   const FIELDS: Record<Format, FieldKey[]> = {
-    ragchew: ['rst', 'name', 'qth'],
-    licw: ['rst', 'name', 'qth'],
-    skcc: ['rst', 'state', 'name', 'skcc'],
-    sst: ['name', 'state'],
-    pota: ['rst', 'state'],
-    sota: ['rst', 'state'],
-    contest: ['serial'],
+    ragchew: ['call', 'rst', 'name', 'qth'],
+    licw: ['call', 'rst', 'name', 'qth'],
+    skcc: ['call', 'rst', 'state', 'name', 'skcc'],
+    sst: ['call', 'name', 'state'],
+    pota: ['call', 'rst', 'state'],
+    sota: ['call', 'rst', 'state'],
+    contest: ['call', 'serial'],
     pileup: ['call', 'state'],
   };
   const LABEL: Record<FieldKey, string> = { call: 'Callsign', rst: 'Signal report (RST)', name: 'Name', qth: 'Location (QTH)', state: 'Region', skcc: 'SKCC number', serial: 'Serial number' };
@@ -484,7 +487,7 @@
 
   /**
    * The contact is complete. When their last transmission carried something
-   * you copy, or a box is still empty, you get time to finish typing and press
+   * you copy (other than the callsign, which is in most of them), or a box is still empty, you get time to finish typing and press
    * Score; otherwise it is scored at once.
    */
   async function contactOver() {
@@ -494,7 +497,7 @@
     const s = bot.active ?? bot.completed[0];
     if (format !== 'pileup' && s) {
       const last = asSent(lastTurns.map((t) => t.text).join(' '));
-      const pending = FIELDS[format].some((k) => !copied[k].trim() || last.includes(` ${truth(s, k).toUpperCase()} `));
+      const pending = FIELDS[format].some((k) => !copied[k].trim() || (k !== 'call' && last.includes(` ${truth(s, k).toUpperCase()} `)));
       if (pending) {
         stage = 'copying';
         return;
@@ -763,9 +766,13 @@
         {:else}
           <Slider label="Stations calling" bind:value={crowd} min={2} max={4} />
         {/if}
-        <Slider label="Station character speed" bind:value={botWpm} min={5} least={8} max={40} unit="wpm" onchange={() => (botEff = Math.min(botEff, botWpm))} />
-        <Slider label="Station overall speed" bind:value={botEff} min={5} max={40} limit={botWpm} unit="wpm" />
-        <div><Button onclick={hearSpeed}><Icon name="play" size={16} /> Hear this speed</Button></div>
+        <div class="field">
+          <h3>Station speed</h3>
+          <Steppers onhear={hearSpeed}>
+            <Stepper label="Character speed" name="characters" value={botWpm} min={8} max={40} onstep={(d) => ((botWpm += d), (botEff = Math.min(botEff, botWpm)))} />
+            <Stepper label="Overall speed" name="overall" value={botEff} min={5} max={botWpm} onstep={(d) => (botEff += d)} />
+          </Steppers>
+        </div>
         <p class="muted small">Setting overall speed lower than character speed adds extra space between characters.</p>
         {#if format === 'sst'}<p class="muted small">SST runs at 20 wpm or slower.</p>{/if}
         <Toggle bind:checked={transcriptOn} label="Show transcript" detail="Each transmission appears once it finishes. The results show the whole contact either way." />
@@ -776,8 +783,7 @@
             <div><Button onclick={() => (practice.on = false)}>Use my own details</Button></div>
           {:else}
           {#if !settings.you.call.trim()}
-            <p>Send your callsign when you answer. You can use practice details if you don't have one: <span class="mono">{SAMPLE.call}</span>, <span class="mono">{SAMPLE.name}</span>, <span class="mono">{SAMPLE.qth}</span>.</p>
-            <div><Button onclick={() => (practice.on = true)}>Use practice details</Button></div>
+            <p>Send your callsign when you answer. If you leave it blank, you practise as <span class="mono">{SAMPLE.call}</span>, <span class="mono">{SAMPLE.name}</span>, <span class="mono">{SAMPLE.qth}</span>.</p>
           {/if}
           <StationFields skcc={format === 'skcc'} />
           <p class="muted small">
@@ -834,12 +840,12 @@
 
     {#if stage === 'running' && turn === 'you' && !strict()}
       <div class="over" aria-live="polite">
-        <span class="label">What BeepBeep reads</span>
+        <div class="heads"><span class="label">What BeepBeep reads</span><span class="muted small">You are <span class="mono">{you.call.trim().toUpperCase()}</span></span></div>
         <!-- On a short screen only the newest lines show. -->
         <div class="said">{#if overTokens.length}<TokenText tokens={overTokens} size="l" />{:else}<p class="muted">Nothing yet.</p>{/if}</div>
         <KeyTape live={() => live} />
         <div class="hand" aria-hidden="true"><span style:width="{(handover ?? 0) * 100}%"></span></div>
-        <p class="small muted hand-text">{handover === null ? `Press End my turn, or stop sending for ${settings.overTimeout} seconds.` : 'Your turn is ending. Send again to continue your turn.'}</p>
+        <p class="small muted hand-text">{handover === null ? `Press End my turn, or stop sending for ${settings.overTimeout} seconds.` : 'Your turn is ending. Keep sending if you need more time.'}</p>
       </div>
     {:else if stage === 'copying'}
       <p class="note">Enter what you copied, then press Score. Replay last plays the station's last reply.</p>
@@ -906,7 +912,7 @@
       </div>
       {#if stage !== 'ended'}
         <aside class="side">
-          <h3>{working ? `Copy what ${working} sends` : format === 'pileup' ? 'Copy the station you work' : 'Copy what they send'}</h3>
+          <h3>{working ? `Copy what ${working} sends` : format === 'pileup' ? 'Copy the station you work' : 'Write down what you hear'}</h3>
           <div class="copy">
             {#each fields as f (f)}
               <label class:coming={coming(f)}><span class="label">{LABEL[f]}{#if coming(f)}<span class="now">{coming(f)}</span>{/if}</span><input class="mono" bind:value={copied[f]} autocapitalize="characters" autocomplete="off" spellcheck="false" /></label>
@@ -941,6 +947,13 @@
 
   .line.latest {
     display: none;
+  }
+
+  .heads {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 var(--s-2);
   }
 
   /* What was copied, with the timing of your sending beside it. */
@@ -1195,7 +1208,7 @@
     background: var(--well);
   }
 
-  .over > .label {
+  .heads .label {
     color: var(--signal);
   }
 

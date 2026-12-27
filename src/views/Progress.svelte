@@ -18,6 +18,7 @@
   import DayBars from '../ui/DayBars.svelte';
   import { modeName, routeOf } from '../lib/train/modes';
   import { nameOf } from '../lib/train/compare';
+  import { listed } from '../lib/util/list';
   import { speedText } from '../lib/train/classes';
   import { logCsv } from '../lib/qso/logcsv';
   import { follow, played } from '../lib/audio/sounding.svelte';
@@ -92,7 +93,7 @@
     { tab: 'Copying', title: 'Copy drill speed', unit: 'wpm', digits: 0, lower: false, points: () => receive, sending: false },
     { tab: 'Sending', title: 'Decoded sending speed', unit: 'wpm', digits: 0, lower: false, points: () => sent, sending: true },
     { tab: 'Sprint', title: 'Highest speed copied in Callsign and word sprint', unit: 'wpm', digits: 0, lower: false, points: () => sprint, sending: false },
-    { tab: 'TTR', title: 'Time allowed to answer in Time to recognise (TTR)', unit: 's', digits: 2, lower: true, points: () => ttr, sending: false },
+    { tab: 'TTR', title: 'Time you had to answer in Time to recognise (TTR)', unit: 's', digits: 2, lower: true, points: () => ttr, sending: false },
     { tab: 'Surfing', title: 'Characters missed in a row in Sound surfing', unit: 'characters', digits: 1, lower: true, points: () => recovery, sending: false },
   ];
   const ok = $derived(okRanges(settings.sendTolerance));
@@ -189,7 +190,6 @@
     ].filter((p) => p.on),
   );
   function jump(id: string) {
-    if (id === 'sessions') recentOpen = true;
     const h = document.getElementById(`progress-${id}`);
     h?.scrollIntoView({ block: 'start' });
     h?.focus({ preventScroll: true });
@@ -207,6 +207,10 @@
   const fmtName = (f: string) => FORMATS.find((x) => x.id === f)?.name ?? f;
   const times = (n: number) => (n === 1 ? 'once' : `${n} times`);
   const day = (t: number) => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  /** Sessions listed before the button that shows the rest. */
+  const FEW = 5;
+  /** The charts with nothing in them yet: on a wide screen one line stands for them all. */
+  const blank = $derived(CHARTS.filter((c) => !c.points().length).map((c) => c.tab));
   /** Side by side on a wide screen, the charts with nothing in them yet come last. */
   const inOrder = $derived([...(strict() ? [...CHARTS.slice(3), ...CHARTS.slice(0, 3)] : CHARTS)].sort((a, b) => Number(!a.points().length) - Number(!b.points().length)));
 </script>
@@ -270,16 +274,17 @@
 
   {#if list.length}
     <h2 id="progress-charts" tabindex="-1" class="visually-hidden">Charts</h2>
-    <DayBars title="Minutes practised each day" days={daily} />
+    <DayBars title="Minutes practised each day" days={daily} goal={settings.sessionMinutes} />
     <div class="which"><Segmented label="Chart" options={CHARTS.map((c, i) => ({ value: i, label: c.tab }))} bind:value={chart} /></div>
     <div class="charts">
       {#each inOrder as c (c.title)}
-        <div class="chart" class:shown={CHARTS[chart] === c}><LineChart title={c.title} unit={c.unit} digits={c.digits} points={c.points()} lowerIsBetter={c.lower} sending={c.sending} /></div>
+        <div class:blank={!c.points().length} class="chart" class:shown={CHARTS[chart] === c}><LineChart title={c.title} unit={c.unit} digits={c.digits} points={c.points()} lowerIsBetter={c.lower} sending={c.sending} /></div>
       {/each}
     </div>
+    {#if blank.length}<p class="none-yet muted">There is no data yet for {listed(blank)}.</p>{/if}
     <div class="under">
       {#if lastCopy}<p>In your last full Copy drill round, {ago(lastCopy.at)}, you copied {Math.round(lastCopy.accuracy! * 100)}% at {isNum(lastCopy.effectiveWpm) ? speedText(Math.round(lastCopy.wpm), Math.round(lastCopy.effectiveWpm)) : `${Math.round(lastCopy.wpm)} wpm characters`}.</p>{/if}
-      <p class="muted small">Each point shows the middle result for that day. For Callsign and word sprint, it shows the highest.</p>
+      <p class="muted small">Each point shows the middle result for that day. For Callsign and word sprint it shows the highest, and rounds you stopped early or repeated count too.</p>
     </div>
   {/if}
 
@@ -322,7 +327,7 @@
           </tbody>
         </table>
       </div>
-      <p class="muted small">{heatOf === 'rx' ? 'Answer time runs from the end of the sound to your first key press, for single characters.' : 'Timing error is how far your dits, dahs and gaps within a character differ from standard timing, on average.'}</p>
+      <p class="muted small">{heatOf === 'rx' ? 'Answer time runs from the end of the sound to your first key press, for single characters.' : 'Timing error is the average difference between your timing and standard timing within each character.'}</p>
     {:else}
       <ul class="heat">
         {#each chars as c (c.t)}
@@ -436,10 +441,8 @@
   {#if recent.length}
     <div class="block">
       <h2 id="progress-sessions" tabindex="-1">Recent sessions</h2>
-      <div><Button expanded={recentOpen} onclick={() => (recentOpen = !recentOpen)}>{recentOpen ? 'Hide sessions' : `Show your last ${recent.length === 1 ? 'session' : `${recent.length} sessions`}`}</Button></div>
-      {#if recentOpen}
         <ul class="recent">
-          {#each recent as s, i (s.id ?? i)}
+          {#each recentOpen ? recent : recent.slice(0, FEW) as s, i (s.id ?? i)}
             {@const to = routeOf(s)}
             <li>
               <span class="what">{modeName(s)}</span>
@@ -449,7 +452,7 @@
             </li>
           {/each}
         </ul>
-      {/if}
+      {#if recent.length > FEW}<div><Button expanded={recentOpen} onclick={() => (recentOpen = !recentOpen)}>{recentOpen ? `Show the last ${FEW}` : `Show all ${recent.length} sessions`}</Button></div>{/if}
     </div>
   {/if}
 
@@ -626,6 +629,19 @@
     }
 
     .chart:not(.shown) {
+      display: none;
+    }
+  }
+
+  /* Wide: a line of text stands for the charts with nothing in them. Narrow: the one chosen says so itself. */
+  @media (min-width: 761px) {
+    .chart.blank {
+      display: none;
+    }
+  }
+
+  @media (max-width: 760px) {
+    .none-yet {
       display: none;
     }
   }

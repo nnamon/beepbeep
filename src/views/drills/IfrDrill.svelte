@@ -53,6 +53,8 @@
   let run = 0;
   /** How much of the stream has played, 0 to 1. */
   let gone = $state(0);
+  /** Whole seconds of the stream left. */
+  let left = $state(0);
   let clock: ReturnType<typeof setInterval> | null = null;
 
   function build(seconds: number): string {
@@ -68,6 +70,7 @@
     result = null;
     stage = 'playing';
     gone = 0;
+    left = Number(length);
     practice.start();
     void keepAwake(true);
     const sp = receiveSpeeds();
@@ -76,7 +79,10 @@
     const pb = await playCw(text, { charWpm: sp.charWpm, effectiveWpm: sp.charWpm });
     if (me !== run) return;
     playback = pb;
-    clock = setInterval(() => (gone = Math.max(0, Math.min(1, (engine.now - pb.startTime) / pb.duration))), 250);
+    clock = setInterval(() => {
+      gone = Math.max(0, Math.min(1, (engine.now - pb.startTime) / pb.duration));
+      left = Math.max(0, Math.ceil(pb.startTime + pb.duration - engine.now));
+    }, 250);
     await pb.done;
     if (me === run && stage === 'playing') setTimeout(() => me === run && finish(), 1500);
   }
@@ -164,13 +170,13 @@
         options={[{ value: '45', label: '45 s' }, { value: '90', label: '90 s' }, { value: '180', label: '3 min' }]}
       />
       <p class="muted">
-        Listen and type as the Morse plays. The gaps between characters are the usual length, with nothing added. If you
-        miss a character, continue with the next one. Your results appear at the end.
+        Listen and type as the Morse plays. There is no extra space between characters. If you miss a character, continue
+        with the next one. Your results appear at the end.
       </p>
     </div>
   {:else if stage === 'playing'}
     <div class="grow">
-      <Display label="Listen" tone="rx" live meta="{receiveSpeeds().charWpm} wpm">
+      <Display label={gone >= 1 ? 'Finish typing' : 'Receiving'} tone="rx" live={gone < 1} meta={gone >= 1 ? '' : `${left} ${left === 1 ? 'second' : 'seconds'} left`}>
         <div aria-live="off"><Typed typed={typed.slice(-14)} /></div>
       </Display>
     </div>
@@ -180,8 +186,8 @@
       big
       items={[
         { label: 'Copied', value: `${Math.round(result.accuracy * 100)}%`, tone: result.accuracy >= 0.9 ? 'ok' : '' },
-        { label: 'Runs of missed characters', value: result.missRuns.length },
-        { label: 'Average run of misses', value: rec === null ? 'none' : rec.toFixed(1), unit: rec === null ? '' : rec === 1 ? 'character' : 'characters' },
+        { label: 'Times you fell behind', value: result.missRuns.length },
+        { label: 'Missed before catching up', value: rec === null ? 'none' : rec.toFixed(1), unit: rec === null ? '' : rec === 1 ? 'character' : 'characters' },
       ]}
     />
     <p class="muted">
