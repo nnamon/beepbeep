@@ -185,7 +185,7 @@
       const gaps = inner !== null && inner >= 1.8 ? ` The gaps inside your letters are ${inner.toFixed(1)} dits long; the standard is 1.` : '';
       calNote = `BeepBeep read ${vs} Vs at ${Math.round(wpm)} wpm${where} and saved that as your sending speed.${gaps}`;
     } else if (mic && marks > (vs || 3) * 4 + 2) {
-      calNote = 'The tone is breaking up. Turn your key's volume down a little, or move the microphone further away.';
+      calNote = "The tone is breaking up. Turn your key's volume down a little, or move the microphone further away.";
     } else {
       calNote = `BeepBeep read ${calText || 'nothing clear'}. V is 3 dits and a dah. Keep the gaps inside each V shorter than the gaps between one V and the next.`;
     }

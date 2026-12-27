@@ -6,6 +6,7 @@
   import DrillFrame from '../../ui/DrillFrame.svelte';
   import Display from '../../ui/Display.svelte';
   import Button from '../../ui/Button.svelte';
+  import RoundEnd from '../../ui/RoundEnd.svelte';
   import TokenText from '../../ui/TokenText.svelte';
   import { engine } from '../../lib/audio/engine';
   import { say } from '../../lib/audio/speech';
@@ -62,6 +63,14 @@
     const slots = shuffle(rng, Array.from({ length: n }, (_, k) => k)).slice(0, want);
     for (let k = 0; k < n; k++) seq.push(slots.includes(k) ? t : pick(rng, pool));
     return seq;
+  }
+
+  /** The same characters again, from the first. */
+  function repeat() {
+    idx = 0;
+    rounds = 0;
+    all = { hits: 0, of: 0, extra: 0 };
+    stage = 'ready';
   }
 
   async function play(tryOut = false) {
@@ -197,8 +206,8 @@
       // Held down, Space repeats: that is still one tap.
       if (!e.repeat) press();
     } else if (e.key === 'Enter') {
+      if (!targets.length || stage === 'done') return;
       e.preventDefault();
-      if (!targets.length) return;
       if (stage === 'ready') void play(!settings.spotTried);
       else if (stage === 'scored' || stage === 'tried') void play();
       else if (stage === 'revealed') nextTarget();
@@ -235,8 +244,14 @@
       <p class="muted">You caught {hits} of {occurrences}.</p>
     </Display>
   {:else}
-    <p class="big">You spotted {targets.length === 1 ? 'the new character' : targets.length === 2 ? 'both new characters' : `all ${targets.length} new characters`}.</p>
-    <p>You caught {all.hits} of {all.of} sounds{all.extra ? `, with ${all.extra} extra ${all.extra === 1 ? 'tap' : 'taps'}` : ''}.</p>
+    {#snippet notes()}<p>You spotted {targets.length === 1 ? 'the new character' : targets.length === 2 ? 'both new characters' : `all ${targets.length} new characters`}{all.extra ? `, with ${all.extra} extra ${all.extra === 1 ? 'tap' : 'taps'}` : ''}.</p>{/snippet}
+    <RoundEnd
+      items={[{ label: 'Sounds caught', value: `${all.hits} of ${all.of}` }]}
+      lesson={{ label: 'Copy drill', href: '#/practice/copy' }}
+      again={{ label: 'Repeat', onclick: repeat }}
+      more={[{ label: 'Time to recognise (TTR)', href: '#/practice/ttr' }]}
+      {notes}
+    />
   {/if}
 
   {#snippet footer()}
@@ -261,9 +276,6 @@
       <Button kind="primary" onclick={nextTarget} hint="Enter">{idx < targets.length - 1 ? 'Next character' : 'Finish'}</Button>
       {#if settings.voice !== 'off'}<Button onclick={() => say(target)}>Say it again</Button>{/if}
       <Button onclick={() => (engine.stopAll(), void playCw(target, { charWpm: receiveSpeeds().charWpm, effectiveWpm: receiveSpeeds().effectiveWpm, plain: true }))}>Hear the Morse again</Button>
-    {:else if stage === 'done'}
-      <Button kind="primary" href="#/practice/copy">Copy drill</Button>
-      <Button href="#/practice/ttr">Time to recognise (TTR)</Button>
     {/if}
   {/snippet}
 </DrillFrame>

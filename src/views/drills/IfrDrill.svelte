@@ -3,12 +3,11 @@
   // typed as it plays. No pauses, no replay, nothing marked until the end. The
   // score is how many characters in a row you missed each time you fell behind.
   // Stopping early scores only what had played.
-  import { againKind } from '../../lib/state/today.svelte';
   import { onDestroy } from 'svelte';
   import DrillFrame, { upright } from '../../ui/DrillFrame.svelte';
   import Display from '../../ui/Display.svelte';
   import Typed from '../../ui/Typed.svelte';
-  import Readout from '../../ui/Readout.svelte';
+  import RoundEnd from '../../ui/RoundEnd.svelte';
   import SpeedSteps from '../../ui/SpeedSteps.svelte';
   import Button from '../../ui/Button.svelte';
   import Segmented from '../../ui/Segmented.svelte';
@@ -118,6 +117,7 @@
       return;
     }
     const whole = played === text;
+    cut = !whole;
     text = played;
     stage = 'done';
     result = compareCopy(text, typed.join(''));
@@ -134,6 +134,9 @@
     // Only a whole stream says you are ready for a faster one.
     tapered = whole ? maybeTaper(result.accuracy) : null;
   }
+
+  /** Stopped before the end. */
+  let cut = $state(false);
 
   onDestroy(() => {
     run++;
@@ -183,30 +186,37 @@
     </div>
     <Keyboard {onkey} showDone={false} keys={level.known} actions={keysDrawn() ? undefined : stopper} />
   {:else if result}
-    <Readout
-      big
+    {#snippet notes()}
+      {#if rec !== null && result!.missRuns.length}<p>After a mistake, you missed an average of {rec.toFixed(1)} {rec === 1 ? 'character' : 'characters'} before you caught up.</p>{/if}
+      {#if result!.unrecovered}<p>You missed the last {result!.unrecovered === 1 ? 'character' : `${result!.unrecovered} characters`}.</p>{/if}
+      {#if result!.extra}<p>You also typed {result!.extra} extra {result!.extra === 1 ? 'character' : 'characters'}.</p>{/if}
+      {#if tapered}<p>Your overall speed for drills with extra spacing went up to {tapered} wpm.</p>{/if}
+    {/snippet}
+    {#snippet review()}
+      <div class="intro">
+        <TokenText tokens={marked} size="l" graded label="Sent text, misses underlined" />
+        <Misses misses={missWindows(text, typed.join('')).map((m) => ({ ...m, charWpm: at }))} />
+      </div>
+    {/snippet}
+    <RoundEnd
       items={[
         { label: 'Copied', value: `${Math.round(result.accuracy * 100)}%`, tone: result.accuracy >= 0.9 ? 'ok' : '' },
         { label: 'Times you fell behind', value: result.missRuns.length },
-        { label: 'Missed before catching up', value: rec === null ? 'none' : rec.toFixed(1), unit: rec === null ? '' : rec === 1 ? 'character' : 'characters' },
       ]}
+      partial={cut}
+      again={{ label: 'Another round', onclick: () => void start() }}
+      more={missed.length ? [{ label: `Practise ${listed(missed.map(nameOf))}`, href: href('practice', 'copy', 'only', ...missed.map(encodePart)) }] : []}
+      {notes}
+      {review}
+      missed={result.missRuns.length > 0}
     />
-    <p class="muted">
-      {!result.missRuns.length ? 'You missed no characters.' : rec === null ? '' : `After a mistake, you missed an average of ${rec.toFixed(1)} ${rec === 1 ? 'character' : 'characters'} before you caught up.`}
-      {result.unrecovered ? `You missed the last ${result.unrecovered === 1 ? 'character' : `${result.unrecovered} characters`}.` : ''}
-      {result.extra ? `You also typed ${result.extra} extra ${result.extra === 1 ? 'character' : 'characters'}.` : ''}
-    </p>
-    {#if tapered}<p>Your overall speed for drills with extra spacing went up to {tapered} wpm.</p>{/if}
-    <Misses misses={missWindows(text, typed.join('')).map((m) => ({ ...m, charWpm: at }))} />
-    <TokenText tokens={marked} size="l" graded label="Sent text, misses underlined" />
   {/if}
 
   {#snippet footer()}
     {#if stage === 'playing'}
       {#if !upright.current && keysDrawn()}{@render stopper()}{/if}
-    {:else}
-      <Button kind={stage === 'done' ? againKind() : 'primary'} onclick={start} hint="Enter">{stage === 'done' ? 'Again' : 'Start'}</Button>
-      {#if stage === 'done' && missed.length}<Button href={href('practice', 'copy', 'only', ...missed.map(encodePart))}>Practise {listed(missed.map(nameOf))}</Button>{/if}
+    {:else if stage === 'ready'}
+      <Button kind="primary" onclick={start} hint="Enter">Start</Button>
     {/if}
   {/snippet}
 </DrillFrame>
@@ -217,7 +227,7 @@
       // Esc presses Stop, as in the other drills with a Stop button.
       e.preventDefault();
       finish();
-    } else if (e.key === 'Enter' && stage !== 'playing' && !forControl(e)) {
+    } else if (e.key === 'Enter' && stage === 'ready' && !forControl(e)) {
       e.preventDefault();
       void start();
     }

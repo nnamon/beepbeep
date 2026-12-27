@@ -78,10 +78,10 @@ test('each screen has its own title, and focus moves to its heading', async ({ p
   await expect(page.getByRole('heading', { level: 1, name: 'Pocket' })).toBeFocused();
 
   await page.locator('main').getByRole('link', { name: 'Start', exact: true }).click();
-  await expect(page).toHaveTitle('Characters · Pocket · BeepBeep');
-  await expect(page.locator('main')).toBeFocused();
+  await expect(page).toHaveTitle('Characters · BeepBeep');
+  await expect(page.getByRole('heading', { level: 1, name: 'Characters' })).toBeFocused();
 
-  await page.getByRole('link', { name: 'Back to Pocket' }).click();
+  await page.getByRole('link', { name: 'Back', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Pocket' })).toBeFocused();
 
   await page.goto('./#/practice/copy');
@@ -150,7 +150,7 @@ test('notices are announced', async ({ page }) => {
 
 test('Pocket: the answer after a miss is announced', async ({ page }) => {
   await open(page, 'pocket/round/characters', { screenKeys: true, level: { koch: 'koch-20', licw: 'licw-bc1-REA' } });
-  await page.getByRole('button', { name: 'Start the round' }).click();
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
   const kb = page.getByRole('group', { name: 'Answer keyboard' });
   await expect(kb).not.toHaveClass(/disabled/, { timeout: 20_000 });
   const live = await page.locator('main [aria-live="polite"]').elementHandles();
@@ -158,7 +158,7 @@ test('Pocket: the answer after a miss is announced', async ({ page }) => {
   await kb.getByRole('button', { name: 'Q', exact: true }).click();
   await expect(page.getByText(/^You typed Q instead/)).toBeVisible();
   const texts = await Promise.all(live.map((h) => h.evaluate((e) => e.isConnected && (e as HTMLElement).innerText)));
-  expect(texts.some((t) => t && /It was/.test(t) && /You typed Q/.test(t))).toBe(true);
+  expect(texts.some((t) => t && /Missed/.test(t) && /You typed Q/.test(t))).toBe(true);
 });
 
 test('Sprint: each result is announced', async ({ page }) => {

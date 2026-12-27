@@ -3,7 +3,7 @@
   // done, a button for the next one. Above the drill on every screen a step opens.
   import Button from './Button.svelte';
   import { href, route } from '../lib/state/router.svelte';
-  import { isDone, nextStep, roundsOf, stepAfter, stepAt, steps } from '../lib/state/today.svelte';
+  import { ending, isDone, nextStep, roundsOf, stepAfter, stepAt, steps } from '../lib/state/today.svelte';
 
   const step = $derived(stepAt(route.path));
   const required = $derived(steps().filter((s) => !s.optional));
@@ -24,7 +24,8 @@
     <span class="where" role="status"
       >{#if done}{next ? (at >= 0 ? `Step ${at + 1} of ${required.length} is done.` : 'Extra practice is done.') : 'All steps are done for today.'}{:else if step.rounds > 1}{where}: {part ? `${part} of ${step.rounds} rounds done` : `${step.rounds} rounds`}{:else}{where}{/if}</span
     >
-    {#if done}
+    {#if ending.n}<!-- The result below has the button. -->
+    {:else if done}
       {#if next}<Button kind="primary" href={href(...next.to)}>Next: {next.title}</Button>
       {:else}<Button kind="primary" href={href('practice')}>Back to Practice</Button>{/if}
     {:else if skip}<Button href={href(...skip.to)}>Go on to {skip.title}</Button>{/if}

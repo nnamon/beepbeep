@@ -2,7 +2,7 @@
   // Time to recognise: a character plays, then its name is spoken after a
   // delay. Type it before the voice. The delay tightens or relaxes to keep you
   // recognising about two-thirds, down to 0.3 s.
-  import { againKind } from '../../lib/state/today.svelte';
+  import RoundEnd from '../../ui/RoundEnd.svelte';
   import { onDestroy } from 'svelte';
   import DrillFrame, { upright } from '../../ui/DrillFrame.svelte';
   import Display from '../../ui/Display.svelte';
@@ -284,9 +284,25 @@
           <p class="muted">{strict() ? 'In strict mode the time stays fixed for the whole round, and adjusts for your next round once you have answered at least 8 characters (shorter above 80%, longer below 55%).' : 'After 8 answers, the time shortens if you get more than 80% of recent characters right, and lengthens below 55%.'}</p>
         </details>
       </div>
+    {:else if !running}
+      {#snippet review()}
+        <ul class="list">
+          {#each results as r, k (k)}
+            <li><span class="mono {r.outcome === 'before' ? 'right' : 'wrong'}">{displayToken(r.ch)}</span><span class="muted">{r.outcome === 'before' ? 'In time' : r.outcome === 'late' ? 'Too late' : `You typed ${displayToken(r.pressed)}`}</span></li>
+          {/each}
+        </ul>
+      {/snippet}
+      <RoundEnd
+        items={[{ label: 'Answered in time', value: `${results.filter((r) => r.outcome === 'before').length} of ${results.length}` }]}
+        partial={results.length < MAX}
+        again={{ label: 'Another round', onclick: () => void run() }}
+        more={missed.length ? [{ label: missed.length === 1 ? 'Practise the missed character' : 'Practise the missed characters', href: href('practice', 'copy', 'only', ...missed.map(encodePart)) }] : []}
+        {review}
+        missed={missed.length > 0}
+      />
     {:else}
     <div class="answer" aria-live="polite">
-    <Display label={shown ? (outcome === 'before' ? 'Right' : outcome === 'late' ? 'Too late' : 'Missed') : hold ? 'Paused' : running ? entered ? 'Answer entered' : (counting ? 'Your answer' : 'Receiving') : results.length ? 'Your round' : ''} tone={shown ? (outcome === 'before' ? 'ok' : 'miss') : running ? 'rx' : ''} live={running && !shown && !hold && !counting} meta={running ? `${receiveSpeeds().charWpm} wpm` : ''}>
+    <Display label={shown ? (outcome === 'before' ? 'Right' : outcome === 'late' ? 'Too late' : 'Missed') : hold ? 'Paused' : running ? entered ? 'Answer entered' : (counting ? 'Your answer' : 'Receiving') : ''} tone={shown ? (outcome === 'before' ? 'ok' : 'miss') : running ? 'rx' : ''} live={running && !shown && !hold && !counting} meta={running ? `${receiveSpeeds().charWpm} wpm` : ''}>
       {#if shown}
         <TokenText tokens={[{ t: shown, state: outcome === 'before' ? 'ok' : 'miss' }]} size="display" graded />
         <span class="muted">{outcome === 'before' ? 'You answered in time.' : outcome === 'late' ? 'Time ran out.' : `You typed ${displayToken(pressed)}.`}</span>
@@ -298,17 +314,6 @@
         <span class="muted">{strict() ? 'Your results appear at the end.' : 'Your answer will be checked when the sound ends.'}</span>
       {:else if running}
         <span class="big">{counting ? 'Type the character' : 'Listen'}</span>
-      {:else if results.length}
-        <p>You recognised {results.filter((r) => r.outcome === 'before').length} of {results.length} characters in time.</p>
-        {#if results.some((r) => r.outcome !== 'before')}
-          <p class="muted">
-            Missed:
-            {results
-              .filter((r) => r.outcome !== 'before')
-              .map((r) => (r.outcome === 'late' ? `${displayToken(r.ch)} (too late)` : `${displayToken(r.ch)} (you typed ${displayToken(r.pressed)})`))
-              .join(', ')}
-          </p>
-        {/if}
       {/if}
     </Display>
     </div>
@@ -323,9 +328,7 @@
     {:else if running}
       {#if !inline}{@render controls()}{/if}
     {:else}
-      <Button kind={n ? againKind() : 'primary'} onclick={run} hint="Enter">{n ? 'Again' : 'Start'}</Button>
-      {#if !results.length}<Button onclick={findKeys}>Find the keys</Button>{/if}
-      {#if missed.length}<Button href={href('practice', 'copy', 'only', ...missed.map(encodePart))}>{missed.length === 1 ? 'Practise the missed character' : 'Practise the missed characters'}</Button>{/if}
+      {#if !results.length}<Button kind="primary" onclick={run} hint="Enter">Start</Button><Button onclick={findKeys}>Find the keys</Button>{/if}
     {/if}
   {/snippet}
 </DrillFrame>
@@ -335,7 +338,7 @@
     if (e.key === 'Escape' && running) {
       e.preventDefault();
       stop();
-    } else if (e.key === 'Enter' && !running && !forControl(e)) {
+    } else if (e.key === 'Enter' && !running && !results.length && !finding.length && !forControl(e)) {
       e.preventDefault();
       void run();
     }
@@ -351,6 +354,37 @@
 
   .speed h2 {
     font-size: var(--size-m);
+  }
+
+  .list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+    gap: 0 var(--s-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .list li {
+    display: flex;
+    align-items: center;
+    gap: var(--s-2);
+    min-height: var(--target-min);
+    border-bottom: var(--hairline) solid var(--line);
+  }
+
+  .right,
+  .wrong {
+    min-width: 2ch;
+    font-weight: var(--weight-strong);
+  }
+
+  .right {
+    color: var(--ok);
+  }
+
+  .wrong {
+    color: var(--fault);
   }
 
   .row {
@@ -429,7 +463,6 @@
     }
   }
 
-  .answer p,
   .how p {
     max-width: 56ch;
   }

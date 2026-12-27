@@ -8,6 +8,7 @@
     meta = '',
     tone = '',
     live = false,
+    sweep = 0,
     align = 'center',
     tall = true,
     children,
@@ -21,6 +22,8 @@
     tone?: '' | 'rx' | 'tx' | 'ok' | 'miss';
     /** Lights the lamp by the label while something is being sent or received. */
     live?: boolean;
+    /** The next one follows by itself after this many ms: the top edge fills until then. */
+    sweep?: number;
     align?: 'center' | 'start';
     tall?: boolean;
     children?: Snippet;
@@ -30,6 +33,8 @@
 </script>
 
 <div class="display {tone}" class:tall>
+  {#if sweep}<span class="run fills" style:animation-duration="{sweep}ms" aria-hidden="true"></span>
+  {:else if live && tone === 'rx'}<span class="run" aria-hidden="true"></span>{/if}
   {#if label || meta}
     <div class="edge">
       <span class="what label">{#if tone === 'rx' || tone === 'tx'}<span class="lamp" class:live aria-hidden="true"></span>{/if}{label}</span>
@@ -45,6 +50,7 @@
     --tone: var(--line);
     --tone-soft: transparent;
 
+    position: relative;
     display: flex;
     flex-direction: column;
     min-width: 0;
@@ -71,6 +77,61 @@
 
   .miss {
     --tone: var(--fault);
+  }
+
+  /*
+   * Receiving: a light runs along the top edge at its own steady pace. It never
+   * follows the sound, so it can't give the rhythm or the length away.
+   */
+  .run {
+    position: absolute;
+    top: -2px;
+    left: 0;
+    right: 0;
+    height: 2px;
+    overflow: hidden;
+  }
+
+  .run::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    width: 24%;
+    background: var(--ink);
+    animation: runs 2.4s linear infinite;
+  }
+
+  .fills::before {
+    width: 100%;
+    transform-origin: left;
+    animation: fills linear both;
+    animation-duration: inherit;
+  }
+
+  @keyframes runs {
+    from {
+      transform: translateX(-100%);
+    }
+
+    to {
+      transform: translateX(520%);
+    }
+  }
+
+  @keyframes fills {
+    from {
+      transform: scaleX(0);
+    }
+
+    to {
+      transform: scaleX(1);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .run {
+      display: none;
+    }
   }
 
   .edge {

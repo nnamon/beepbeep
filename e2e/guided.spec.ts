@@ -53,7 +53,7 @@ test('Today: Start opens the first step, a finished step offers the next, and Pr
   await expect(page.getByText('You answered 1 of 20 prompts.', { exact: false })).toBeVisible();
   // A round ended early is not the step done.
   await expect(bar).toContainText('Today, step 2 of 4');
-  await page.getByRole('button', { name: 'Another round' }).click();
+  await page.getByRole('button', { name: /^Start (round 1|a full round)/ }).click();
   for (let k = 0; k < 20; k++) {
     await heard(page, 1 + k);
     await page.waitForTimeout(100);
@@ -73,7 +73,9 @@ test('Today: Start opens the first step, a finished step offers the next, and Pr
   await page.keyboard.press('Enter');
   await expect.poll(() => filled(page)).toEqual(['Next']);
   await page.getByRole('button', { name: 'Finish now' }).click();
-  await bar.getByRole('link', { name: 'Next: Spot the new character: A' }).click();
+  // One button for it, with the result, and none in the line above.
+  await expect(bar.getByRole('link')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Next: Spot the new character: A' }).click();
   await expect(page).toHaveURL(/#\/practice\/familiarity$/);
   await page.goto('./#/practice');
   await expect(page.locator('.today').getByRole('link', { name: 'Continue', exact: true })).toBeVisible();
@@ -107,7 +109,7 @@ test('Pocket: Finish now ends the round and keeps the answers', async ({ page })
   await instrument(page);
   await settings(page, koch(5));
   await page.goto('./#/pocket/round/words');
-  await page.getByRole('button', { name: 'Start the round' }).click();
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
   await heard(page, 0);
   await page.waitForTimeout(1500);
   await page.keyboard.press('Q');

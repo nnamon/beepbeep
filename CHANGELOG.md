@@ -6,7 +6,7 @@ What changed in each version of BeepBeep. The version shows at the top of the ap
 
 A new look
 
-- Drills now centre on a large display for what you hear, type or send, with the controls below. On a computer, a drill's options and Start button sit together in one panel.
+- Drills now centre on a large display for what you hear, type or send, with the controls below. A light moves along its top edge while Morse plays (at a fixed pace, so it gives nothing away). On a computer, a drill's options and Start button sit together in one panel.
 - Colours keep one consistent meaning across the app: blue for received Morse, amber for your sending and the main next button, green for right or on target, and red for a miss or off target.
 - Live decoder, Send drill, Hear it, send it, QSOs and Setup show a moving tape of your dits and dahs as you key (drawn still if your device has reduced motion on, and hidden in LICW strict mode).
 - Sending timing (gaps, dah length and dit length) is now plotted on gauges, with the accepted range shaded to match your Timing notes setting.
@@ -22,8 +22,8 @@ Marking
 - Longer answers now line up letter for letter against what was sent, with dashed boxes for missing characters and one sentence naming the first mistake.
 - A progress bar at the top of a round marks which prompts were right and which were missed (in LICW strict mode it only counts them until the round ends).
 - In Copy drill and Callsign and word sprint, a right answer moves on after about 1 second while a miss waits for Next. Turn off Go on after a right answer in Settings to press Next every time; LICW strict mode always moves on automatically.
-- After a round of Copy drill, Callsign and word sprint or Pocket, a summary calls out your most common miss or mix-up and links straight to practice for it. You can also repeat only what you missed, practise up to 5 missed characters in Copy drill, or open Tell two apart on your top mix-up.
-- Review misses shows each missed prompt beside what was sent in Sound surfing, Callsign and word sprint and Pocket, with audio replay on each one (and on Copy drill and Head copy results too).
+- Every round in the drills, Pocket and Learn QSOs now ends the same way: your result, the miss or mix-up you made most, and one main button for what to do next (Enter presses it). That can be the next step in Today, the next lesson, practice for that mistake or another round. More choices holds the rest, such as repeating only what you missed.
+- In Copy drill, Callsign and word sprint, Sound surfing and Pocket, what you missed is listed under the result, each with a button to hear it again.
 - Answers entered before the Morse finishes now wait until the last sound to be marked. Words and groups in Copy drill wait for Done so you can fix a typo.
 - After a miss on words or groups in Copy drill, or in Callsign and word sprint, Hear it slower replays the prompt with wider gaps between characters.
 - Send drill now leads with how many characters matched, adds Send it again and Play both (yours, then standard), draws the rhythm of the first word with a mistake outside strict mode, and summarises your session on Stop. Callsign and word sprint now has Replay and Finish now.
@@ -40,7 +40,9 @@ Practice
 - New users see a short Start here note in Today with a button to hear their first character (on iPhone and iPad, Turn sound on plays that same character). New users default to Touch key on phones and Space on computers instead of the microphone; existing settings don't change.
 - Outside LICW strict mode, the lesson panel plays and lights up each new character's rhythm and shows your progress through every character in the course.
 - All lessons shows your 30-day copy accuracy for each lesson's new characters, lets you preview any lesson without switching to it, includes Find a character, and lists later LICW stages (BC3 to OverLearn).
-- Time to recognise and Hear it, send it now have Pause. Time to recognise also adds Find the keys, an unscored warm-up with no sound or timer.
+- Copy drill, Callsign and word sprint, Time to recognise, Hear it, send it and Pocket now have Pause.
+- Copy drill, Callsign and word sprint and Pocket pause by themselves when you switch to another app or tab, and keep what you had typed.
+- Time to recognise adds Find the keys, an unscored warm-up with no sound or timer.
 - Spot the new character offers a 5-sound unscored try the first time you open it, keeps its Tap pad visible while the example plays, and has a Stop button. Head copy also has a Stop button and shows the right answers after checking.
 - Copy drill and Send drill now accept your own text, pasted or loaded from a .txt file. Send drill also adds a Characters option for single characters, and marks short wrong sends on touch and keyboard inputs instead of ignoring them.
 - You can adjust speeds right on the start screen of Copy drill, Time to recognise, Sound surfing, Head copy, Callsign and word sprint, Pocket and Learn QSOs, as well as on the Practice lesson panel, with a Hear this speed preview.
@@ -62,6 +64,7 @@ Progress
 
 Pocket
 
+- Pocket rounds now use the same display, keys and buttons as the drills. If you leave a round halfway, you can resume it from the next question for up to 2 hours, until you close the tab.
 - Listen only is a new round that plays characters and names them aloud (or on screen when spoken answers are off), with adjustable pause and duration plus Pause/Resume. In LICW strict mode it requires spoken answers.
 - New characters now show their name (such as question mark) and play count, with a Skip to the questions button.
 - Chunks is renamed to Short combinations. Custom set adds quick buttons for your lesson's characters, letters and numbers, and counts distinct characters and words before letting you start.

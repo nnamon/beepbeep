@@ -40,7 +40,7 @@ test('Time to recognise saves the time you had, not the one for the next round',
   await expect.poll(async () => (await cw(page)).length, { timeout: 60_000 }).toBeGreaterThan(12);
   await button(page, 'Stop').click();
   // Nothing was answered, so the next round gives longer; this one had half a second throughout.
-  await expect(page.locator('.figure')).not.toContainText('0.50');
+  await expect(page.locator('.delay .figure')).not.toContainText('0.50');
   await expect.poll(async () => (await sessions(page))[0]?.ttrDelay).toBe(0.5);
 });
 
@@ -69,7 +69,7 @@ test('Send drill: Stop shows what you sent, and it is saved once', async ({ page
   await expect(button(page, /^Play both/)).toBeVisible();
   await button(page, /^Stop/).click();
   await expect(page.getByText('Text sent')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Timing of your last send' })).toBeVisible();
+  await expect(page.getByText('Timing of your last send')).toBeVisible();
   // Leaving now saves nothing twice.
   await button(page, 'Change options').click();
   await expect(button(page, /^Start/)).toBeVisible();

@@ -185,7 +185,7 @@ async function visitProgressScreens(page: Page): Promise<string[]> {
   for (const r of ['progress', 'practice', 'pocket', 'pocket/custom', 'pocket/round/characters', 'pocket/round/custom']) {
     await page.goto(`./#/${r}`);
     await page.waitForTimeout(700);
-    const start = page.getByRole('button', { name: 'Start the round' });
+    const start = page.getByRole('button', { name: 'Start', exact: true });
     if (await start.isVisible().catch(() => false)) {
       await start.click();
       await page.waitForTimeout(1200);

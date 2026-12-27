@@ -156,7 +156,10 @@ export function stepAt(path: readonly string[]): Step | null {
   return steps().find((s) => s.to.slice(0, n(s)).every((p, i) => p === path[i])) ?? null;
 }
 
-/** How a drill's button to go again looks: plain once this step of Today is done, as the next step is then the thing to press. */
+/** How many round ends are on screen: while there is one, it has the button for the next step, and the line above the drill has none. */
+export const ending = $state({ n: 0 });
+
+/** How a QSO's button to go again looks: plain once this step of Today is done, as the next step is then the thing to press. */
 export function againKind(): 'primary' | 'secondary' {
   const s = stepAt(route.path);
   return s && isDone(s) ? 'secondary' : 'primary';

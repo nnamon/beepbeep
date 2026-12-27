@@ -2,12 +2,11 @@
   // Hear it, send it: the app sends a character or word, you send it straight
   // back. Sets alternate your comfortable speed and 4 wpm faster; on the LICW
   // track with lesson speeds on, every set uses the lesson's character speed.
-  import { againKind } from '../../lib/state/today.svelte';
   import { onDestroy } from 'svelte';
   import DrillFrame, { upright } from '../../ui/DrillFrame.svelte';
   import Stepper from '../../ui/Stepper.svelte';
   import Steppers from '../../ui/Steppers.svelte';
-  import Readout from '../../ui/Readout.svelte';
+  import RoundEnd from '../../ui/RoundEnd.svelte';
   import { follow, played } from '../../lib/audio/sounding.svelte';
   import Display from '../../ui/Display.svelte';
   import Compare from '../../ui/Compare.svelte';
@@ -337,9 +336,7 @@
       {/if}
     </div>
   {:else}
-    <div class="summary">
-      <Readout big items={[{ label: 'Read as sent', value: `${results.filter((r) => r.ok).length} of ${results.length}`, tone: results.every((r) => r.ok) ? 'ok' : '' }]} />
-      <p class="muted">You can replay your sending or the standard timing on any row below.</p>
+    {#snippet review()}
       <ul class="list">
         {#each results as r, k (k)}
           <li>
@@ -353,7 +350,14 @@
           </li>
         {/each}
       </ul>
-    </div>
+    {/snippet}
+    <RoundEnd
+      items={[{ label: 'Read as sent', value: `${results.filter((r) => r.ok).length} of ${results.length}`, tone: results.every((r) => r.ok) ? 'ok' : '' }]}
+      partial={results.length < total}
+      again={{ label: 'Another round', onclick: () => void run() }}
+      {review}
+      missed={results.some((r) => !r.ok)}
+    />
   {/if}
 
   {#snippet footer()}
@@ -368,8 +372,8 @@
         {#if phase !== 'shown'}<Button onclick={pause}>Pause</Button>{/if}
       {/if}
       {#if !upright.current}<Button kind="quiet" onclick={stop} hint="Esc">Stop</Button>{/if}
-    {:else}
-      <Button kind={done ? againKind() : 'primary'} onclick={run} hint="Enter">{done ? 'Another set' : 'Start'}</Button>
+    {:else if !done}
+      <Button kind="primary" onclick={run} hint="Enter">Start</Button>
     {/if}
   {/snippet}
 </DrillFrame>
@@ -379,7 +383,7 @@
     if (e.key === 'Escape' && running) {
       e.preventDefault();
       stop();
-    } else if (e.key === 'Enter' && !running && !forControl(e)) {
+    } else if (e.key === 'Enter' && !running && !done && !forControl(e)) {
       e.preventDefault();
       void run();
     } else if (e.key === 'Enter' && running && phase === 'send' && !hold && !e.repeat && !forControl(e)) {

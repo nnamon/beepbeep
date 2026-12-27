@@ -1,42 +1,41 @@
 <script lang="ts">
   // A pocket round: learn new characters, then 20 questions answered on the
   // full keyboard. A miss plays the right answer and your pick back to back.
-  // In LICW strict mode the answers are shown only at the end.
-  import { againKind } from '../lib/state/today.svelte';
+  // In LICW strict mode the answers are shown only at the end. A round you
+  // leave or lose to a reload can be resumed for 2 hours.
   import { onDestroy, onMount, untrack } from 'svelte';
   import Button from '../ui/Button.svelte';
-  import Icon from '../ui/Icon.svelte';
-  import Keyboard from '../ui/Keyboard.svelte';
-  import Readout from '../ui/Readout.svelte';
+  import DrillFrame, { upright } from '../ui/DrillFrame.svelte';
+  import Display from '../ui/Display.svelte';
+  import RoundEnd from '../ui/RoundEnd.svelte';
+  import RoundLog from '../ui/RoundLog.svelte';
+  import Keyboard, { keysDrawn } from '../ui/Keyboard.svelte';
   import TokenText from '../ui/TokenText.svelte';
   import RhythmView, { type RhythmRow } from '../ui/RhythmView.svelte';
   import { engine, IS_IOS } from '../lib/audio/engine';
   import { follow, played } from '../lib/audio/sounding.svelte';
-  import Correction from '../ui/Correction.svelte';
-  import { nameOf } from '../lib/train/compare';
   import { say } from '../lib/audio/speech';
   import { settings, strict } from '../lib/state/settings.svelte';
   import { signal } from '../lib/state/signal.svelte';
-  import { go, href } from '../lib/state/router.svelte';
+  import { href } from '../lib/state/router.svelte';
+  import { speedShort } from '../lib/train/classes';
   import { advanceThreshold, answer, currentLevel, lessonOpenedBy, playCw, receiveSpeeds, saveSession, stats, trackLevels, wait } from '../lib/train/session';
   import type { Level } from '../lib/train/courses';
-  import Misses from '../ui/Misses.svelte';
   import Compare from '../ui/Compare.svelte';
   import Typed from '../ui/Typed.svelte';
-  import RoundBar from '../ui/RoundBar.svelte';
-  import { drillFocus } from '../lib/state/focus.svelte';
   import { pickNext, type ItemStat } from '../lib/train/srs';
   import { items, type Material } from '../lib/train/generate';
   import { CHUNKS, COMMON_WORDS, QSO_WORDS, usesOnly, wordsFromKnown } from '../lib/train/words';
   import { buildSchedule } from '../lib/morse/schedule';
   import { displayToken, signName } from '../lib/morse/code';
-  import { sameText, textTokens } from '../lib/util/text';
+  import { align, sameText, textTokens } from '../lib/util/text';
   import { mulberry32, pick, randomSeed, shuffle } from '../lib/util/random';
   import { keepAwake } from '../lib/util/wakelock';
   import { getKv } from '../lib/state/db';
   import { customSetOf } from '../lib/state/records';
   import { forControl } from '../lib/util/keys';
   import { practiceClock } from '../lib/util/clock';
+  import { whenHidden } from '../lib/util/hidden';
 
   let {
     stage,
@@ -53,6 +52,8 @@
   let customSet = $state(initialSet);
 
   const ROUND = 20;
+  /** How long a right answer shows before the next question, in ms. */
+  const GO_ON = 800;
   const rng = mulberry32(randomSeed());
   // Re-read at the start of each round, so a lesson opened at the wrap-up applies to the next one.
   let level = $state.raw(currentLevel());
@@ -60,7 +61,6 @@
   let opened = $state<Level | null>(null);
   const single = $derived(stage === 'characters' || (stage === 'custom' && !customSet.words.length));
   signal.receiving = true;
-  $effect(() => (phase !== 'ready' && phase !== 'wrap' && phase !== 'empty' ? drillFocus() : undefined));
 
   /** Each character and word once: the same one twice is still one thing to ask. */
   const distinct = $derived([...new Set([...customSet.chars, ...customSet.words])]);
@@ -86,6 +86,10 @@
   /** The answer is in, but the question is still playing: it is checked after the last tone. */
   let early = $state(false);
   let playing = 0;
+  /** The question is sounding now. */
+  let sounding = $state(false);
+  /** Paused: the same question plays again on Resume. */
+  let hold = $state(false);
   /**
    * Bumped for each new question, each new round and on leaving. Anything
    * still waiting from an earlier question (a reveal, the next question)
@@ -116,8 +120,93 @@
   }
 
 
+  // ---- A round left half way: kept in this tab, and offered when you come back. ----
+  const KEPT = 'beepbeep.pocket.round';
+  interface Kept {
+    stage: string;
+    level: string;
+    /** The question still open, or empty between two. */
+    item: string;
+    log: { item: string; got: string; ok: boolean; ms: number; timed: boolean; replays: number }[];
+    repeat: string[] | null;
+    seconds: number;
+    at: number;
+  }
+  function readKept(): Kept | null {
+    try {
+      const k = JSON.parse(sessionStorage.getItem(KEPT) ?? 'null') as Kept | null;
+      return k && k.stage === stage && k.level === level.id && Array.isArray(k.log) && k.log.length > 0 && Date.now() - k.at < 2 * 3600_000 ? k : null;
+    } catch {
+      return null;
+    }
+  }
+  function keep(open: string) {
+    if (!log.length) return;
+    try {
+      sessionStorage.setItem(KEPT, JSON.stringify({ stage, level: level.id, item: open, log: $state.snapshot(log), repeat: $state.snapshot(repeat), seconds: before + practice.seconds(), at: Date.now() } satisfies Kept));
+    } catch {
+      /* Storage is off: the round just isn't kept. */
+    }
+  }
+  function forget() {
+    kept = null;
+    try {
+      sessionStorage.removeItem(KEPT);
+    } catch {
+      /* nothing kept */
+    }
+  }
+  let kept = $state.raw<Kept | null>(readKept());
+  /** Seconds practised in this round before it was interrupted. */
+  let before = 0;
+
+  async function carryOn() {
+    const k = kept;
+    if (!k) return;
+    kept = null;
+    const me = ++turn;
+    engine.stopAll();
+    phase = 'loading';
+    map = await stats(prefix);
+    await loadCustom();
+    if (me !== turn) return;
+    pool = buildPool();
+    log = k.log;
+    n = log.length;
+    repeat = k.repeat;
+    before = k.seconds;
+    last = null;
+    practice.start();
+    void keepAwake(true);
+    await next(k.item);
+  }
+
+  /** Stands still until Resume, which plays the same question again. What you typed so far stays. */
+  function pause() {
+    if (phase !== 'quiz' || hold) return;
+    playing++;
+    engine.stopAll();
+    sounding = early = false;
+    hold = true;
+    practice.pause();
+  }
+  async function resume() {
+    if (!hold) return;
+    hold = false;
+    practice.touch();
+    await play();
+  }
+  onMount(() => whenHidden(pause));
+
+  async function loadCustom() {
+    if (stage === 'custom' && !customSet.chars.length && !customSet.words.length) {
+      customSet = customSetOf(await getKv('pocket.custom', null).catch(() => customSet));
+    }
+  }
+
   onMount(() => {
-    if (!untrack(() => now)) return;
+    // A round to carry on with: you choose, so nothing starts by itself.
+    if (!untrack(() => now) || kept) return;
     void (async () => {
       if (IS_IOS) {
         // Until a tap has turned sound on, nothing can be heard: wait for Start here instead of asking in silence.
@@ -136,6 +225,9 @@
   async function begin(again: string[] | null = null) {
     const me = ++turn;
     repeat = again;
+    hold = false;
+    forget();
+    before = 0;
     engine.stopAll();
     level = currentLevel();
     known = new Set(level.known);
@@ -146,9 +238,7 @@
     last = null;
     phase = 'loading';
     map = await stats(prefix);
-    if (stage === 'custom' && !customSet.chars.length && !customSet.words.length) {
-      customSet = customSetOf(await getKv('pocket.custom', null).catch(() => customSet));
-    }
+    await loadCustom();
     if (me !== turn) return;
     pool = buildPool();
     if (pool.length < 2) {
@@ -201,12 +291,13 @@
     return it;
   }
 
-  async function next() {
+  async function next(open = '') {
     last = null;
     turn++;
     engine.stopAll();
     if (n >= total) return wrap();
-    item = pickItem();
+    item = open || pickItem();
+    keep(item);
     typed = [];
     firstKey = 0;
     replays = 0;
@@ -242,6 +333,7 @@
     const me = turn;
     const mine = ++playing;
     early = false;
+    sounding = true;
     if (single) typed = [];
     endPerf = Infinity;
     const pb = await playCw(item);
@@ -251,6 +343,7 @@
     if (me !== turn || mine !== playing) return;
     if (early) return submit();
     await pb.done;
+    if (me === turn && mine === playing) sounding = false;
   }
 
   function onkey(k: string) {
@@ -258,7 +351,7 @@
       if (k === 'DONE') void next();
       return;
     }
-    if (phase !== 'quiz') return;
+    if (phase !== 'quiz' || hold) return;
     const over = performance.now() >= endPerf;
     if (k === 'DONE') {
       // Enter with nothing typed before the question has played is a stray press, not an answer.
@@ -282,6 +375,7 @@
     if (phase !== 'quiz') return;
     const me = turn;
     phase = 'reveal';
+    sounding = false;
     const got = typed.join('');
     const ok = sameText(item, got);
     const slow = single ? 1500 : 2500 + 300 * item.length;
@@ -290,6 +384,7 @@
     log.push({ item, got, ok, ms, timed: firstKey > 0, replays });
     practice.touch();
     n++;
+    keep('');
     if (stage !== 'callsigns' && stage !== 'phrases') {
       await answer(map, `${prefix}${item}`, ok, ms, slow, !ok && single ? { want: item, got } : undefined);
     }
@@ -317,7 +412,7 @@
       }
     } else {
       void say(item);
-      await wait(800);
+      await wait(GO_ON);
       if (me === turn) await next();
     }
   }
@@ -325,11 +420,12 @@
   function wrap() {
     turn++;
     phase = 'wrap';
+    forget();
     void keepAwake(false);
     const accuracy = log.filter((l) => l.ok).length / Math.max(1, log.length);
     void saveSession({
       mode: `pocket-${stage}`,
-      seconds: practice.seconds(),
+      seconds: before + practice.seconds(),
       partial: !!repeat || log.length < ROUND,
       sending: false,
       items: log.length,
@@ -364,19 +460,6 @@
     void keepAwake(false);
   });
 
-  const pairs = $derived.by(() => {
-    const c = new Map<string, { want: string; got: string; n: number }>();
-    for (const l of log) {
-      if (l.ok || !l.got) continue;
-      const id = `${l.item} ${l.got}`;
-      const p = c.get(id) ?? { want: l.item, got: l.got, n: 0 };
-      p.n++;
-      c.set(id, p);
-    }
-    return [...c.values()].sort((a, b) => b.n - a.n).slice(0, 5);
-  });
-  /** Prosigns by their letters, as they are written everywhere else. */
-  const shownAs = (t: string) => textTokens(t).map(displayToken).join('');
   const right = $derived(log.filter((l) => l.ok).length);
   /** The time to the first key says how fast you knew one character; the questions left empty have none. */
   const timed = $derived(single ? log.filter((l) => l.timed) : []);
@@ -385,384 +468,202 @@
   const missed = $derived(log.filter((l) => !l.ok));
   /** Words of your own can hold any character. */
   const customKeys = $derived([...new Set([...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', ...distinct.flatMap(textTokens)])].filter((t) => t !== ' '));
+  const miss = $derived(phase === 'reveal' && !!last && !last.ok && !strict());
+  const right1 = $derived(phase === 'reveal' && !!last?.ok && !strict());
+  /** On a computer that types its answers, Replay and Pause sit in one row with Done. */
+  const inline = $derived(!keysDrawn() && (phase === 'quiz' || (phase === 'reveal' && !miss)));
+  const speeds = $derived(receiveSpeeds());
+  const drawn = $derived(last && !strict() ? buildSchedule(last.item, { charWpm: speeds.charWpm, leadIn: 0, tail: 0 }) : null);
   const title = $derived(stage === 'chunks' ? 'Short combinations' : stage.charAt(0).toUpperCase() + stage.slice(1));
 </script>
 
 <svelte:window
   onkeydown={(e) => {
-    // As in the other drills: Esc ends the round and keeps the answers so far; with none, or after the round, it leaves.
-    if (e.key === 'Escape') {
-      if (log.length && (phase === 'quiz' || phase === 'reveal')) finishEarly();
-      else go('pocket');
+    if (e.defaultPrevented) return;
+    // Esc ends the round and keeps the answers so far; with none, DrillFrame leaves.
+    if (e.key === 'Escape' && log.length && (phase === 'quiz' || phase === 'reveal')) {
+      e.preventDefault();
+      finishEarly();
       return;
     }
-    if (e.altKey && e.code === 'KeyR' && phase === 'quiz') {
+    if (e.altKey && e.code === 'KeyR' && phase === 'quiz' && !hold) {
       e.preventDefault();
       if (!e.repeat) void replay();
       return;
     }
-    if (forControl(e) || e.repeat) return;
+    if (forControl(e) || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === 'Enter' && phase === 'ready') {
       e.preventDefault();
-      void begin();
-    } else if (e.key === 'Enter' && phase === 'wrap') {
-      // Enter does what the first button does.
+      void (kept ? carryOn() : begin());
+    } else if (e.key === 'Enter' && hold) {
       e.preventDefault();
-      if (opened) nextLesson();
-      else void begin();
-    } else if (e.key === 'Enter' && phase === 'reveal' && last && !last.ok) {
-      e.preventDefault();
-      void next();
+      void resume();
+    } else if (miss) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        void next();
+      } else if (e.key.toLowerCase() === 'r') void replay();
     }
   }}
 />
 
-<section class="round">
-  <div class="top">
-    <a class="back" href={href('pocket')} aria-label="Back to Pocket"><Icon name="back" size={18} /></a>
-    <span class="muted">{stage === 'characters' ? level.name : title}</span>
-    {#if log.length && (phase === 'quiz' || phase === 'reveal')}<button type="button" class="finish" onclick={finishEarly}>Finish now</button>{/if}
-    {#if phase === 'quiz' || phase === 'reveal'}<span class="num muted">{Math.min(n + (phase === 'quiz' ? 1 : 0), total)} / {total}</span>{/if}
-  </div>
-  <RoundBar answers={log.map((l) => (strict() && phase !== 'wrap' ? 'in' : l.ok ? 'ok' : 'miss'))} {total} waiting={phase === 'quiz'} />
+{#snippet controls()}
+  {#if hold}<Button kind="primary" onclick={resume} hint="Enter">Resume</Button>
+  {:else}<Button onclick={replay} hint="Alt+R" disabled={phase !== 'quiz'}>Replay</Button><Button onclick={pause} disabled={phase !== 'quiz'}>Pause</Button>{/if}
+  {#if log.length && !upright.current}<Button kind="quiet" onclick={finishEarly} hint="Esc">Finish now</Button>{/if}
+{/snippet}
 
+{#snippet beside()}
+  <RoundLog rows={log.map((l) => ({ sent: align(textTokens(l.item), textTokens(l.got)).filter((o) => o.op !== 'ins').map((o) => ({ t: o.want, state: o.op === 'match' ? 'ok' : 'miss' })), got: l.got, ok: l.ok }))} />
+{/snippet}
+
+<DrillFrame
+  title={title}
+  eyebrow="{level.name}{upright.current && phase !== 'ready' ? '' : ` · ${speedShort(speeds.charWpm, speeds.effectiveWpm)}`}"
+  back="pocket"
+  side={(phase === 'quiz' || phase === 'reveal') && !strict() ? beside : undefined}
+  count={phase === 'quiz' || phase === 'reveal' ? `${Math.min(n + (phase === 'quiz' ? 1 : 0), total)} / ${total}` : ''}
+  running={phase !== 'ready' && phase !== 'wrap' && phase !== 'empty'}
+  review={miss}
+  leave={log.length && (phase === 'quiz' || phase === 'reveal') ? { label: 'Finish now', onclick: finishEarly } : undefined}
+  answers={phase === 'quiz' || phase === 'reveal' || phase === 'wrap' ? log.map((l) => (strict() && phase !== 'wrap' ? 'in' : l.ok ? 'ok' : 'miss')) : undefined}
+  {total}
+  waiting={phase === 'quiz'}
+  setup={phase === 'ready'}
+  chars={stage === 'characters' ? level.known : undefined}
+>
   {#if phase === 'ready'}
-    <div class="center well">
-      <p class="muted">The round has {ROUND} questions{stage === 'characters' ? ` from the ${level.known.length} characters in your lessons so far` : ''}.{#if stage === 'phrases'}&#32;Use the space key between words.{/if}</p>
-      <button type="button" class="play start" onclick={() => begin()} aria-label="Start the round"><Icon name="play" size={40} /></button>
-      <span class="muted">Start</span>
-    </div>
-  {:else if phase === 'loading'}
-    <div class="center well" aria-busy="true"></div>
-  {:else if phase === 'empty'}
-    {#if stage === 'custom'}
-      <p>Choose at least 2 different characters or words for your custom set.</p>
-      <div class="actions"><Button kind="primary" href={href('pocket', 'custom')}>Edit custom set</Button></div>
-    {:else}
-      <p class="muted">Your lesson ({level.name}) doesn't have enough characters for {title.toLowerCase()} yet. </p>
-      <div class="actions"><Button kind="primary" href={href('pocket')}>All rounds</Button></div>
-    {/if}
-  {:else if phase === 'learn'}
-    <div class="center well rx">
-      <span class="label">{learnAt.of > 1 ? `New character ${learnAt.n} of ${learnAt.of}` : 'New character'}</span>
-      {#if learnItem}
-        <TokenText tokens={[{ t: learnItem }]} size="display" />
-        {#if signName(learnItem)}<p>{signName(learnItem)}</p>{/if}
-        {#if !strict()}<div class="rhythm"><RhythmView rows={[{ label: '', marks: buildSchedule(learnItem, { charWpm: receiveSpeeds().charWpm, leadIn: 0, tail: 0 }).marks, tone: 'rx' }]} labelWidth={0} unit={1.2 / receiveSpeeds().charWpm} center /></div>{/if}
-        <p class="muted">{learnPlay ? `Playing ${learnPlay} of 3` : 'Listen'}</p>
+    <div class="intro">
+      {#if kept}
+        <p class="how">You answered {kept.log.length} of {kept.repeat?.length ?? ROUND} questions before you left this round.</p>
+        <p class="muted">You can carry on with the next question, or start again. Starting again drops the answers you gave.</p>
+      {:else}
+        <p class="how">{single ? 'Listen, then press the key for what you heard.' : 'Listen, type what you heard, then press Done.'}</p>
+        <p class="muted">There are {ROUND} questions{stage === 'characters' ? ` from the ${level.known.length} characters in your lessons so far` : ''}.{stage === 'phrases' ? ' Use the space key between words.' : ''}</p>
       {/if}
     </div>
-    <div class="actions skip"><Button onclick={skipLearn}>Skip to the questions</Button></div>
+  {:else if phase === 'loading'}
+    <div class="grow" aria-busy="true"><Display /></div>
+  {:else if phase === 'empty'}
+    {#if stage === 'custom'}<p>Choose at least 2 different characters or words for your custom set.</p>
+    {:else}<p>Your lesson ({level.name}) doesn't have enough characters for {title.toLowerCase()} yet.</p>{/if}
+  {:else if phase === 'learn'}
+    {#snippet shape()}<RhythmView rows={[{ label: '', marks: buildSchedule(learnItem, { charWpm: speeds.charWpm, leadIn: 0, tail: 0 }).marks, tone: 'rx' }]} labelWidth={0} unit={1.2 / speeds.charWpm} center />{/snippet}
+    <div class="grow">
+      <Display label={learnAt.of > 1 ? `New character ${learnAt.n} of ${learnAt.of}` : 'New character'} tone="rx" live meta="{speeds.charWpm} wpm" foot={learnItem && !strict() ? shape : undefined}>
+        {#if learnItem}
+          <TokenText tokens={[{ t: learnItem }]} size="display" />
+          {#if signName(learnItem)}<p>{signName(learnItem)}</p>{/if}
+          <p class="muted">{learnPlay ? `Playing ${learnPlay} of 3` : 'Listen'}</p>
+        {/if}
+      </Display>
+    </div>
   {:else if phase === 'wrap'}
-    <Readout
-      big
+    {#snippet notes()}
+      {#if repeat}<p>Repeating missed questions doesn't count towards the next lesson.</p>
+      {:else if log.length < ROUND}<p>You answered {log.length} of {ROUND} questions.</p>
+      {:else if opened}<p>You can move on to {opened.name}. It adds <span class="mono">{opened.added.map(displayToken).join(' ')}</span>.</p>
+      {:else if stage === 'characters' && atEnd}<p>You are on the last lesson.</p>{/if}
+    {/snippet}
+    {#snippet review()}
+      <ul class="misses">
+        {#each missed as m, i (i)}
+          <li><Compare want={m.item} got={m.got} small /><Button onclick={() => (engine.stopAll(), void playCw(m.item, { plain: true }))}>Hear it again</Button></li>
+        {/each}
+      </ul>
+    {/snippet}
+    <RoundEnd
       items={[
         { label: 'Right', value: `${right} of ${log.length}`, tone: right / log.length >= threshold ? 'ok' : '' },
         ...(timed.length ? [{ label: 'Average answer time', value: (avgMs / 1000).toFixed(1), unit: 's' }] : []),
         { label: 'Replayed', value: replayed.length },
       ]}
+      rows={log.map((l) => ({ want: l.item, got: l.got }))}
+      partial={log.length < total}
+      lesson={opened ? { label: 'Next lesson', onclick: nextLesson } : null}
+      again={{ label: 'Another round', onclick: () => void begin() }}
+      more={[
+        ...(missed.length ? [{ label: missed.length === 1 ? 'Repeat the missed question' : `Repeat ${missed.length} missed questions`, onclick: missedAgain }] : []),
+        { label: 'All rounds', href: href('pocket') },
+      ]}
+      {notes}
+      review={missed.length ? review : undefined}
+      reviewLabel={missed.length === 1 ? 'Review 1 miss' : `Review ${missed.length} misses`}
+      missed
     />
-    {#if opened}
-      <p class="opened">You got {right} of {log.length} right. {opened.name} adds <span class="mono">{opened.added.map(displayToken).join(' ')}</span>.</p>
-    {:else if stage === 'characters'}
-      <p class="muted">{repeat ? "Repeating missed questions doesn't count towards the next lesson." : atEnd ? 'You are on the last lesson.' : `${log.length < ROUND ? `You answered ${log.length} of ${ROUND} questions. ` : ''}Score at least ${Math.round(threshold * 100)}% in a full round for the next lesson.`}</p>
-    {/if}
-    <Correction rows={log.map((l) => ({ want: l.item, got: l.got }))} />
-    {#if missed.length}
-      <Misses misses={missed.map((l) => ({ want: l.item, got: l.got, charWpm: receiveSpeeds().charWpm, effectiveWpm: receiveSpeeds().effectiveWpm }))} />
-    {/if}
-    {#if replayed.length}
-      <p class="muted">Replayed: <span class="mono">{[...new Set(replayed.map((l) => shownAs(l.item)))].join(' ')}</span></p>
-    {/if}
-    {#if pairs.length}
-      <h3>Mixed up</h3>
-      <ul class="pairs">
-        {#each pairs as p (`${p.want} ${p.got}`)}
-          <li>You typed <span class="mono">{shownAs(p.got)}</span> instead of <span class="mono">{shownAs(p.want)}</span>{#if p.n > 1}<span class="muted">, {p.n} times</span>{/if}</li>
-        {/each}
-      </ul>
-    {/if}
-    <div class="actions">
-      {#if opened}<Button kind="primary" onclick={nextLesson}>Next lesson</Button>{/if}
-      <Button kind={opened ? 'secondary' : againKind()} onclick={() => begin()}>{opened ? `Stay on ${level.name}` : 'Another round'}</Button>
-      {#if missed.length}<Button onclick={missedAgain}>{missed.length === 1 ? 'Repeat the missed question' : `Repeat ${missed.length} missed questions`}</Button>{/if}
-      <Button href={href('pocket')}>All rounds</Button>
-    </div>
   {:else}
-    <div class="center well {phase === 'reveal' && last && !strict() ? (last.ok ? 'ok' : 'miss') : 'rx'}" aria-live="polite">
-      <button type="button" class="play" onclick={replay} aria-label="Play again" disabled={phase !== 'quiz' && !(phase === 'reveal' && last && !last.ok)}>
-        <Icon name="play" size={40} />
-      </button>
-      {#if phase === 'reveal' && last && !strict()}
-        <span class="label">{last.ok ? 'Right' : 'It was'}</span>
-        <Compare want={last.item} got={last.got} />
-        {#if last.rows.length && !strict()}<div class="rhythm"><RhythmView rows={last.rows.map((r, k) => ({ ...r, played: played(k ? 'got' : 'sent') }))} labelWidth={90} unit={1.2 / receiveSpeeds().charWpm} /></div>{/if}
+    <div class="grow" aria-live="polite">
+      {#if (miss || right1) && last && drawn}
+        {#snippet foot()}
+          {#if last!.rows.length}<RhythmView rows={last!.rows.map((r, k) => ({ ...r, played: played(k ? 'got' : 'sent') }))} labelWidth={72} height={14} unit={1.2 / speeds.charWpm} />
+          {:else}<RhythmView rows={[{ label: '', marks: drawn!.marks, chars: drawn!.chars, tone: 'rx', played: played('sent') }]} labelWidth={0} height={14} unit={1.2 / speeds.charWpm} center />{/if}
+        {/snippet}
+        <Display label={last.ok ? 'Right' : 'Missed'} tone={last.ok ? 'ok' : 'miss'} meta="{speeds.charWpm} wpm" sweep={last.ok ? GO_ON : 0} {foot}>
+          <Compare want={last.item} got={last.got} />
+        </Display>
+      {:else if hold}
+        <Display label="Paused" meta="{speeds.charWpm} wpm"><p class="cue still">Paused</p><p class="muted">The same question plays again when you resume.</p></Display>
       {:else}
-        <span class="muted">{early ? 'Your answer will be checked when the sound ends.' : 'Press Play to hear it again.'}</span>
-        <Typed {typed} caret={!single} />
+        <Display label={early ? 'Answer entered' : sounding ? 'Receiving' : 'Type what you heard'} tone="rx" live={sounding} meta="{speeds.charWpm} wpm">
+          {#if sounding && !typed.length}<p class="cue">Listen</p>{:else}<Typed {typed} caret={!single} />{/if}
+          {#if early}<p class="muted">Your answer will be checked when the sound ends.</p>{/if}
+        </Display>
       {/if}
     </div>
-    <div class="kb">
-      {#if phase === 'reveal' && last && !last.ok}
-        <div class="after">
-          {#if single && last.got}<Button onclick={playBoth}>Play both</Button>{/if}
-          <Button kind="primary" wide onclick={next} hint="Enter">Next</Button>
-        </div>
-      {/if}
-      <Keyboard {onkey} showSpace={stage === 'phrases' || (stage === 'custom' && !single)} showDone={!single} showDel={!single} go={typed.length > 0} disabled={phase !== 'quiz'} keys={stage === 'custom' ? (single ? customSet.chars : customKeys) : level.known} also={stage === 'custom' ? distinct : []} />
-    </div>
+    {#if !miss}<Keyboard {onkey} showSpace={stage === 'phrases' || (stage === 'custom' && !single)} showDone={!single} showDel={!single} go={typed.length > 0} disabled={phase !== 'quiz' || hold} keys={stage === 'custom' ? (single ? customSet.chars : customKeys) : level.known} also={stage === 'custom' ? distinct : []} actions={inline ? controls : undefined} />{/if}
   {/if}
-</section>
+
+  {#snippet footer()}
+    {#if phase === 'ready'}
+      {#if kept}<Button kind="primary" onclick={carryOn} hint="Enter">Resume round</Button><Button onclick={() => begin()}>Start again</Button>
+      {:else}<Button kind="primary" onclick={() => begin()} hint="Enter">Start</Button>{/if}
+    {:else if phase === 'empty'}
+      {#if stage === 'custom'}<Button kind="primary" href={href('pocket', 'custom')}>Edit custom set</Button>
+      {:else}<Button kind="primary" href={href('pocket')}>All rounds</Button>{/if}
+    {:else if phase === 'learn'}<Button onclick={skipLearn}>Skip to the questions</Button>
+    {:else if miss}
+      <Button kind="primary" onclick={() => next()} hint="Enter">Next</Button>
+      <Button onclick={replay} hint="R">Replay</Button>
+      {#if single && last?.got}<Button onclick={playBoth}>Play both</Button>{/if}
+      {#if !upright.current}<Button kind="quiet" onclick={finishEarly} hint="Esc">Finish now</Button>{/if}
+    {:else if (phase === 'quiz' || phase === 'reveal') && !inline}{@render controls()}{/if}
+  {/snippet}
+</DrillFrame>
 
 <style>
-  .after {
-    display: flex;
-    gap: var(--s-1);
-  }
-
-  @media (max-width: 600px) {
-    .skip :global(.btn) {
-      width: 100%;
-    }
-  }
-
-  .round {
+  .intro {
     display: flex;
     flex-direction: column;
     gap: var(--s-2);
-    width: 100%;
-    max-width: 560px;
-    margin: 0 auto;
-
-    /* Roughly the screen less the header, its padding and the notch and home bar. */
-    min-height: calc(100dvh - 200px - var(--safe-top) - var(--safe-bottom));
+    max-width: var(--reading);
   }
 
-  /* While a phone hides the header and the tabs, the round has their height too. */
-  :global(:root[data-focus]) .round {
-    min-height: calc(100dvh - var(--s-4) - var(--safe-top) - var(--safe-bottom));
+  .cue {
+    color: var(--rx);
+    font-size: var(--size-big);
+    font-weight: var(--weight-strong);
   }
 
-  /* On a larger screen the display is as tall as the other drills' and no taller. */
-  @media (min-width: 761px) and (min-height: 501px) {
-    .round,
-    :global(:root[data-focus]) .round {
-      min-height: 0;
-    }
-
-    .center.well {
-      min-height: 360px;
-    }
-  }
-
-  .top {
-    display: flex;
-    align-items: center;
-    gap: var(--s-1);
-    justify-content: space-between;
-  }
-
-  .back {
+  .still {
     color: var(--muted);
-    min-width: var(--target-min);
-    min-height: var(--target-min);
-    display: inline-flex;
-    align-items: center;
   }
 
-  .finish {
-    min-height: var(--target-min);
-    margin-left: auto;
-    padding: 0 var(--s-1);
-    border: 0;
-    background: none;
-    color: var(--muted);
-    font-size: var(--size-s);
-    text-decoration: underline;
+  .misses {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+    gap: 0 var(--s-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
 
-  .center {
+  .misses li {
     display: flex;
     flex-direction: column;
     align-items: center;
+    justify-content: space-between;
     gap: var(--s-1);
     padding: var(--s-2) 0;
-    text-align: center;
-    flex: 1;
-  }
-
-  .well {
-    justify-content: center;
-    border: var(--hairline) solid var(--line);
-    border-top: 2px solid var(--line);
-    border-radius: var(--radius);
-    background: var(--well);
-  }
-
-  .well > p {
-    padding: 0 var(--s-2);
-  }
-
-  .well.rx {
-    border-top-color: var(--rx);
-  }
-
-  .well.ok {
-    border-top-color: var(--ok);
-  }
-
-  .well.miss {
-    border-top-color: var(--fault);
-  }
-
-  .ok > .label {
-    color: var(--ok);
-  }
-
-  .miss > .label {
-    color: var(--fault);
-  }
-
-  .play {
-    width: 112px;
-    height: 112px;
-    border-radius: 50%;
-    border: 2px solid var(--rx);
-    background: var(--rx-soft);
-    color: var(--rx);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    margin-bottom: var(--s-1);
-  }
-
-  .play.start {
-    border-color: var(--signal);
-    background: var(--signal-fill);
-    color: var(--signal-ink);
-  }
-
-  /* Pressed: it gives a little, as the answer keys do. */
-  .play:active:not(:disabled) {
-    transform: translateY(1px);
-    border-color: var(--ink);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .play:active:not(:disabled) {
-      transform: none;
-    }
-  }
-
-  /* The answer is in: it matters more than playing the sound again. */
-  .miss > .play {
-    width: 72px;
-    height: 72px;
-  }
-
-  .play:disabled {
-    opacity: 0.6;
-  }
-
-  .rhythm {
-    width: 100%;
-    max-width: 360px;
-    padding: 0 var(--s-2);
-  }
-
-  .kb {
-    display: flex;
-    flex-direction: column;
-    gap: var(--s-1);
-    margin-top: auto;
-  }
-
-  .opened {
-    border-left: 2px solid var(--ok);
-    padding-left: var(--s-1);
-  }
-
-  .pairs {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-  }
-
-
-  .actions {
-    display: flex;
-    gap: var(--s-1);
-    flex-wrap: wrap;
-  }
-
-  /* On phones the answer keys stay on screen just above the tab bar, whatever the screen height. */
-  @media (max-width: 760px) and (min-height: 501px) {
-    .kb {
-      position: sticky;
-      bottom: calc(var(--tabbar) + var(--s-1));
-      background: var(--bg);
-      padding-top: var(--s-1);
-      z-index: 5;
-    }
-
-    /*
-     * After a miss the keys are off until Next, and on most phones they would cover the answer.
-     * Next takes their place at the bottom, and the keys come back with the next one.
-     */
-    .kb:has(> .after) > :global(.kb) {
-      display: none;
-    }
-  }
-
-  /* Short phones (an iPhone SE in Safari): a smaller play button and tighter spacing, so the answer still fits. */
-  @media (max-width: 760px) and (min-height: 501px) and (max-height: 600px) {
-    .round {
-      gap: var(--s-1);
-    }
-
-    .center {
-      padding: var(--s-1) 0;
-    }
-
-    .play {
-      width: 72px;
-      height: 72px;
-    }
-  }
-
-  /* A phone on its side: the answer keys go beside the round instead of below the fold. */
-  @media (orientation: landscape) and (max-height: 500px) {
-    .round {
-      min-height: 0;
-      gap: var(--s-1);
-    }
-
-    .round:has(> .kb) {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      grid-template-rows: auto auto 1fr;
-      gap: var(--s-1) var(--s-4);
-      align-items: start;
-      max-width: 1000px;
-    }
-
-    .round:has(> .kb) > * {
-      grid-column: 1;
-    }
-
-    .round > .kb {
-      grid-column: 2;
-      grid-row: 1 / -1;
-      margin-top: 0;
-    }
-
-    .center {
-      padding: 0;
-    }
-
-    .play {
-      width: 72px;
-      height: 72px;
-    }
+    border-bottom: var(--hairline) solid var(--line);
   }
 </style>
