@@ -305,8 +305,8 @@
     <div class="intro">
       <Segmented label="Material" bind:value={material} options={[{ value: 'characters', label: 'Characters' }, { value: 'words', label: 'Words' }]} />
       <p class="muted">
-        Listen to each character or word, then send it back. Start within 8 seconds. When you finish, stop sending or press Done.
-        {strict() ? 'In strict mode you see what BeepBeep read at the end of the round.' : 'BeepBeep then shows what it read.'} {course ? '' : `The first ${SET} play at ${settings.comfortWpm} wpm and the next ${SET} at ${settings.comfortWpm + 4} wpm.`}
+        Hear each character or word, then send it back. Start within 8 seconds, and pause or press Done when you finish.
+        {strict() ? 'In strict mode your results appear at the end of the round.' : 'You see what was read after each one.'} {course ? '' : `The first ${SET} play at ${settings.comfortWpm} wpm and the next ${SET} at ${settings.comfortWpm + 4} wpm.`}
       </p>
       {#if material === 'words' && !hasWords}<p class="muted">No words use only your lesson's characters yet. You will hear groups of characters instead.</p>{/if}
       <InputHelp />
@@ -314,12 +314,12 @@
   {:else if running}
     <div class="stage" aria-live="polite">
       {#if hold}
-        <Display label="Paused"><p class="cue">Paused</p><p class="muted">Press Resume to hear the same sound and start this answer again.</p></Display>
+        <Display label="Paused"><p class="cue">Paused</p><p class="muted">The same sound will play again when you resume.</p></Display>
       {:else if phase === 'listen'}
         <Display label="Receiving" tone="rx" live meta="{speedFor(i)} wpm"><p class="cue rx">Listen</p></Display>
       {:else if phase === 'send'}
         {#snippet tape()}<KeyTape live={() => listening} />{/snippet}
-        <Display foot={strict() ? undefined : tape} label={started ? 'Sending' : 'Start sending'} tone="tx" live={signal.keyDown} meta={left ? `${left} ${left === 1 ? 'second' : 'seconds'} left` : `${speedFor(i)} wpm`}><p class="cue tx">{started ? 'Sending' : 'Send it back'}</p><p class="muted small">BeepBeep checks your answer after {(gapMs(speedFor(i)) / 1000).toFixed(1)} seconds of silence.</p></Display>
+        <Display foot={strict() ? undefined : tape} label={started ? 'Sending' : 'Start sending'} tone="tx" live={signal.keyDown} meta={left ? `${left} ${left === 1 ? 'second' : 'seconds'} left` : `${speedFor(i)} wpm`}><p class="cue tx">{started ? 'Sending' : 'Send it back'}</p><p class="muted small">Your answer is checked after {(gapMs(speedFor(i)) / 1000).toFixed(1)} seconds of silence.</p></Display>
       {:else if lastResult}
         {#if strict()}
           <Display><p class="cue muted">Next</p></Display>
@@ -339,7 +339,7 @@
   {:else}
     <div class="summary">
       <Readout big items={[{ label: 'Read as sent', value: `${results.filter((r) => r.ok).length} of ${results.length}`, tone: results.every((r) => r.ok) ? 'ok' : '' }]} />
-      <p>BeepBeep read {results.filter((r) => r.ok).length} of your {results.length} {results.length === 1 ? 'reply' : 'replies'} correctly.</p>
+      <p class="muted">You can replay your sending or the standard timing on any row below.</p>
       <ul class="list">
         {#each results as r, k (k)}
           <li>

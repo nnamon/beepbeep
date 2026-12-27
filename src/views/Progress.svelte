@@ -281,10 +281,10 @@
         <div class:blank={!c.points().length} class="chart" class:shown={CHARTS[chart] === c}><LineChart title={c.title} unit={c.unit} digits={c.digits} points={c.points()} lowerIsBetter={c.lower} sending={c.sending} /></div>
       {/each}
     </div>
-    {#if blank.length}<p class="none-yet muted">There is no data yet for {listed(blank)}.</p>{/if}
+    {#if blank.length}<p class="none-yet muted">{listed(blank)} {blank.length === 1 ? 'has' : 'have'} no data yet.</p>{/if}
     <div class="under">
       {#if lastCopy}<p>In your last full Copy drill round, {ago(lastCopy.at)}, you copied {Math.round(lastCopy.accuracy! * 100)}% at {isNum(lastCopy.effectiveWpm) ? speedText(Math.round(lastCopy.wpm), Math.round(lastCopy.effectiveWpm)) : `${Math.round(lastCopy.wpm)} wpm characters`}.</p>{/if}
-      <p class="muted small">Each point shows the middle result for that day. For Callsign and word sprint it shows the highest, and rounds you stopped early or repeated count too.</p>
+      <p class="muted small">Each point is your middle result for that day (for Callsign and word sprint, your highest speed).</p>
     </div>
   {/if}
 
@@ -300,8 +300,8 @@
     </div>
     <div class="note">
       <p class="muted small">
-        {heatOf === 'rx' ? 'How accurately you copied each character' : 'How accurately the decoder read each character you sent'} over the
-        last {days} days. BeepBeep uses up to your last 500 answers for each character.
+        {heatOf === 'rx' ? 'Your copy accuracy for each character' : 'How accurately each character you sent was read'} over the
+        last {days} days.
       </p>
       {#if charRows.length}<button type="button" class="tbtn" onclick={() => (charTable = !charTable)}>{charTable ? 'Colour chart' : 'Table'}</button>{/if}
     </div>
@@ -327,7 +327,7 @@
           </tbody>
         </table>
       </div>
-      <p class="muted small">{heatOf === 'rx' ? 'Answer time runs from the end of the sound to your first key press, for single characters.' : 'Timing error is the average difference between your timing and standard timing within each character.'}</p>
+      <p class="muted small">{heatOf === 'rx' ? 'Answer time runs from the end of the sound to your first key press on single characters.' : 'Timing error is the average difference between your timing and standard timing within each character.'}</p>
     {:else}
       <ul class="heat">
         {#each chars as c (c.t)}
@@ -344,10 +344,10 @@
           <div class="detail">
             <span class="mono big" class:prosign={isProsign(detail.t)}>{displayToken(detail.t)}</span>
             <p>
-              {#if detail.r}You copied {Math.round(detail.r.accuracy * detail.r.n)} of {detail.r.n} correctly ({pct(detail.r.accuracy)}){detail.r.value ? `. Your average answer time was ${(detail.r.value / 1000).toFixed(1)} seconds` : ''}.{:else}You haven't copied this character in the last {days} days.{/if}
-              {#if detail.x}BeepBeep read {Math.round(detail.x.accuracy * detail.x.n)} of the {detail.x.n} you sent correctly ({pct(detail.x.accuracy)}).{:else}You haven't sent this character in the last {days} days.{/if}
-              {#if detail.mix}You mix it up most often with <span class="mono">{nameOf(detail.mix)}</span>.{/if}
-              {#if detail.from}You first met this character in <a href={href('practice', 'lessons', encodePart(detail.from.id))}>{detail.from.name}</a>.{/if}
+              {#if detail.r}You copied {Math.round(detail.r.accuracy * detail.r.n)} of {detail.r.n} right ({pct(detail.r.accuracy)}){detail.r.value ? `, averaging ${(detail.r.value / 1000).toFixed(1)} seconds` : ''}.{:else}You haven't copied this character in the last {days} days.{/if}
+              {#if detail.x}When you sent it, {Math.round(detail.x.accuracy * detail.x.n)} of {detail.x.n} were read correctly ({pct(detail.x.accuracy)}).{:else}You haven't sent this character in the last {days} days.{/if}
+              {#if detail.mix}You mix it up most with <span class="mono">{nameOf(detail.mix)}</span>.{/if}
+              {#if detail.from}It is introduced in <a href={href('practice', 'lessons', encodePart(detail.from.id))}>{detail.from.name}</a>.{/if}
             </p>
             <div class="detail-acts">
               <Button onclick={() => playCw(detail!.t, { plain: true })}>Hear it</Button>
@@ -409,8 +409,8 @@
         <TimingGauge label="Dah length in dits" value={lastFist.dahRatio ?? null} aim={3} low={ok.dahRatio[0]} high={ok.dahRatio[1]} none="not measured" />
         <TimingGauge label="Dit to gap inside a letter" value={lastFist.weighting ?? null} aim={1} low={ok.weighting[0]} high={ok.weighting[1]} digits={2} none="not measured" />
       </div>
-      <p>Speed: <span class="num">{lastFist.wpm.toFixed(0)}</span> wpm. You sent this {ago(lastFistAt)}.</p>
-      <p class="muted small">One unit equals one dit at your sending speed.</p>
+      <p>Speed: <span class="num">{lastFist.wpm.toFixed(0)}</span> wpm, sent {ago(lastFistAt)}.</p>
+      <p class="muted small">A unit is 1 dit at your sending speed.</p>
     </div>
   {/if}
 
@@ -431,7 +431,7 @@
           {/each}
         </ul>
       {:else}
-        <p class="muted small">You haven't saved any sending yet. Live decoder and Send drill keep your last 8 attempts.</p>
+        <p class="muted small">No sends are saved yet. Live decoder and Send drill keep your last 8 attempts.</p>
       {/if}
     </div>
   {:else if list.length}

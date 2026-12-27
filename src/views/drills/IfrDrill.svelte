@@ -171,8 +171,8 @@
         options={[{ value: '45', label: '45 s' }, { value: '90', label: '90 s' }, { value: '180', label: '3 min' }]}
       />
       <p class="muted">
-        Listen and type as the Morse plays. There is no extra space between characters. If you miss a character, continue
-        with the next one. Your results appear at the end.
+        Type as the Morse plays, with no extra space between characters. If you miss one, keep going; your results
+        appear at the end.
       </p>
     </div>
   {:else if stage === 'playing'}

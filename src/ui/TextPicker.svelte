@@ -38,7 +38,7 @@
       onchange(t.id);
       error = '';
     } catch {
-      error = 'The text could not be saved because browser storage is unavailable.';
+      error = "Your browser blocked saving, so this text wasn't saved.";
       return;
     }
     adding = false;
@@ -61,7 +61,7 @@
       input.value = '';
     }
     if (!cardsFromText(text, false).some((c) => c.cw)) {
-      error = 'That file has no characters BeepBeep can play. Nothing was saved.';
+      error = 'That file has no playable Morse characters. Nothing was saved.';
       return;
     }
     await add(f.name.replace(/\.[^.]+$/, ''), text);
@@ -74,7 +74,7 @@
       await deleteText(chosen.id);
       texts = await listTexts();
     } catch {
-      error = 'The text could not be deleted because browser storage is unavailable.';
+      error = "Your browser blocked storage access, so this text couldn't be deleted.";
       return;
     }
     onchange(texts[0]?.id ?? null);
@@ -91,10 +91,10 @@
       {#if playable.length}
         <p class="preview mono">{playable[0].cw}</p>
         <p class="muted small">
-          {playable.length === 1 ? `BeepBeep will play the ${perLine ? 'line' : 'word'} above.` : `BeepBeep will play ${playable.length} ${perLine ? 'lines' : 'words'}, one at a time. The first is shown above.`}
+          {playable.length === 1 ? `This plays the ${perLine ? 'line' : 'word'} above.` : `This plays ${playable.length} ${perLine ? 'lines' : 'words'}, one at a time, starting with the one above.`}
         </p>
       {:else}
-        <p class="warn">This text has no characters BeepBeep can play. Paste or open another one.</p>
+        <p class="warn">This text has no playable Morse characters. Paste or open another one.</p>
       {/if}
     {/if}
   {:else}

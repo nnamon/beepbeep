@@ -243,8 +243,8 @@
 >
   {#if stage === 'ready'}
     <p class="lead">
-      Each time, choose which of these 2 characters you heard. The round has {ROUND} questions.
-      {strict() ? 'Your score appears at the end.' : 'If you miss one, both play again, one after the other.'}
+      Choose which of the 2 characters played, for {ROUND} prompts.
+      {strict() ? 'Your score appears at the end.' : 'After a miss, both play back to back.'}
     </p>
     {#if level.known.length > 2}
       <div class="any">

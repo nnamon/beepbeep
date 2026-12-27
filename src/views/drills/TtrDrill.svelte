@@ -277,11 +277,11 @@
     </div>
     {#if !running && !results.length}
       <div class="how">
-        <p>Type each character before its time runs out. {voiced ? 'Then a voice names it.' : strict() ? 'Your results appear at the end.' : 'Then its name appears on screen.'}</p>
-        <p class="muted">Your answer time includes the time you take to find the key. Press Find the keys to practise finding them with no sound and no time limit.</p>
+        <p>Type each character before time runs out. {voiced ? 'A voice names it afterwards.' : strict() ? 'Your results appear at the end.' : 'Its name appears on screen afterwards.'}</p>
+        <p class="muted">Your answer time includes finding the key, so you can try Find the keys first with no sound or timer.</p>
         <details>
           <summary>How the time changes</summary>
-          <p class="muted">{strict() ? 'When the round ends' : 'After 8 answers'}, BeepBeep gives you less time if you get more than 80% right. You get more time if you get fewer than 55% right.{strict() ? ' The new time starts with your next round.' : ''}</p>
+          <p class="muted">{strict() ? 'In strict mode the time stays fixed for the whole round, and adjusts for your next round once you have answered at least 8 characters (shorter above 80%, longer below 55%).' : 'After 8 answers, the time shortens if you get more than 80% of recent characters right, and lengthens below 55%.'}</p>
         </details>
       </div>
     {:else}
@@ -292,10 +292,10 @@
         <span class="muted">{outcome === 'before' ? 'You answered in time.' : outcome === 'late' ? 'Time ran out.' : `You typed ${displayToken(pressed)}.`}</span>
       {:else if hold}
         <span class="big">Paused</span>
-        <span class="muted">Press Resume. If you haven't answered yet, the same character plays again.</span>
+        <span class="muted">If you haven't answered yet, the same character will play again when you resume.</span>
       {:else if entered}
         <TokenText tokens={[{ t: entered }]} size="display" />
-        <span class="muted">{strict() ? 'Your results appear at the end.' : 'BeepBeep checks it when the sound ends.'}</span>
+        <span class="muted">{strict() ? 'Your results appear at the end.' : 'Your answer will be checked when the sound ends.'}</span>
       {:else if running}
         <span class="big">{counting ? 'Type the character' : 'Listen'}</span>
       {:else if results.length}

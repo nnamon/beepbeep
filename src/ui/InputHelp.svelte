@@ -18,7 +18,7 @@
     {:else if signal.info?.bluetooth}
       Bluetooth can make the tone harder to read. Try the built-in microphone or wired earphones.
     {:else}
-      BeepBeep listens for your key through the microphone. Wear headphones so it doesn't pick up the app's own sound, or
+      The microphone is listening for your key. Wear headphones so it doesn't hear the app's own sound, or
       <button type="button" class="switch" onclick={() => (settings.input = other.input)}>{other.label}</button>.
     {/if}
   {:else if settings.input === 'touch'}
@@ -26,7 +26,7 @@
   {:else if settings.input === 'straight'}
     Hold Space on the keyboard to send. A real straight key on a VBand USB adapter works too.
   {:else if straightOnly()}
-    In BC1 and BC2, LICW strict mode hides the paddle options. Hold Space to send, or plug a straight key into a VBand USB adapter.
+    LICW strict mode hides the paddle options in BC1 and BC2. Hold Space on the keyboard, or plug a straight key into a VBand USB adapter.
   {:else}
     Paddles {settings.input === 'iambicA' ? 'A' : 'B'}: press [ or Z for dit and ] or X for dah, or plug paddles into a VBand USB adapter.
   {/if}

@@ -97,9 +97,9 @@
     </form>
     {#if words.length}
       <div class="mine"><RhythmView rows={words.map((s) => ({ label: '', marks: s.marks, chars: s.chars, tone: 'rx' as const }))} labelWidth={0} unit={1.2 / wpm} /></div>
-      <p class="muted small">It plays at your receiving speeds and is drawn without the extra space between characters.</p>
+      <p class="muted small">This plays at your receiving speeds, drawn without the extra space between characters.</p>
     {/if}
-    <p class="muted small">Each rhythm is drawn to scale at 20 wpm. Press a character to hear it. Press two to compare them.</p>
+    <p class="muted small">Each rhythm is drawn to scale at 20 wpm. Press a character to hear it, or press 2 to compare them.</p>
     <Segmented label="Show" bind:value={show} options={[{ value: 'all', label: 'All' }, { value: 'lesson', label: 'Your lesson' }, { value: 'pairs', label: 'Easily confused' }]} />
     {#if show === 'pairs'}<p class="muted small">These sound alike or are the same pattern in reverse.</p>{/if}
     {#if two.length}
@@ -108,7 +108,7 @@
         <p><span class="mono">{displayToken(two[0])}</span> and <span class="mono">{displayToken(two[1])}</span></p>
         <Button onclick={hearBoth}>Hear both</Button>
         {#if both}<Button href={href('practice', 'pair', encodePart(two[0]), encodePart(two[1]))}>Tell them apart</Button>
-        {:else}<p class="muted small">To practise telling these characters apart, choose 2 characters from your current lesson.</p>{/if}
+        {:else}<p class="muted small">Choose 2 characters from your current lesson to practise telling them apart.</p>{/if}
       {:else}
         <p class="muted">You chose {displayToken(two[0])}. Press another character to compare them.</p>
       {/if}

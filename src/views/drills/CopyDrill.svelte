@@ -443,11 +443,11 @@
       />
       {#if material === 'text'}
         <TextPicker bind:texts value={textId} onchange={(id) => (settings.exercisePrefs.copy = { ...settings.exercisePrefs.copy, text: id })} />
-        <p class="muted">Each round plays {ROUND} words in order. If your text is shorter, it starts again. This round doesn't count towards the next lesson.</p>
+        <p class="muted">Each round plays {ROUND} words in order, looping if your text is shorter. Rounds with your own text don't count towards the next lesson.</p>
       {:else}<p class="how">{single ? 'Press 1 key to answer.' : 'Type what you hear, then press Done.'}</p>
       <p class="muted">
-        You will hear {ROUND} {material === 'chars' ? 'characters' : material === 'words' && !fewWords ? 'words' : material === 'context' && !fewWords ? 'short phrases' : 'groups'} made from {known.length <= 5 ? listed(known.map(nameOf)) : `your lesson's ${known.length} characters`}.
-        Replays don't change your score. {strict() ? 'The answers appear at the end of the round.' : 'You see the answer after each one.'}
+        You will hear {ROUND} {material === 'chars' ? 'characters' : material === 'words' && !fewWords ? 'words' : material === 'context' && !fewWords ? 'short phrases' : 'groups'} from {known.length <= 5 ? listed(known.map(nameOf)) : `your lesson's ${known.length} characters`}.
+        Replays don't change your score, and {strict() ? 'the answers appear at the end of the round.' : 'each answer shows right after you submit.'}
         {material === 'context' && !fewWords ? 'Use the space key between words.' : ''}
       </p>{/if}
       {#if only}<p class="muted">This round plays only {listed(only.map(nameOf))}, so it doesn't count towards the next lesson.</p>
@@ -467,8 +467,8 @@
         ]}
       />
       <Correction rows={log} />
-      {#if !whole}<p class="muted">You answered {log.length} of {total} prompts{aside ? '' : '. BeepBeep suggests the next lesson only after a full round'}.</p>
-      {:else if aside}<p class="muted">{repeat ? 'You repeated the prompts you missed' : only ? `This round used only ${listed(only.map(nameOf))}` : `${nameOf(favour!)} came up more often in this round`}. This round doesn't count towards the next lesson.</p>{/if}
+      {#if !whole}<p class="muted">You answered {log.length} of {total} prompts{aside ? '' : '. Finish a full round for the next lesson'}.</p>
+      {:else if aside}<p class="muted">{repeat ? 'Repeating missed prompts' : only ? `A round with only ${listed(only.map(nameOf))}` : `A round weighted towards ${nameOf(favour!)}`} doesn't count towards the next lesson.</p>{/if}
       <!-- One mistake is already named beside its prompt. -->
       {#if result.confusions.length > 1 && !(fix?.to[1] === 'pair' && result.confusions.every((c) => c.want === result!.confusions[0].want && c.got === result!.confusions[0].got))}
         <p class="muted">
@@ -509,7 +509,7 @@
       {:else}
         <Display label={early ? 'Answer entered' : stage === 'playing' ? 'Receiving' : 'Type what you heard'} tone="rx" live={stage === 'playing'} meta="{speeds.charWpm} wpm">
           {#if stage === 'playing' && !typed.length}<p class="cue">Listen</p>{:else}<Typed {typed} />{/if}
-          {#if early}<p class="muted">BeepBeep checks it when the sound ends.</p>{/if}
+          {#if early}<p class="muted">Your answer will be checked when the sound ends.</p>{/if}
         </Display>
       {/if}
     </div>

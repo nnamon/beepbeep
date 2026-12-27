@@ -59,7 +59,7 @@
   const ROUNDS = $derived([
     { id: 'characters', name: 'Characters', count: level.known.length, unit: 'characters', note: level.name },
     { id: 'chunks', name: 'Short combinations', count: wordsFromKnown(CHUNKS, known).length, unit: 'combinations', note: 'Copy short combinations of characters, such as CQ, DE, 5NN and ING.' },
-    { id: 'words', name: 'Words', count: wordsFromKnown([...QSO_WORDS, ...COMMON_WORDS], known).length, unit: 'words', note: 'Copy everyday words, and words used on the radio.' },
+    { id: 'words', name: 'Words', count: wordsFromKnown([...QSO_WORDS, ...COMMON_WORDS], known).length, unit: 'words', note: 'Copy everyday words and common radio words.' },
     { id: 'callsigns', name: 'Callsigns', count: enough('callsigns', known) ? null : 0, unit: '', note: 'Copy practice callsigns made with real prefixes.' },
     { id: 'phrases', name: 'Phrases', count: enough('phrases', known) ? null : 0, unit: '', note: 'Copy full lines from a QSO (a contact between two stations).' },
     { id: 'custom', name: 'Custom', count: size, unit: 'chosen', note: 'Practise the characters and words you choose.' },
@@ -146,8 +146,7 @@
       </div>
     </div>
     <p class="muted lead">
-      Listen, then type what you heard. You don't need a Morse key. A full round has 20 questions.
-      {idx < levels.length - 1 ? `If you score at least ${settings.track === 'licw' ? '80' : '90'}% in a full round of Characters, BeepBeep suggests the next lesson.` : ''}
+      Listen and type what you hear; you don't need a Morse key. A full round has 20 questions{idx < levels.length - 1 ? `, and scoring at least ${settings.track === 'licw' ? '80' : '90'}% on Characters suggests the next lesson.` : '.'}
     </p>
     {#if speedsOpen}<div id="pocket-speeds"><SpeedSteps /></div>{/if}
     <div class="speeds-toggle">
@@ -158,7 +157,7 @@
       <div>
         <span class="label">{level.name}</span>
         <p class="big">Characters</p>
-        <p class="muted">The round uses the {level.known.length} characters in your lessons so far. The ones you miss come up more often.</p>
+        <p class="muted">This round uses the {level.known.length} characters from your lessons so far, and brings up the ones you miss more often.</p>
       </div>
       <Button kind="primary" href={href('pocket', 'round', 'characters')} onclick={() => ((now = true), void engine.ensure().catch(() => undefined))}>Start</Button>
     </div>
@@ -167,7 +166,7 @@
       <li>
         <a href={href('pocket', 'listen')}>
           <span class="name">Listen only</span>
-          <span class="muted">Listen to each character, then hear or see its name. You don't need to answer.</span>
+          <span class="muted">Each character plays and is then named aloud or on screen, with nothing to press.</span>
           <span class="chev"><Icon name="forward" size={16} /></span>
         </a>
       </li>

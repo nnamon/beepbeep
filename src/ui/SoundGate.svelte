@@ -48,7 +48,7 @@
 
 {#if IS_IOS && !running}
   <div class="gate" role="status">
-    <span class="short">Sound is off.</span><span class="long">{#if failed}The sound didn't start. Tap Turn sound on to try again.{:else}{first ? `Tap Turn sound on to hear ${nameOf(first)}, your first character.` : 'Tap Turn sound on to hear a test tone.'} It may play even in silent mode.{/if}</span>
+    <span class="short">Sound is off.</span><span class="long">{#if failed}Sound didn't start. Tap the button to try again.{:else}{first ? `Turn sound on to hear ${nameOf(first)}, your first character.` : 'Turn sound on to hear a test tone.'} It may play even with the silent switch on.{/if}</span>
     <button type="button" onclick={enable}>Turn sound on</button>
   </div>
 {/if}

@@ -112,7 +112,7 @@
         >{#if tagged.has(s.id)}<span class="tag num" class:left={pct(s.pitch) > 82} class:low={tagged.get(s.id) === 1}>{Math.round(s.pitch)}</span>{/if}</span
       >
     {/each}
-    {#if idle}<p class="idle">The band shows here while BeepBeep listens.</p>{/if}
+    {#if idle}<p class="idle">Signals appear here while Radio is listening.</p>{/if}
   </div>
   <div class="ticks" aria-hidden="true">
     {#each TICKS as f, i (f)}<span class="num" style:left="{pct(f)}%">{f}{i === TICKS.length - 1 ? ' Hz' : ''}</span>{/each}

@@ -64,11 +64,11 @@ export function notesOf(e: Exercise, voice: boolean): Notes {
   } else if (v.when === 'end') {
     silent = {
       summary: `Copy each ${one} ${at}, then check your answers against the text.`,
-      how: e.how.replace(/ The voice reads every (group|pair) back at the end\./, ' The text appears when the exercise ends, so you can check your answers.'),
+      how: e.how.replace(/ The voice reads every (group|pair) back at the end\./, ' The text appears at the end so you can check your copy.'),
       aim: e.aim,
       mind: e.mind,
     };
-    if (/voice/i.test(silent.how)) silent.how = `Write each ${one} on paper as it plays. The text appears when the exercise ends, so you can check your answers.`;
+    if (/voice/i.test(silent.how)) silent.how = `Write each ${one} on paper as it plays, then check your copy against the text at the end.`;
   } else if (e.id.startsWith('send-')) {
     silent = {
       summary: `Each ${one} plays in Morse, and you get ${seconds(r.wait ?? 0)} to send it back.`,

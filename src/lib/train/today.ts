@@ -53,9 +53,9 @@ export interface TodayInput {
   day: number;
 }
 
-const SPOT = 'Listen to a new sound 3 times. Then tap whenever you hear it.';
+const SPOT = 'Hear a new sound 3 times, then tap whenever it comes up.';
 
-const SEND = 'Listen to a character or word, then send it back. You can also complete a round with 2 minutes in Send drill or Live decoder.';
+const SEND = 'Hear a character or word and send it back. A 2-minute session in Send drill or Live decoder also counts.';
 const copyWhy = (pc: number, last?: boolean) => `Type what you hear.${last ? '' : ` If you score at least ${pc}% in a full round, BeepBeep suggests the next lesson.`}`;
 
 /** What an exercise says about itself, so Today never promises more than the exercise does. */
@@ -137,7 +137,7 @@ function later(stage: ClassId, i: TodayInput): Draft[] {
         { id: 'fam', title: 'Familiarity, QSO words', why: about(stage, 'fam-words', voice), minutes: 3, to: ex(stage, 'fam-words'), modes: [mode(stage, 'fam-words')] },
         { id: 'calls', title: 'Callsigns', why: about(stage, 'callsigns', voice), minutes: 3, to: ex(stage, 'callsigns'), modes: [mode(stage, 'callsigns')] },
         { id: 'contests', title: 'Contest exchanges', why: about(stage, 'contests', voice), minutes: 3, to: ex(stage, 'contests'), modes: [mode(stage, 'contests')] },
-        { id: 'send', title: 'A whole QSO, guided', why: 'Practise a QSO (a contact between two stations). BeepBeep checks each reply.', minutes: 5, to: ['qso', 'learn', 'whole'], modes: ['qso-learn:whole', 'qso'] },
+        { id: 'send', title: 'A whole QSO, guided', why: 'Practise a QSO (a contact between two stations), one reply at a time.', minutes: 5, to: ['qso', 'learn', 'whole'], modes: ['qso-learn:whole', 'qso'] },
         { id: 'copy', title: 'Copy, read back', why: about(stage, 'copy', voice), minutes: 3, to: ex(stage, 'copy'), modes: [mode(stage, 'copy')], optional: true },
       ];
     case 'ttrplus':
@@ -173,7 +173,7 @@ function later(stage: ClassId, i: TodayInput): Draft[] {
       return [
         { id: 'fam', title: 'Familiarity, words', why: about(stage, 'fam-words', voice), minutes: 3, to: ex(stage, 'fam-words'), modes: [mode(stage, 'fam-words')] },
         { id: 'rec', title: 'Recognition, words', why: about(stage, 'rec-words', voice), minutes: 3, to: ex(stage, 'rec-words'), modes: [mode(stage, 'rec-words')] },
-        { id: 'racing', title: 'Speed Racing, words', why: 'Each word starts above your chosen speed and plays again more slowly.', minutes: 3, to: ex(stage, 'racing-words'), modes: [mode(stage, 'racing-words')] },
+        { id: 'racing', title: 'Speed Racing, words', why: voice ? 'Each word slows down across 4 speeds, is spoken aloud, then plays once more at the top speed.' : 'Each word slows down across 4 speeds, then plays once more at the top speed.', minutes: 3, to: ex(stage, 'racing-words'), modes: [mode(stage, 'racing-words')] },
         { id: 'extra', title: x[1], why: about(stage, x[0], voice), minutes: 3, to: ex(stage, x[0]), modes: [mode(stage, x[0])] },
         send,
       ];
@@ -190,9 +190,9 @@ function koch(i: TodayInput): Draft[] {
     { id: 'ttr', title: 'Time to recognise (TTR)', why: 'Type each character before the time runs out.', minutes: 3, to: ['practice', 'ttr'], modes: ['ttr'] },
     { id: 'send', title: 'Hear it, send it', why: SEND, minutes: 4, each: 3, to: ['practice', 'hear-send'], modes: ['hear-send', 'send', 'live'] },
     ...(i.weak.length
-      ? [{ id: 'weak', title: `Copy ${listed(i.weak)}`, why: i.weak.length > 1 ? 'You had the most trouble copying these characters in the last 30 days. This round uses only them.' : `You copied ${i.weak[0]} least accurately in the last 30 days. It comes up more often in this round.`, minutes: 3, to: ['practice', 'copy', 'only', ...(i.weakTokens ?? i.weak).map(encodePart)], modes: ['copy:only'], chars: i.weakTokens ?? i.weak, optional: true }]
+      ? [{ id: 'weak', title: `Copy ${listed(i.weak)}`, why: i.weak.length > 1 ? 'Your lowest copy accuracy over the last 30 days was on these characters. This round uses only them.' : `Your lowest copy accuracy over the last 30 days was on ${i.weak[0]}. It comes up more often in this round.`, minutes: 3, to: ['practice', 'copy', 'only', ...(i.weakTokens ?? i.weak).map(encodePart)], modes: ['copy:only'], chars: i.weakTokens ?? i.weak, optional: true }]
       : []),
-    { id: 'more', title: 'Sound surfing', why: 'Type a steady stream of characters. If you miss one, continue with the next.', minutes: 3, to: ['practice', 'ifr'], modes: ['ifr'], optional: true },
+    { id: 'more', title: 'Sound surfing', why: 'Type a steady stream of characters. If you miss one, keep going.', minutes: 3, to: ['practice', 'ifr'], modes: ['ifr'], optional: true },
   ];
 }
 

@@ -272,7 +272,7 @@
 
 {#if !cls || !ex || !recipe}
   <DrillFrame title="Exercise">
-    <p>That exercise could not be found. <a href={href('practice')}>Back to Practice</a></p>
+    <p>That exercise wasn't found. <a href={href('practice')}>Back to Practice</a></p>
   </DrillFrame>
 {:else}
   <DrillFrame title={nameOfExercise(ex, settings.voice !== 'off')} eyebrow="{cls.name}{cls.carousel ? ` · ${level.name.split(' · ')[1]}` : ''} · {st ? speedShort(st.wpm, st.fwpm) : speedShort(recipe.wpm, recipe.fwpm)}" {count} progress={st && player && st.phase !== 'ready' && !finishedRun ? (player.length ? st.elapsed / player.length : st.index / Math.max(1, st.total)) : null} running={!!st && st.phase !== 'ready' && !finishedRun} setup={!st || st.phase === 'ready'}>

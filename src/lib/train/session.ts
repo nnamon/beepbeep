@@ -223,7 +223,7 @@ export async function saveSession(s: Omit<SessionRecord, 'at' | 'track' | 'level
     await addSession({ ...s, at: Date.now(), track: settings.track, level: settings.level[settings.track] });
   } catch (e) {
     console.error('saveSession', e);
-    if (!saveWarned) notify("This session couldn't be saved, so it won't show in Progress. Browser storage is unavailable.");
+    if (!saveWarned) notify("Your browser blocked saving, so this session won't appear in Progress.");
     saveWarned = true;
   }
 }

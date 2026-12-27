@@ -124,7 +124,7 @@ export const PROSIGN_TOKENS = Object.keys(PROSIGNS);
 const SIGN_NAMES: Record<string, string> = {
   '.': 'full stop (period)', ',': 'comma', '?': 'question mark', "'": 'apostrophe', '/': 'slash', '-': 'hyphen',
   '(': 'open bracket', ')': 'close bracket', ':': 'colon', '@': 'at sign',
-  '<AR>': 'end of message', '<SK>': 'end of contact', '<BT>': 'break between parts', '<KN>': 'over, to one station only',
+  '<AR>': 'end of message', '<SK>': 'end of contact', '<BT>': 'break between parts', '<KN>': 'go ahead, one station only',
   '<BK>': 'break, straight back to you', '<AS>': 'wait',
 };
 

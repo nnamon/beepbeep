@@ -72,15 +72,15 @@ export function advice(i: AdviceInput): Advice[] {
       id: 'weak',
       title: `Copy ${names}`,
       why: weak.length > 1
-        ? 'These were the characters you copied least accurately in the last 30 days. The round uses only these.'
-        : 'This was the character you copied least accurately in the last 30 days. It comes up more often in the round.',
+        ? 'You had your lowest accuracy on these in the last 30 days. This round uses only them.'
+        : 'You had your lowest accuracy on this character in the last 30 days. It comes up more often in this round.',
       lines: weak.map((c) => `${nameOf(c.t)} · ${Math.round(c.accuracy * c.n)} of ${c.n} right`),
       action: `Practise ${names}`,
       to: ['practice', 'copy', 'only', ...weak.map((c) => encodePart(c.t))],
     });
   }
   const timing = i.fist && timingNote(i.fist, i.tolerance);
-  if (timing) out.push({ id: 'timing', title: 'Sending timing', why: i.fistAt && ago(i.fistAt) !== 'today' ? `${timing} You sent this ${ago(i.fistAt)}.` : timing, action: 'Open Send drill', to: ['practice', 'send'] });
+  if (timing) out.push({ id: 'timing', title: 'Sending timing', why: i.fistAt && ago(i.fistAt) !== 'today' ? `${timing} That was ${ago(i.fistAt)}.` : timing, action: 'Open Send drill', to: ['practice', 'send'] });
   // A week with little practice says nothing about the balance.
   if (i.week.seconds >= 20 * 60 && i.week.sending / i.week.seconds < 0.2) {
     out.push({

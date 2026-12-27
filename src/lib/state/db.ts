@@ -224,7 +224,7 @@ type Export = Awaited<ReturnType<typeof exportAll>>;
  */
 export function readExport(data: unknown): Export {
   const d = data as Partial<Record<keyof Export, unknown>> | null;
-  if (!d || typeof d !== 'object' || d.app !== 'beepbeep') throw new Error('That is not a BeepBeep export file. Nothing was changed.');
+  if (!d || typeof d !== 'object' || d.app !== 'beepbeep') throw new Error("That isn't a BeepBeep export file. Nothing was changed.");
   const list = <T>(v: unknown, row: (r: unknown) => T): T[] => {
     if (v === undefined) return [];
     if (!Array.isArray(v)) throw new Error(DAMAGED);

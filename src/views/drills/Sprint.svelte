@@ -234,7 +234,7 @@
 >
   {#if stage === 'ready'}
     <Segmented label="Material" bind:value={material} options={[{ value: 'callsigns', label: 'Callsigns' }, { value: 'words', label: 'Words' }]} />
-    {#if !tooFew}<p class="muted">You will hear {ROUND} {material}. Type each one. The first plays at {receiveSpeeds().charWpm} wpm. The speed goes up by 2 wpm after a correct answer. After a miss it drops by 2 wpm, down to 5 wpm.</p>
+    {#if !tooFew}<p class="muted">Type {ROUND} {material}, starting at {receiveSpeeds().charWpm} wpm. Each right answer adds 2 wpm, and each miss drops 2 wpm (down to 5 wpm).</p>
     {:else}
       {#if buildPool(material === 'callsigns' ? 'words' : 'callsigns').length > 1}
         <p>{currentLevel().name} doesn't have enough characters for {material} yet. Choose {material === 'callsigns' ? 'Words' : 'Callsigns'} above, or a later lesson.</p>
@@ -272,7 +272,7 @@
       {:else}
         <Display label={early ? 'Answer entered' : stage === 'playing' ? 'Receiving' : 'Type what you heard'} tone="rx" live={stage === 'playing'} meta="{wpm} wpm">
           {#if stage === 'playing' && !typed.length}<p class="cue">Listen</p>{:else}<Typed {typed} />{/if}
-          {#if early}<p class="muted">BeepBeep checks it when the sound ends.</p>{/if}
+          {#if early}<p class="muted">Your answer will be checked when the sound ends.</p>{/if}
         </Display>
       {/if}
     </div>

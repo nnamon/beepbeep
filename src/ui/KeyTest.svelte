@@ -70,9 +70,9 @@
   const HOW: Record<InputSource, string> = {
     mic: 'Send a few dits and dahs near the microphone to test it.',
     touch: 'Press the touch key to test it.',
-    straight: 'Hold Space to test it.',
-    iambicA: 'Press [ and ] to test the paddles.',
-    iambicB: 'Press [ and ] to test the paddles.',
+    straight: 'Hold Space on the keyboard to test it.',
+    iambicA: 'Press [ and ] on the keyboard to test the paddles.',
+    iambicB: 'Press [ and ] on the keyboard to test the paddles.',
   };
 </script>
 
@@ -85,7 +85,7 @@
       <span class="label">BeepBeep read</span>
       <TokenText tokens={textTokens(read.slice(-24)).map((t) => ({ t }))} size="m" />
     {:else}
-      <p class={used ? '' : 'muted'}>{used ? 'BeepBeep hears your key.' : HOW[source]}</p>
+      <p class={used ? '' : 'muted'}>{used ? 'Your key is coming through.' : HOW[source]}</p>
     {/if}
   </div>
   {#if !strict()}<KeyTape live={() => live} />{/if}

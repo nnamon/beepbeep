@@ -50,7 +50,7 @@
   /** Of the 20 sounds, how many are the new one, and how many of those to catch. */
   const TIMES = 7;
   const NEED = 6;
-  const RULE = `In a full round you hear 20 sounds, and ${TIMES} of them are the new one. Tap for at least ${NEED} of those, with no more than 2 extra taps, to see its name.`;
+  const RULE = `A full round plays 20 sounds, including ${TIMES} of the new one. Catch at least ${NEED} of them, with no more than 2 extra taps, to reveal the character.`;
   /** Seconds after a sound ends in which a tap still counts for it. */
   const LATE = 1.2;
   const target = $derived(targets[idx]);
@@ -212,9 +212,9 @@
   {#if !targets.length}
     <p class="lead">{level.name} doesn't add any new characters, so there is nothing to spot here.</p>
   {:else if stage === 'ready'}
-    <p class="lead">Listen to a new sound 3 times. Then tap whenever you hear it among other sounds.</p>
+    <p class="lead">Hear a new sound 3 times, then tap whenever it comes up among other sounds.</p>
     {#if settings.spotTried}<p class="muted lead">{RULE}</p>
-    {:else}<p class="muted lead">You can try 5 sounds first. BeepBeep doesn't save that try.</p>{/if}
+    {:else}<p class="muted lead">You can try 5 sounds first; that try isn't saved.</p>{/if}
   {:else if stage === 'intro' || stage === 'playing'}
     <Display label="Receiving" tone="rx" live>
       <p class="big">{stage === 'intro' ? 'Listen for this sound.' : 'Tap whenever you hear it.'}</p>
@@ -228,15 +228,15 @@
     <p class="muted lead">This try doesn't change your results. {RULE}</p>
   {:else if stage === 'scored'}
     <p class="big">You caught {hits} of {occurrences}{extra ? `, with ${extra} extra ${extra === 1 ? 'tap' : 'taps'}` : ''}.</p>
-    <p class="muted lead">You need at least {NEED} correct taps and no more than 2 extra taps to see its name. Press Again to hear the sound 3 times before the next round.</p>
+    <p class="muted lead">You need at least {NEED} right taps and no more than 2 extra taps to reveal the character. The next round plays the new sound 3 times first.</p>
   {:else if stage === 'revealed'}
     <Display label="It was" tone="ok">
       <TokenText tokens={[{ t: target }]} size="display" />
       <p class="muted">You caught {hits} of {occurrences}.</p>
     </Display>
   {:else}
-    <p class="big">You spotted {targets.length === 1 ? 'the new character' : `all ${targets.length} new characters`}.</p>
-    <p>You caught {all.hits} of {all.of} sounds.{all.extra ? ` You tapped ${all.extra} extra ${all.extra === 1 ? 'time' : 'times'}.` : ''}</p>
+    <p class="big">You spotted {targets.length === 1 ? 'the new character' : targets.length === 2 ? 'both new characters' : `all ${targets.length} new characters`}.</p>
+    <p>You caught {all.hits} of {all.of} sounds{all.extra ? `, with ${all.extra} extra ${all.extra === 1 ? 'tap' : 'taps'}` : ''}.</p>
   {/if}
 
   {#snippet footer()}

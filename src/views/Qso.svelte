@@ -707,15 +707,15 @@
     if (!bot) return '';
     const c = bot.copied;
     const parts = [
-      c.call && `your callsign as ${c.call}`,
-      c.name && `your name as ${c.name}`,
-      c.state && `your region as ${c.state}`,
-      c.skcc && `your SKCC number as ${c.skcc}`,
-      c.serial && `your serial number as ${c.serial}`,
-      c.rst && `your report on them as ${c.rst}`,
+      c.call && `callsign ${c.call}`,
+      c.name && `name ${c.name}`,
+      c.state && `region ${c.state}`,
+      c.skcc && `SKCC number ${c.skcc}`,
+      c.serial && `serial number ${c.serial}`,
+      c.rst && `report ${c.rst}`,
     ].filter((x): x is string => !!x);
     const what = parts.length ? `The station copied ${listed(parts)}.` : 'The station copied nothing from you.';
-    return received === null ? what : `${what} That covers ${Math.round(received * 100)}% of your exchange.`;
+    return received === null ? what : `${what} That is ${Math.round(received * 100)}% of your exchange.`;
   });
 </script>
 
@@ -740,7 +740,7 @@
       </div>
     </div>
     <div class="learn">
-      <p>A QSO is a contact between two stations. Send a reply and the other station will answer. The lessons in <a href={href('qso', 'learn')}>Learn QSOs</a> explain each reply.</p>
+      <p>A QSO is a contact between two stations: send a reply and the other station answers back. If you are new to the format, <a href={href('qso', 'learn')}>Learn QSOs</a> walks through each reply.</p>
       <Button href={href('qso', 'learn', 'answer-cq')}>Learn to answer a call</Button>
     </div>
     <div class="grid">
@@ -773,7 +773,7 @@
             <Stepper label="Overall speed" name="overall" value={botEff} min={5} max={botWpm} onstep={(d) => (botEff += d)} />
           </Steppers>
         </div>
-        <p class="muted small">Setting overall speed lower than character speed adds extra space between characters.</p>
+        <p class="muted small">A lower overall speed puts more space between characters.</p>
         {#if format === 'sst'}<p class="muted small">SST runs at 20 wpm or slower.</p>{/if}
         <Toggle bind:checked={transcriptOn} label="Show transcript" detail="Each transmission appears once it finishes. The results show the whole contact either way." />
         <div class="field">
@@ -787,7 +787,7 @@
           {/if}
           <StationFields skcc={format === 'skcc'} />
           <p class="muted small">
-            BeepBeep saves your details in <a href={href('settings')}>Settings</a>. Leave Region blank for a city-state such
+            Your details are saved in <a href={href('settings')}>Settings</a>. Leave Region blank for a city-state such
             as Singapore.
           </p>
           {/if}
@@ -851,8 +851,8 @@
       <p class="note">Enter what you copied, then press Score. Replay last plays the station's last reply.</p>
     {:else if stage === 'paused'}
       <p class="note">
-        This QSO paused while you were away. Press Resume to go on from your turn{interrupted ? ' after their last transmission plays again' : ''},
-        or Stop to finish and see your results.
+        This QSO paused while you were away. Press Resume to pick up where you left off{interrupted ? ' (their last transmission will play again first)' : ''},
+        or Stop to end it and see your results.
       </p>
     {/if}
 

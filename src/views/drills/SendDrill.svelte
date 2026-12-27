@@ -426,7 +426,7 @@
         <p class="muted">Add your callsign under Your station in <a href={href('settings')}>Settings</a> to practise your own details. Until then, the drill uses practice phrases.</p>
       {/if}
       {#if material === 'text'}<TextPicker bind:texts value={textId} perLine onchange={(id) => ((settings.exercisePrefs.send = { ...settings.exercisePrefs.send, text: id }), (line = 0))} />{/if}
-      <p class="muted">Send the text on screen, then press Done. BeepBeep also checks your sending after {settings.overTimeout} seconds of silence.{settings.input === 'mic' ? ' It ignores very short sounds, such as a knock on the table.' : ''}</p>
+      <p class="muted">Send the text on screen, then press Done or pause for {settings.overTimeout} seconds.{settings.input === 'mic' ? ' Very short sounds, such as a knock on the table, are ignored.' : ''}</p>
       {#if only.length}<p class="muted">Each group includes {listed(only.map(nameOf))}.</p>{/if}
       <InputHelp />
     </div>
@@ -455,7 +455,7 @@
       <Display foot={strict() ? undefined : tape} label={keyed ? 'Sending' : 'Start sending'} tone="tx" live={signal.keyDown} meta="{settings.sendWpm} wpm">
         <TokenText tokens={asked} graded size={prompt.length > 12 ? 'xl' : 'display'} />
       </Display>
-      {#if ignored && !liveTokens.length}<p class="muted" role="status">BeepBeep heard only a short sound and ignored it. Send the whole text, then press Done.</p>{/if}
+      {#if ignored && !liveTokens.length}<p class="muted" role="status">That sound was too short to count. Send the whole text, then press Done.</p>{/if}
       {#if fellBack}<p class="muted issue">There aren't enough characters in your lesson to make {material === 'station' ? 'phrases' : material} yet. You are sending groups instead.</p>{/if}
     </div>
   {:else}

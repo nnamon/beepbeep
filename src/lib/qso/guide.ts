@@ -34,8 +34,8 @@ export function guideFor(format: Format, opener: Opener, me: Me, their: string):
     case 'pileup':
       return [
         first,
-        { what: 'Send the callsign of one station that called.', send: their },
-        { what: 'Copy its report and region, then thank it. The others call again.', send: `TU ${region}` },
+        { what: 'Send the callsign of one station you heard.', send: their },
+        { what: 'Copy their report and region, then thank them. The other stations call again.', send: `TU ${region}` },
       ];
     case 'contest':
       return [first, { what: 'Send 5NN and your serial number.', send: `${to}5NN 001` }];
@@ -53,8 +53,8 @@ export function guideFor(format: Format, opener: Opener, me: Me, their: string):
     default:
       return [
         first,
-        { what: 'Send their report, your name and your QTH (your location).', send: `R UR RST 599 599 = NAME ${name} ${name} = QTH ${place} = HW? ${their} DE ${call} K` },
-        { what: 'Answer what they tell you or ask, or sign off.', send: `TNX FER QSO 73 ${their} DE ${call} <SK>` },
+        { what: 'Send their report, your name and your QTH (location).', send: `R UR RST 599 599 = NAME ${name} ${name} = QTH ${place} = HW? ${their} DE ${call} K` },
+        { what: 'Reply to what they said, or sign off.', send: `TNX FER QSO 73 ${their} DE ${call} <SK>` },
       ];
   }
 }

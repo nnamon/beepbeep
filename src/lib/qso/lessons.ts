@@ -126,8 +126,8 @@ function copyOver(c: Ctx): Step {
     kind: 'listen',
     title: "Copy the station's first reply",
     explain: [
-      "The station answers with your callsign and its own, a greeting, then 3 things you will hear in almost every contact: a signal report, a name and a location. Operators call each station's turn to send an over.",
-      `BT${drawn(c, BT)} separates the parts. Names and places are usually sent twice, so you get a second chance.`,
+      'The station sends both callsigns, a greeting, and then a signal report, a name and a location.',
+      `BT${drawn(c, BT)} separates each part. Names and places are usually sent twice in case you miss the first.`,
     ],
     play: theirOver(c),
     fields: overFields(c),
@@ -163,7 +163,6 @@ function sendWholeOver(c: Ctx): Step {
     title: 'Send your first reply',
     explain: [
       'Put the whole reply together: both calls, thanks, your report, name and QTH, then hand it back.',
-      'Send at a speed you can key cleanly. Slow, clean keying is easier to copy than fast keying with mistakes.',
     ],
     model: `${c.them.call} DE ${up(me.call)} R TNX ${first(c.them.name)} <BT> UR RST 579 579 <BT> NAME ${first(me.name)} ${first(me.name)} <BT> QTH ${where(me)} <BT> HW? ${c.them.call} DE ${up(me.call)} K`,
     outline: 'their call · DE · your call · R TNX and their name · UR RST and a report twice · NAME and yours twice · QTH and where you are · HW? · their call DE your call · K',
@@ -176,8 +175,8 @@ function hearSignoff(c: Ctx): Step {
     kind: 'listen',
     title: 'They sign off',
     explain: [
-      "R R means they received everything. TNX FER FB QSO means thanks for the fine contact. 73 is 'best regards', and ES GL is 'and good luck'.",
-      `SK, sent as one character${drawn(c, SK)}, says the contact is over. The 2 dits at the very end (EE) are a friendly last goodbye.`,
+      "R R means they copied everything, TNX FER FB QSO thanks you for a good contact, 73 is 'best regards', and ES GL is 'and good luck'.",
+      `SK, sent as one character${drawn(c, SK)}, ends the contact. The 2 dits at the end (EE) are a quick goodbye.`,
     ],
     play: theirSignoff(c),
     fields: [{ key: 'name', label: 'The name they used for you', answer: first(c.me.name), kind: 'name' }],
@@ -189,8 +188,8 @@ function sendSignoff(c: Ctx): Step {
     kind: 'send',
     title: 'Sign off',
     explain: [
-      `Thank them, send 73, both calls with DE between, then SK as one character with no gap inside${drawn(c, SK)}. Add EE if you like.`,
-      'Leave K off the end: SK already says the contact is over.',
+      `Thank them, send 73, both calls with DE between them, then SK as one character with no gap inside${drawn(c, SK)}. You can add EE at the end.`,
+      'Leave off K, because SK already ends the contact.',
     ],
     model: `TNX ${first(c.them.name)} 73 ${c.them.call} DE ${up(c.me.call)} <SK> EE`,
     outline: 'TNX and their name · 73 · their call · DE · your call · SK · EE',
@@ -252,8 +251,8 @@ export const LESSONS: Lesson[] = [
         title: 'The QTH',
         explain: [
           regionAfter(c.them)
-            ? 'QTH is where they are: a town, then their region (state, province or country). They send both twice.'
-            : 'QTH is where they are: usually a town, then their region (state, province or country). In a city-state such as Singapore the town is also the country, so they send only the town, twice.',
+            ? 'QTH is their location: a town and a region (state, province or country), sent twice.'
+            : 'QTH is their location. In a city-state such as Singapore, the town is also the country, so they send only the town, twice.',
         ],
         play: `QTH ${theirPlace(c)} ${theirPlace(c)}`,
         fields: [overFields(c)[2]],
@@ -290,8 +289,8 @@ export const LESSONS: Lesson[] = [
         kind: 'send',
         title: 'Your report on them',
         explain: [
-          'Send UR RST, then your report on them, twice. It has 3 digits.',
-          'Readability runs 1 to 5 (5 is clear copy), strength runs 1 to 9 (9 is loud), and tone runs 1 to 9 (9 is a clean tone, which nearly every modern rig has).',
+          'Send UR RST, followed by a 3-digit report twice.',
+          'Readability runs 1 to 5 (5 is clear), strength 1 to 9 (9 is loud), and tone 1 to 9 (9 is a clean tone, which almost every modern radio has).',
         ],
         model: 'UR RST 579 579',
         outline: 'UR RST · a report twice',
@@ -315,7 +314,7 @@ export const LESSONS: Lesson[] = [
       {
         kind: 'send',
         title: 'Where you are',
-        explain: ['Send QTH, then where you are: your town, and your region (state, province or country) if it adds something.'],
+        explain: ['Send QTH, then your town, and your region (state, province or country) if you use one.'],
         model: `QTH ${where(c.me)}`,
         outline: 'QTH · where you are',
         slots: [
@@ -402,8 +401,8 @@ export const LESSONS: Lesson[] = [
         kind: 'listen',
         title: 'A park activator calls',
         explain: [
-          'A station operating from a park is called the activator. Activators make many short contacts, and CQ POTA tells you they are in a park.',
-          'Copy their call.',
+          'A station in a park is called an activator. They call CQ POTA and keep contacts short.',
+          'Copy their callsign.',
         ],
         play: `CQ POTA CQ POTA DE ${c.them.call} ${c.them.call} K`,
         fields: [{ key: 'call', label: 'Their call', answer: c.them.call, kind: 'call' }],
@@ -412,7 +411,7 @@ export const LESSONS: Lesson[] = [
         kind: 'send',
         title: 'Send your call',
         explain: [
-          'The stations calling a park are called hunters, and you are one. Send only your call, once. The activator is answering many stations, so they need nothing else yet.',
+          'Stations calling a park are called hunters. Send only your callsign once, because the activator is working a queue of stations.',
         ],
         model: up(c.me.call),
         outline: 'your call',
@@ -421,7 +420,7 @@ export const LESSONS: Lesson[] = [
       {
         kind: 'listen',
         title: 'Their report and region',
-        explain: ['They send your call, 5NN (short for 599, the best report) and their region, then BK to hand it back. Their region is their state, province or country.'],
+        explain: ['They send your callsign, 5NN (short for 599, the best report) and their region (state, province or country), then BK to hand it back.'],
         play: `${up(c.me.call)} 5NN ${c.them.state} ${c.them.state} BK`,
         fields: [{ key: 'state', label: 'Their region', answer: c.them.state, kind: 'text' }],
       },
@@ -429,8 +428,8 @@ export const LESSONS: Lesson[] = [
         kind: 'send',
         title: 'Your report and region',
         explain: [
-          'You may start with BK. Then send TU (thank you), 5NN and your region twice, and end with BK to hand it back.',
-          'In a city-state such as Singapore, send the country.',
+          'Start with BK if you like, then send TU (thank you), 5NN and your region twice, and finish with BK.',
+          'For a city-state such as Singapore, send the country.',
         ],
         model: `BK TU 5NN ${region(c.me)} ${region(c.me)} BK`,
         outline: 'BK if you like · TU · 5NN · your region twice · BK',

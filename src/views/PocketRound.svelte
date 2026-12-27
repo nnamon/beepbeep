@@ -458,14 +458,14 @@
       big
       items={[
         { label: 'Right', value: `${right} of ${log.length}`, tone: right / log.length >= threshold ? 'ok' : '' },
-        ...(timed.length ? [{ label: 'Average time to your first key press', value: (avgMs / 1000).toFixed(1), unit: 's' }] : []),
+        ...(timed.length ? [{ label: 'Average answer time', value: (avgMs / 1000).toFixed(1), unit: 's' }] : []),
         { label: 'Replayed', value: replayed.length },
       ]}
     />
     {#if opened}
       <p class="opened">You got {right} of {log.length} right. {opened.name} adds <span class="mono">{opened.added.map(displayToken).join(' ')}</span>.</p>
     {:else if stage === 'characters'}
-      <p class="muted">{repeat ? "You repeated the questions you missed. This round doesn't count towards the next lesson." : atEnd ? 'This is the last lesson. You can repeat the round.' : `${log.length < ROUND ? `You answered ${log.length} of ${ROUND} questions. ` : ''}If you score at least ${Math.round(threshold * 100)}% in a full round, BeepBeep suggests the next lesson.`}</p>
+      <p class="muted">{repeat ? "Repeating missed questions doesn't count towards the next lesson." : atEnd ? 'You are on the last lesson.' : `${log.length < ROUND ? `You answered ${log.length} of ${ROUND} questions. ` : ''}Score at least ${Math.round(threshold * 100)}% in a full round for the next lesson.`}</p>
     {/if}
     <Correction rows={log.map((l) => ({ want: l.item, got: l.got }))} />
     {#if missed.length}
@@ -498,7 +498,7 @@
         <Compare want={last.item} got={last.got} />
         {#if last.rows.length && !strict()}<div class="rhythm"><RhythmView rows={last.rows.map((r, k) => ({ ...r, played: played(k ? 'got' : 'sent') }))} labelWidth={90} unit={1.2 / receiveSpeeds().charWpm} /></div>{/if}
       {:else}
-        <span class="muted">{early ? 'Answer entered. BeepBeep checks it when the sound ends.' : 'Press Play to hear it again.'}</span>
+        <span class="muted">{early ? 'Your answer will be checked when the sound ends.' : 'Press Play to hear it again.'}</span>
         <Typed {typed} caret={!single} />
       {/if}
     </div>

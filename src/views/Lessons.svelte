@@ -161,7 +161,7 @@
   {/each}
   {#if stages.length}
     <h2>After the carousel</h2>
-    <p class="muted lead">These stages use all {total} characters. Choose a stage to change the exercises. BC3 to ADV 3 also set the speeds.</p>
+    <p class="muted lead">These stages use all {total} characters. Picking one changes the exercises on Practice, and BC3 to ADV 3 also set the speeds.</p>
     <ol class="stages">
       {#each stages as c (c.id)}
         <li>

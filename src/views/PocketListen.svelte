@@ -155,15 +155,14 @@
       {#if named && !strict()}
         <TokenText tokens={[{ t: ch }]} size="display" />
         {#if signName(ch)}<p class="muted">{signName(ch)}</p>{/if}
-      {:else if paused}<p class="muted">Press Resume to go on.</p>
-      {:else}<p class="muted">{named ? 'The voice names it.' : settings.voice === 'off' ? 'Its name appears next.' : 'Listen for its name.'}</p>{/if}
+      {:else if paused}<p class="muted">{heard} heard so far.</p>
+      {:else}<p class="muted">{named ? 'The voice is naming it.' : settings.voice === 'off' ? 'Its name appears next.' : 'Its name plays next.'}</p>{/if}
     </Display>
   {:else}
     {#if heard}<Readout big items={[{ label: 'Heard', value: heard, unit: heard === 1 ? 'character' : 'characters' }]} />{/if}
     <p>
-      The {level.known.length} characters of your lesson play in a mixed order.
-      {silent ? '' : settings.voice === 'off' ? 'After each one there is a short pause, then its name appears on screen.' : 'After each one there is a short pause, then a voice names it.'}
-      {settings.listenMinutes ? `The round stops after about ${settings.listenMinutes} minutes.` : 'The round continues until you press Stop.'}
+      Your lesson's {level.known.length} characters play in random order{silent ? '.' : settings.voice === 'off' ? ', with a pause before each name appears on screen.' : ', with a pause before a voice names each one.'}
+      {settings.listenMinutes ? `The round stops after about ${settings.listenMinutes} minutes.` : 'The round plays until you press Stop.'}
     </p>
     <div class="field">
       <span class="label">Pause before the name</span>
@@ -178,7 +177,7 @@
       <div><Button kind={silent ? 'primary' : 'secondary'} onclick={() => (settings.voice = 'builtin')}>Turn on spoken answers</Button></div>
     {/if}
     {#if mute}
-      <p role="status">The voice could not play this answer. Check your sound, or choose another voice in Settings.</p>
+      <p role="status">The voice couldn't play that answer. Check your volume, or pick another voice in Settings.</p>
       <div><Button href={href('settings')}>Open Settings</Button></div>
     {/if}
     <p class="muted">Keep BeepBeep open. Your phone may stop the sound when the screen locks.</p>

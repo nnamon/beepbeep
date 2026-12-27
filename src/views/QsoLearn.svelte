@@ -442,7 +442,7 @@
       {/if}
       <StationFields />
       <p class="muted small">
-        BeepBeep uses these details in your replies and saves them in Settings. Leave Region blank for a city-state such as
+        These details appear in your replies and are saved in Settings. Leave Region blank for a city-state such as
         Singapore.
       </p>
       {/if}
@@ -470,8 +470,8 @@
       <a class="sim" href={href('qso')}>Go to the QSO simulator</a>
     </div>
     <p class="lead">
-      A QSO is a contact between two stations. Listen to the other station, then type or send your reply. BeepBeep checks
-      each answer.
+      A QSO is a contact between two stations. Listen to the other station, then type or key your reply. Each
+      one is checked before you go on.
     </p>
 
     <div class="you" class:slim={ready && !editing}>
@@ -508,7 +508,7 @@
         <Segmented label="Your part" bind:value={settings.qsoInput} options={[{ value: 'key', label: 'Key it' }, { value: 'type', label: 'Type it' }]} />
       </div>
     </div>
-    <p class="muted small">You can type your reply or send it with a key. BeepBeep uses these settings in every QSO lesson.</p>
+    <p class="muted small">These settings apply to every QSO lesson.</p>
 
     <div class="speeds">
       <div><Button expanded={speedsOpen} onclick={() => (speedsOpen = !speedsOpen)}>{speedsOpen ? 'Close speeds' : 'Change speeds'}</Button></div>
@@ -538,8 +538,7 @@
       <p class="muted">You can repeat a reply before moving on.</p>
     {:else if finished}
       <Readout big items={[{ label: 'Right on the first try', value: `${firstTry} of ${checked}`, tone: firstTry === checked ? 'ok' : '' }]} />
-      <p>You finished this lesson.{settings.qsoInput === 'type' ? ' In the simulator you send your reply with a Morse key, the Touch key or the keyboard.' : ''}</p>
-      <p class="muted">Press Again to repeat the lesson with another station.</p>
+      <p>You finished this lesson.{settings.qsoInput === 'type' ? ' In the QSO simulator you key your replies with a Morse key, the Touch key or the keyboard.' : ''} Each run meets a new station.</p>
     {:else if step}
       <div class="explain">
         {#each step.explain as p (p)}<p>{p}</p>{/each}
@@ -623,8 +622,8 @@
             <!-- A blocked or missing microphone: InputHelp says so and offers the touch key. -->
             {#if settings.input === 'mic' && !signal.error}
               <p class="muted small">
-                BeepBeep listens for your key through the microphone. If it reads nothing, choose another input above or
-                calibrate in <a href={href('setup')}>Setup</a>. You can come back to this step.
+                The microphone is listening for your key. If nothing appears, pick another input above or calibrate in
+                <a href={href('setup')}>Setup</a>; you can come back to this step.
               </p>
             {:else}
               <InputHelp />

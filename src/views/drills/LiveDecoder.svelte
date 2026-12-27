@@ -215,14 +215,14 @@
 
 {#snippet tape()}<KeyTape live={() => live} />{/snippet}
 
-<DrillFrame title="Live decoder" eyebrow={strict() ? 'The text appears after you pause' : 'BeepBeep writes down what you send'} {running} leave={running ? { label: 'Stop', onclick: stop } : undefined}>
+<DrillFrame title="Live decoder" eyebrow={strict() ? 'Text appears after you pause' : 'Text appears as you send'} {running} leave={running ? { label: 'Stop', onclick: stop } : undefined}>
   <Display foot={running && !strict() ? tape : undefined} label={running ? (strict() ? 'Listening to your key' : 'Decoded') : 'Not started'} tone={running ? 'tx' : ''} live={running && signal.keyDown} meta={running && report ? `${report.wpm.toFixed(0)} wpm` : ''} align="start">
   <div class="screen" aria-live="polite">
     {#if shown.length}
       <TokenText tokens={shown} size="xl" label="Decoded sending" />
     {:else}
       <p class="muted placeholder">
-        {running ? (strict() ? `Decoded text appears after ${settings.overTimeout} seconds of silence, or when you press Done sending.` : 'Start sending. The text appears as BeepBeep reads it.') : 'Press Start, then send any text.'}
+        {running ? (strict() ? `Your text appears after ${settings.overTimeout} seconds of silence, or when you press Done sending.` : 'Start sending; decoded text appears here.') : 'Press Start to listen to your key.'}
       </p>
     {/if}
   </div>

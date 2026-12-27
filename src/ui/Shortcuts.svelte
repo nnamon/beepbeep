@@ -9,9 +9,9 @@
   const KEYS: { name: string; keys: [string, string][] }[] = [
     { name: 'Drills', keys: [
       ['Enter', 'Start a drill or a round, check your answer, or go to the next question.'],
-      ['Esc', 'Stop what is running. Copy drill, Callsign and word sprint and Pocket finish early and keep your result.'],
+      ['Esc', 'Stop what is running, keeping your score so far where the drill is scored. Leaves the drill when nothing is running.'],
       ['Alt + R', 'Replay the sound while you type an answer.'],
-      ['R', 'Replay after an answer. In Send drill it replays what you sent.'],
+      ['R', 'Replay after an answer in Copy drill, Callsign and word sprint or Hear it, send it. In Send drill it replays what you sent.'],
       ['A', 'Send it again in Send drill and Hear it, send it.'],
       ['+  =  *  %  (  &', 'Type a prosign (letters sent as one character) in an answer: AR, BT, SK, BK, KN and AS, in that order.'],
       ['B', 'Play your sending, then the standard, in Send drill.'],
@@ -22,11 +22,11 @@
     { name: 'Sending from the keyboard', keys: [
       ['Space, [ or ]', 'Hold one to send with Straight key.'],
       ['[ and ], or Z and X', 'Send dits and dahs with Paddles A or B.'],
-      ['Left and right Ctrl', 'A VBand USB adapter (it plugs a real key or paddles into a computer) uses these. Left is the straight key or the dit paddle, and right is the dah paddle.'],
+      ['Left and right Ctrl', 'A VBand USB adapter plugs a real key or paddles into a computer as these keys: left Ctrl for a straight key or dit paddle, right Ctrl for the dah paddle.'],
     ] },
     { name: 'Everywhere', keys: [
       ['Alt + ↑ and Alt + ↓', 'Change your character speed, unless your lesson sets it.'],
-      ['↑ and ↓', 'Move through the other signals on Radio, once one of them is selected.'],
+      ['↑ and ↓', 'Move through the Other signals list on Radio once focus is in the list.'],
       ['?', 'Open this list while no drill is running.'],
     ] },
   ];

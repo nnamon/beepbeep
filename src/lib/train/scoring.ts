@@ -154,7 +154,7 @@ export function describeIssue(i: SendIssue): string {
     case 'merged-letters':
       return `Letters ran together: ${i.detail}.`;
     case 'split-letter':
-      return `Letter split in two: ${i.detail}.`;
+      return `Letter split in 2: ${i.detail}.`;
     default:
       return i.detail;
   }

@@ -33,7 +33,7 @@
     try {
       data = await exportAll();
     } catch {
-      dataNote = 'Export failed because browser storage is unavailable.';
+      dataNote = 'Your browser blocked storage access, so nothing was exported.';
       return;
     }
     const blob = new Blob([JSON.stringify({ ...data, settings: $state.snapshot(settings) }, null, 1)], { type: 'application/json' });
@@ -44,7 +44,7 @@
     a.download = name;
     a.click();
     URL.revokeObjectURL(url);
-    dataNote = `BeepBeep has prepared ${name}. Check your downloads.`;
+    dataNote = `Your backup ${name} is ready. Check your downloads.`;
   }
 
   async function importData(e: Event) {
@@ -58,7 +58,7 @@
     try {
       data = JSON.parse(await file.text());
     } catch {
-      dataNote = 'That file is not a BeepBeep export. Nothing was changed.';
+      dataNote = "That isn't a BeepBeep export file. Nothing was changed.";
       return;
     }
     try {
@@ -88,7 +88,7 @@
   function importFailed(err: unknown) {
     // The file's own problems come with a plain message; anything else is the browser's storage.
     const msg = (err as Error).message ?? '';
-    dataNote = msg.endsWith('Nothing was changed.') ? msg : 'Import failed because browser storage is unavailable. Nothing was changed.';
+    dataNote = msg.endsWith('Nothing was changed.') ? msg : 'Your browser blocked storage access, so nothing was imported.';
   }
 
   function cancelImport() {
@@ -121,14 +121,14 @@
       await clearAll();
       dataNote = 'Your progress was deleted.';
     } catch {
-      dataNote = 'Progress could not be deleted because browser storage is unavailable.';
+      dataNote = "Your browser blocked storage access, so your progress couldn't be deleted.";
     }
   }
 
   let versionNote = $state('');
   async function freshReload() {
     versionNote = 'Loading the latest version.';
-    if ((await reloadFresh()) === 'offline') versionNote = "You're offline. Connect to the internet before reloading so the app can fetch a fresh copy.";
+    if ((await reloadFresh()) === 'offline') versionNote = "You're offline. Connect to the internet first so the app can load a fresh copy.";
   }
 
   function resetAll() {
@@ -209,8 +209,9 @@
       <label><span class="label">SKCC (Straight Key Century Club) member number (optional)</span><input id="you-skcc" class="mono" bind:value={settings.you.skcc} autocapitalize="characters" autocomplete="off" spellcheck="false" /></label>
     </div>
     <p class="muted small">
-      These details appear in QSOs (contacts between stations) and the My station option in Send drill. QTH means your
-      location; Region (state, province or country) is sent after QTH and in SKCC, SST (the K1USN slow speed contest), POTA (Parks on the Air) and SOTA (Summits on the Air) exchanges. Leave Region blank for a city-state like Singapore.
+      These details appear in QSOs (contacts between two stations) and the My station option in Send drill. QTH is your
+      town or city. Region (state, province or country) comes after it, and is also part of most club, contest and
+      portable contacts. Leave Region blank for a city-state such as Singapore.
     </p>
     <div class="field">
       <span class="label">Stations you hear</span>
@@ -244,7 +245,7 @@
       bind:checked={settings.licwStrict}
       onchange={() => (settings.licwAsked = true)}
       label="LICW strict mode"
-      detail="On the LICW track, strict mode hides rhythm drawings and the character reference. In scored copying rounds the written answers appear at the end. Live decoder shows the text after you pause. In BC1 and BC2, strict mode hides the paddle options."
+      detail="On the LICW track, strict mode hides rhythm drawings and the character reference, holds written answers until the end of scored copying rounds, shows Live decoder text only after you pause, and hides the paddle options in BC1 and BC2."
     />
     <Toggle
       bind:checked={settings.licwEnrolled}
@@ -254,7 +255,7 @@
     <Toggle
       bind:checked={settings.autoNext}
       label="Go on after a right answer"
-      detail="In Copy drill and Callsign and word sprint, the next one plays about 1 second after a right answer, and after a miss the drill waits for Next. In LICW strict mode the next one always follows, right or wrong."
+      detail="In Copy drill and Callsign and word sprint, a right answer moves on after about 1 second, while a miss waits for Next. In LICW strict mode, every prompt moves on automatically."
     />
     <Toggle
       bind:checked={settings.useCourseSpeeds}
@@ -284,9 +285,8 @@
       <Slider label="Stretch speed" bind:value={settings.stretchWpm} min={5} max={50} unit="wpm" />
     </div>
     <p class="muted small">
-      A longer session can add rounds to the steps in Today.
-      Character speed sets how fast each character sounds; overall speed adds extra space between characters. Comfort speed
-      and Stretch speed set how fast the Comfort and Stretch sessions play.
+      Character speed sets how fast each character sounds, and overall speed adds space between characters. A longer
+      session can add rounds to Today's steps. Comfort and Stretch speeds set the pace for those sessions.
     </p>
     {#if courseSpeedsInUse()}
       <p class="muted small">Your lesson sets the receive speeds. Turn off Use lesson speeds to change them.</p>
@@ -294,7 +294,7 @@
     <Toggle
       bind:checked={settings.autoTaper}
       label="Raise the overall speed automatically"
-      detail="A score of at least 85% in a full lesson round of Copy drill, Sound surfing or Head copy raises overall speed by 1 wpm, up to character speed. LICW strict mode does this even when this is off. It doesn't happen while your lesson sets the speeds."
+      detail="Scoring 85% or higher in a full Copy drill, Sound surfing or Head copy round raises overall speed by 1 wpm, up to character speed, unless your lesson sets the speeds. LICW strict mode does this even when it is off here."
     />
   </div>
 
@@ -319,9 +319,9 @@
       />
     </div>
     {#if settings.voice === 'builtin'}
-      <p class="muted small">BeepBeep plays recordings of characters and prosigns. Your device reads words aloud.</p>
+      <p class="muted small">Characters and prosigns use built-in recordings; your device voice reads words aloud.</p>
     {:else if settings.voice === 'recorded'}
-      <p class="muted small">If you haven't recorded a character, BeepBeep uses its own recording.</p>
+      <p class="muted small">Any character you haven't recorded falls back to the built-in recording.</p>
     {/if}
     {#if settings.voice === 'system' && voiceList.length}
       <label class="select">
@@ -337,7 +337,7 @@
       {#if showRecorder}<VoiceRecorder />{/if}
     {/if}
     {#if canVibrate}
-      <Toggle bind:checked={settings.vibrate} label="Vibrate" detail="On supported phones, you can feel each dit and dah during playback. This can give an answer away, so it doesn't vibrate in LICW strict mode." />
+      <Toggle bind:checked={settings.vibrate} label="Vibrate" detail="Supported phones vibrate for each dit and dah during playback. This stays off in LICW strict mode because it can give answers away." />
     {/if}
     <div class="field">
       <span class="label">Light while Morse plays</span>
@@ -352,15 +352,15 @@
       />
     </div>
     <p class="muted small">
-      A light at the top of the screen shows when the app is playing Morse. Steady stays on until the sound ends.
-      Flashing follows each dit and dah, which can give an answer away. If the light is on, it stays steady in LICW strict mode.
+      A light at the top of the screen turns on while Morse plays. Steady stays lit until the sound ends; Flashing
+      follows each dit and dah (which stays steady in LICW strict mode).
     </p>
   </div>
 
   <div class="group">
     <h2 id="set-band-conditions" tabindex="-1">Band conditions</h2>
     <p class="muted small">
-      These conditions apply to the copying drills, Pocket and the QSO simulator. LICW exercises, Spot the new character,
+      These apply to receiving drills, Pocket and the QSO simulator. LICW exercises, Spot the new character,
       Hear it, send it and Learn QSOs always play without them.
     </p>
     <Segmented label="Noise" bind:value={settings.noise} options={[{ value: 0, label: 'No noise' }, { value: 1, label: 'Light' }, { value: 2, label: 'Moderate' }, { value: 3, label: 'Heavy' }]} />
@@ -395,7 +395,7 @@
         ]}
       />
     </div>
-    {#if straightOnly()}<p class="muted small">In BC1 and BC2, strict mode hides the paddle options. You can use the microphone, Touch key or Straight key on the keyboard.</p>{/if}
+    {#if straightOnly()}<p class="muted small">LICW strict mode hides the paddle options in BC1 and BC2. The microphone, Touch key and Straight key still work.</p>{/if}
     <p class="muted small">
       Touch key puts a keying pad at the bottom of the screen during sending drills and QSOs. Straight key uses Space (or
       [ and ]); paddles use [ and ] (or Z and X). A real key on a VBand USB adapter works too: left Ctrl keys a straight
@@ -405,7 +405,7 @@
     <Toggle
       bind:checked={settings.headphones}
       label="Headphones"
-      detail="With headphones, you can keep the microphone on while the other station sends during a QSO (a contact between two stations). Turn this off when using speakers."
+      detail="Keep the microphone open while the other station sends during a QSO. Turn this off if you use speakers."
     />
     <Slider label="Your turn ends after" bind:value={settings.overTimeout} min={1.5} max={6} step={0.5} unit="seconds of silence" />
     <div class="field">
@@ -424,13 +424,13 @@
     <Toggle
       bind:checked={settings.keepSends}
       label="Keep recent sends"
-      detail="Live decoder and Send drill save the text and timing of your last 8 sends. You can replay them in Progress. No audio is saved."
+      detail="Live decoder and Send drill save the text and timing of your last 8 sends so you can replay them in Progress. No audio is saved."
     />
   </div>
 
   <div class="group">
     <h2 id="set-data" tabindex="-1">Data</h2>
-    <p class="muted small">All progress stays in this browser. Export a backup file to move it to another device. The export includes your settings and saved texts. It leaves out recorded voice clips.</p>
+    <p class="muted small">Your progress stays in this browser. Export a backup file to move your progress, settings and saved texts to another device (recorded voice clips aren't included).</p>
     <div class="row">
       <Button onclick={exportData}>Export</Button>
       <label class="file">

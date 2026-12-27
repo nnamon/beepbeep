@@ -167,7 +167,7 @@
   {#if stage === 'ready'}
     <div class="intro">
       <p class="muted">
-        Listen to one station's part of a QSO (a contact between two stations). Then answer 6 questions about what it sent.
+        Listen to one station's turn in a QSO (a contact between two stations), then answer 6 questions about what they sent.
       </p>
       <Toggle bind:checked={notesAllowed} label="Allow notes" detail="You can write up to 3 words while you listen." />
     </div>

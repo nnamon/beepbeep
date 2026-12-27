@@ -263,7 +263,7 @@
       setTimeout(() => (copied = false), 2000);
       tell(`Copied the text of the signal at ${pitch} Hz.`);
     } catch {
-      tell('The text could not be copied to the clipboard. Select it manually, or use Save all signals.');
+      tell("The text couldn't be copied. Select it manually, or use Save all signals.");
     }
   }
 
@@ -285,7 +285,7 @@
       savedUrl = null;
     }, SAVE_URL_MS);
     // The browser may still ask where to save it, or the person may say no: it is handed over, not known to be saved.
-    tell(`BeepBeep has prepared ${name}, with the time of every line. Check your downloads.`);
+    tell(`Your transcript ${name} is ready, with a time for each line. Check your downloads.`);
   }
 
   /** What Clear will remove, in a question for the browser's confirm box. */
@@ -421,7 +421,7 @@
       >{listening ? 'Stop' : 'Start'}</Button
     >
     {#if !listening && !starting && !followed}
-      <p>Connect your radio's audio to the microphone, or put your {device} near the speaker. Then press Start to read the Morse as it arrives.</p>
+      <p>Plug your radio into the microphone input, or put your {device} near the speaker, then press Start.</p>
     {/if}
   </div>
 
@@ -453,17 +453,17 @@
     <!-- Until a signal is heard: what to do, in plain text. The reading box comes with the first signal. -->
     <div class="intro">
       {#if starting}
-        <p>BeepBeep is starting the microphone. Allow access if your browser asks.</p>
+        <p>The microphone is starting. Allow access if your browser asks.</p>
       {:else if listening}
         <p>
-          BeepBeep is listening. It hasn't heard any Morse yet. If nothing appears, turn up your radio or move the {device}
+          Radio is listening, and hasn't heard any Morse yet. If nothing appears, turn up your radio or move your {device}
           closer to the speaker.
         </p>
       {/if}
       <!-- The detector's limits (detector.ts: at most 8 channels; peaks closer than findTuning.mergeHz share one). -->
       <p class="muted">
-        BeepBeep reads up to 8 signals at the same time. Signals less than 25 Hz apart count as one. Pitch is
-        shown in Hz (hertz) and speed in wpm (words per minute).
+        Radio reads up to 8 signals at once; signals less than 25 Hz apart count as one. Pitch is in Hz (hertz) and
+        speed is in wpm (words per minute).
       </p>
       {#if devices.length > 1}
         {#if listening && !changing}
@@ -473,8 +473,7 @@
         {/if}
       {:else if !listening}
         <p class="muted small">
-          If your radio is plugged in by cable, press Start first. When more than one audio input is available, use Change
-          device to pick the cable input.
+          If your radio is plugged in by cable, press Start first, then use Change device to pick the cable input.
         </p>
       {/if}
     </div>
@@ -501,7 +500,7 @@
           <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
           <div class="box text-{settings.radioText}" class:reading={!stick} bind:this={box} onscroll={onScroll} tabindex="0" role="region" aria-label={`Text from the signal at ${Math.round(followed.pitch)} Hz`}>
             {#if !followed.text && !followed.pending}
-              <p class="none">BeepBeep has not read any text at this pitch yet.</p>
+              <p class="none">No text has been read at this pitch yet.</p>
             {:else}
               {#each view.lines as line, i (i)}
                 {#if i < view.lines.length - 1}
@@ -532,7 +531,7 @@
         <p class="small muted">
           {chosen === null
             ? 'Choose a signal to read its text.'
-            : 'BeepBeep is following your choice.'}
+            : 'You are following a chosen signal.'}
         </p>
         </div>
         {#if others.length}
@@ -563,7 +562,7 @@
             {/each}
           </ul>
         {:else}
-          <p class="muted">BeepBeep hasn't heard another signal yet.</p>
+          <p class="muted">No other signals have been heard yet.</p>
         {/if}
         {#if unlisted}
           <p class="small muted">
@@ -580,10 +579,10 @@
         <details class="small about">
           <summary>About Radio</summary>
           <p class="muted">
-          BeepBeep follows the signal that is sending. It keeps the same signal while you scroll back. Pitch is in Hz,
-          speed is in wpm (words per minute). Strength (strong, fair or weak) tells you how far the signal rises above the
-          background noise. Quiet means nothing has been heard for 30 seconds, and a dotted box marks a character BeepBeep couldn't read. Copied and saved text has ○ there. The last word can
-          change while BeepBeep is still reading it.
+          Radio follows whichever signal is sending, and stays on the same signal while you scroll back. Pitch is in Hz,
+          speed is in wpm (words per minute), and strength (strong, fair or weak) shows how far a signal rises above the
+          noise. A signal turns quiet after 30 seconds of silence. A dotted box marks an unreadable character (copied
+          and saved text uses ○), and the last word may still change while it is being read.
           </p>
         </details>
       </section>

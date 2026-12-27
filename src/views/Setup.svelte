@@ -177,7 +177,7 @@
     if (!marks) {
       calNote = mic
         ? "The microphone didn't pick up a clear tone. Turn up the sound from your key or move the microphone closer."
-        : "BeepBeep didn't detect any keying. Hold the key down for each dit and dah.";
+        : 'No keying was detected. Hold the key down for each dit and dah.';
     } else if (vs >= 2 && (!mic || marks <= vs * 4 + 2)) {
       settings.sendWpm = Math.round(wpm);
       calGood = true;
@@ -185,7 +185,7 @@
       const gaps = inner !== null && inner >= 1.8 ? ` The gaps inside your letters are ${inner.toFixed(1)} dits long; the standard is 1.` : '';
       calNote = `BeepBeep read ${vs} Vs at ${Math.round(wpm)} wpm${where} and saved that as your sending speed.${gaps}`;
     } else if (mic && marks > (vs || 3) * 4 + 2) {
-      calNote = 'The tone is breaking up. Turn down the sound from your key or move the microphone.';
+      calNote = 'The tone is breaking up. Turn your key's volume down a little, or move the microphone further away.';
     } else {
       calNote = `BeepBeep read ${calText || 'nothing clear'}. V is 3 dits and a dah. Keep the gaps inside each V shorter than the gaps between one V and the next.`;
     }
@@ -208,9 +208,9 @@
     const rise = Math.round(median(calLevels.rise));
     if (good) {
       settings.squelchDb = Math.max(9, Math.min(20, Math.round(rise / 2)));
-      calLevelNote = `The tone is ${rise} dB above the room noise. BeepBeep now ignores sounds less than ${settings.squelchDb} dB above the room noise.`;
+      calLevelNote = `Your tone is ${rise} dB above room noise, so sounds quieter than ${settings.squelchDb} dB above the room will be ignored.`;
     } else {
-      calLevelNote = `The tone is ${rise} dB above the room noise. The squelch (the limit below which sounds are ignored) ${settings.squelchDb ? `stayed at ${settings.squelchDb} dB` : 'did not change'}.`;
+      calLevelNote = `Your tone is ${rise} dB above room noise. Squelch (sounds quieter than this are ignored) ${settings.squelchDb ? `stayed at ${settings.squelchDb} dB` : 'did not change'}.`;
     }
     if (rise < 15) calLevelNote += ' The tone is faint. Turn up the sound from your key or move the microphone closer.';
     engine.command({ type: 'squelch', db: settings.squelchDb });
@@ -310,7 +310,7 @@
     </p>
   {/if}
   {#if straightOnly()}
-    <p class="muted">In BC1 and BC2, strict mode hides the paddle options. You can use the microphone, Touch key or Straight key on the keyboard.</p>
+    <p class="muted">LICW strict mode hides the paddle options in BC1 and BC2. The microphone, Touch key and Straight key still work.</p>
   {/if}
 
   {#if settings.input === 'mic'}
@@ -355,7 +355,7 @@
     {#if !signal.micOn}
       <div class="block">
         <h2>Your tone</h2>
-        <p class="spec waiting muted">Your key's sound and its pitch show here when the microphone is on.</p>
+        <p class="spec waiting muted">Your key's tone and pitch appear here once the microphone is on.</p>
       </div>
     {:else}
       <div class="block">
@@ -400,12 +400,12 @@
           {/if}
         </div>
         <p class="muted small">
-          Press the graph at your key's pitch, or send a few Vs and pin the pitch BeepBeep hears. If you keep sending at a different pitch, BeepBeep can move to it.
+          Press the graph at your key's pitch, or send a few Vs and pin the pitch BeepBeep hears. If your pitch changes later, BeepBeep can still follow it.
         </p>
         <div class="row between">
           <p class="muted small">
-            The input level is {Math.round(signal.level)} dB (decibels). The tone is {Math.round(signal.snr)} dB above the room noise.{#if settings.squelchDb}
-              BeepBeep ignores sounds less than {settings.squelchDb} dB above the room noise. Calibrating set this limit (the squelch).{/if}
+            The input is at {Math.round(signal.level)} dB (decibels), with the tone {Math.round(signal.snr)} dB above room noise.{#if settings.squelchDb}
+              Calibration set squelch to {settings.squelchDb} dB, so quieter sounds are ignored.{/if}
           </p>
           {#if settings.squelchDb}<Button kind="quiet" onclick={clearSquelch}>Clear squelch</Button>{/if}
         </div>
@@ -436,7 +436,7 @@
     {#if calPin}
       <div class="row">
         <Button kind="primary" onclick={() => { pin(calPin); calPin = null; }}>Pin {calPin} Hz</Button>
-        <span class="muted small">Pin this pitch so BeepBeep listens near it first.</span>
+        <span class="muted small">Pin this pitch and BeepBeep listens near it first.</span>
       </div>
     {/if}
     <div class="row">

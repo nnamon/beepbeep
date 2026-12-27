@@ -106,7 +106,7 @@
 
   const MODES = $derived([
     { group: 'Listen and recognise', items: [
-      { id: 'familiarity', name: 'Spot the new character', text: 'Listen to a new sound 3 times. Then tap whenever you hear it.' },
+      { id: 'familiarity', name: 'Spot the new character', text: 'Hear a new sound 3 times, then tap whenever it comes up.' },
       { id: 'pair', name: 'Tell two apart', text: 'Choose which of 2 characters you heard.' },
       { id: 'ttr', name: 'Time to recognise (TTR)', text: 'Type each character before the time runs out.' },
       { id: 'head-copy', name: 'Head copy', text: 'Listen to a station, then answer 6 questions. You can take short notes.' },
@@ -117,14 +117,14 @@
       { id: 'qso', name: 'QSO simulator', text: 'Practise a whole contact. The other station answers what you send.', href: href('qso') },
     ] },
     { group: 'Copy', items: [
-      { id: 'copy', name: 'Copy drill', text: "Practise with your lesson's characters or your own text. Type what you hear." },
-      { id: 'ifr', name: 'Sound surfing', text: "Listen and type as the Morse plays. The stream doesn't stop if you miss a character." },
-      { id: 'sprint', name: 'Callsign and word sprint', text: 'Type each callsign or word. The speed rises after a right answer and falls after a miss.' },
+      { id: 'copy', name: 'Copy drill', text: "Type what you hear, using your lesson's characters or your own text." },
+      { id: 'ifr', name: 'Sound surfing', text: 'Type a steady stream of Morse that keeps going if you miss a character.' },
+      { id: 'sprint', name: 'Callsign and word sprint', text: 'Type callsigns or words as the speed rises after each right answer and drops after a miss.' },
       { id: 'comfort', name: 'Comfort session', text: `Copy a round at your comfort speed, ${settings.comfortWpm} wpm.`, href: href('practice', 'copy', 'comfort') },
       { id: 'stretch', name: 'Stretch session', text: `Copy a round at your stretch speed, ${settings.stretchWpm} wpm.`, href: href('practice', 'copy', 'stretch') },
     ] },
     { group: 'Send', items: [
-      { id: 'live', name: 'Live decoder', text: strict() ? 'Send any text. BeepBeep writes down what it hears after you pause.' : 'Send any text. BeepBeep writes down what it hears.' },
+      { id: 'live', name: 'Live decoder', text: strict() ? 'Send anything you like and see what BeepBeep read after you pause.' : 'Send anything you like and watch what BeepBeep reads.' },
       { id: 'send', name: 'Send drill', text: 'Send the text on screen and compare it with what BeepBeep reads.' },
     ] },
   ]);
@@ -174,10 +174,9 @@
         <div class="ask" role="group" aria-labelledby="ask-h">
           <h2 id="ask-h">LICW strict mode</h2>
           <p class="muted">
-            Strict mode hides rhythm drawings and the character reference. In copying rounds the written answers appear at
-            the end, and your sending is shown after you pause. In BC1 and BC2, strict mode hides the paddle
-            options. You can use the microphone, Touch key or Straight key on the keyboard. You can turn strict mode on or off
-            in Settings.
+            Strict mode hides rhythm drawings and the character reference, holds written answers until the end of copying
+            rounds, shows your sending only after you pause, and hides the paddle options in BC1 and BC2. You can change
+            this any time in Settings.
           </p>
           <div class="ask-actions">
             <Button kind="primary" onclick={() => { settings.licwStrict = true; settings.licwAsked = true; }}>Turn on</Button>

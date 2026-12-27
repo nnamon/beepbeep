@@ -29,7 +29,7 @@
 
   const FIRST = [
     { name: 'Learn your first characters', what: 'Choose a lesson, hear its new characters and copy them.', to: ['practice'], go: 'Open Practice' },
-    { name: 'Practise sending', what: 'Send short words with your key, the touch key or the space bar, and see what BeepBeep read.', to: ['practice', 'send'], go: 'Open Send drill' },
+    { name: 'Practise sending', what: 'Send short words with your key, the touch key or the space bar, and see what BeepBeep reads.', to: ['practice', 'send'], go: 'Open Send drill' },
     { name: 'Learn how to make a contact', what: 'Work through a contact with another station, one reply at a time.', to: ['qso', 'learn'], go: 'Open Learn QSOs' },
   ];
 
@@ -42,7 +42,7 @@
     { word: 'DE', what: 'DE means "from". It goes before your callsign.' },
     { word: 'QTH', what: 'QTH means location.' },
     { word: 'RST', what: 'An RST report gives 3 figures for readability, strength and tone. 599 is the highest report.' },
-    { word: 'prosign', what: 'A prosign joins letters into one character. BeepBeep draws a line over them.' },
+    { word: 'prosign', what: 'A prosign sends 2 letters as 1 character, with no gap between them. It appears with a line over it.' },
   ];
 
   const START = [
@@ -52,7 +52,7 @@
     { when: 'A computer and no key', go: 'Setup', to: ['setup'], what: 'Hold Space to send with a straight key on the keyboard, or use [ and ] (or Z and X) as paddles.' },
     { when: 'A key and a VBand USB adapter', go: 'Setup', to: ['setup'], what: 'A VBand USB adapter plugs a real straight key or paddles into a computer as keyboard keys. Plug it in, then pick Straight key or Paddles A or B in Setup. Left Ctrl works the straight key or dit paddle; right Ctrl works the dah paddle.' },
     { when: 'Enough characters for a contact', go: 'QSO', to: ['qso'], what: 'Choose a kind of contact. A simulated station answers what you send.' },
-    { when: 'A radio to listen to', go: 'Radio', to: ['radio'], what: "Run your radio's audio into the microphone, or put your device near its speaker, and press Start to decode live." },
+    { when: 'A radio to listen to', go: 'Radio', to: ['radio'], what: "Plug your radio into the microphone input, or put your device near its speaker, then press Start." },
   ];
 
   const AREAS = [
@@ -63,15 +63,15 @@
     {
       name: 'Radio',
       to: ['radio'],
-      what: 'Radio decodes Morse off a real radio. It reads up to 8 signals at the same time. The signal you follow shows in large text and the rest are listed by pitch. Copy any signal or save a timestamped .txt transcript.',
+      what: 'Decode Morse off a real radio, up to 8 signals at once. The signal you follow appears in large type, and the rest sit in a list by pitch. You can copy any signal or save a timestamped .txt file.',
     },
     { name: 'Settings', to: ['settings'], what: 'Change your speeds, the pitch, spoken answers, band conditions and how you key, and back up your progress.' },
-    { name: 'Signal bar', to: ['setup'], what: 'The signal bar shows your input. With the microphone on, it also shows the pitch. Press it to open Setup.' },
+    { name: 'Signal bar', to: ['setup'], what: 'This bar shows your current input, and the tone pitch when the microphone is on. Press it to open Setup.' },
   ];
 
   const WRONG = [
     { name: 'I cannot hear the Morse', to: ['settings'], what: 'Under Sound in Settings, press Play a test tone, then raise the volume there and on your device.' },
-    { name: 'The microphone cannot hear my key', to: ['setup'], what: 'In Setup, start the microphone and move it closer to the key. The input level rises when it hears the tone. Test your input shows what BeepBeep reads.' },
+    { name: 'The microphone cannot hear my key', to: ['setup'], what: 'In Setup, start the microphone and move it closer to the speaker or buzzer your key sounds through. Check that the input level rises when you key, then try Test your input.' },
     { name: 'I cannot find a character', to: ['practice', 'lessons'], what: 'In All lessons, type it under Find a character to see which lesson adds it.' },
   ];
 
@@ -137,11 +137,11 @@
     <h2 id="guide-lessons" tabindex="-1">Lessons</h2>
     <ul>
       <li>Pressing Start on Practice opens the first step of today's checklist. As you finish each step, a button above the drill takes you to the next one.</li>
-      <li>Most drills use your lesson's characters. Some use full contacts or your own text. Move between lessons with the arrows on Practice or Pocket, or open All lessons to pick one directly.</li>
-      <li>A full Copy drill round with your lesson's characters, or a full Pocket Characters round, can suggest the next lesson. You need at least 90% on the Koch course and 80% on the LICW track.</li>
+      <li>Most drills use your lesson's characters, while QSOs use full contacts and some drills take your own text. Switch lessons with the arrows on Practice or Pocket, or pick any lesson in All lessons.</li>
+      <li>Score at least 90% on Koch, or 80% on LICW, in a full Copy drill or Pocket Characters round to be offered the next lesson.</li>
       <li>Koch lessons add 1 character at a time, starting with 2. LICW lessons add up to 3 characters at a time across BC1 and BC2. If you are in an LICW class, turn on In an LICW class in Settings to start the carousel where you joined.</li>
       <li>On the LICW track, Practice lists the syllabus exercises for BC1 through ADV 3, TTR+ and OverLearn, each with short instructions. Any exercise can also play your own pasted text or a .txt file.</li>
-      <li>LICW strict mode (in Settings) hides rhythm drawings and the character reference. In scored copying rounds the written answers appear at the end. Live decoder shows the text after you pause. In BC1 and BC2, strict mode hides the paddle options. You can use the microphone, Touch key or Straight key on the keyboard.</li>
+      <li>LICW strict mode (in Settings) hides rhythm drawings and the character reference, holds written answers until the end of scored copying rounds, shows Live decoder text only after you pause, and hides the paddle options in BC1 and BC2.</li>
     </ul>
     {@render up()}
   </div>
@@ -163,13 +163,13 @@
   <div class="block">
     <h2 id="guide-keys" tabindex="-1">Keys</h2>
     <ul>
-      <li><span class="mono">Enter</span> starts a drill. <span class="mono">Esc</span> stops a running drill (or finishes early in Copy drill, Callsign and word sprint and Pocket), and leaves it otherwise.</li>
-      <li>On Radio, <span class="mono">Enter</span> starts listening, <span class="mono">Esc</span> stops it, and the arrow keys move through the signal list.</li>
+      <li><span class="mono">Enter</span> starts a drill. <span class="mono">Esc</span> stops a running drill (keeping your score so far where the drill is scored), or leaves the drill when nothing is running.</li>
+      <li>On Radio, <span class="mono">Enter</span> starts listening, <span class="mono">Esc</span> stops it, and the arrow keys move through Other signals once focus is in that list.</li>
       <li><span class="mono">Alt + ↑</span> and <span class="mono">Alt + ↓</span> change your character speed, unless your lesson sets it.</li>
       <li>On a computer, <span class="mono">?</span> opens the list of shortcuts while no drill is running. <button type="button" class="open" onclick={() => (shortcuts.open = true)}>Show keyboard shortcuts</button></li>
       <li><span class="mono">Alt + R</span> replays the sound while you type an answer in Copy drill, Callsign and word sprint or Pocket.</li>
       <li>On a phone or tablet, use the controls in each drill. You can change speeds in Practice or Settings.</li>
-      <li>On iPhone and iPad, tap Turn sound on to check that you can hear a sound. You may hear Morse even when the silent switch is on.</li>
+      <li>On iPhone and iPad, tap Turn sound on to hear a test sound. Morse may play even with the silent switch on.</li>
     </ul>
     {@render up()}
   </div>

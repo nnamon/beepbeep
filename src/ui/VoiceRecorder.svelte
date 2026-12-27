@@ -61,7 +61,7 @@
 </script>
 
 <div class="rec">
-  <p class="muted small">Press Record and say just the name, like "{spoken('K')}" or "{spoken('<AR>')}". Each clip records for 1.4 seconds.</p>
+  <p class="muted small">Press Record and say only the name, such as "{spoken('K')}" or "{spoken('<AR>')}". Each clip runs for 1.4 seconds.</p>
   {#if error}<p class="small">{error}</p>{/if}
   <ul>
     {#each TOKENS as t (t)}
