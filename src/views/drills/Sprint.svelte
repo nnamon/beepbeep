@@ -1,21 +1,20 @@
 <script lang="ts">
   // Callsign and word sprint: speed rises 2 wpm after each right answer and
   // falls 2 after a miss. Callsigns and words use only your lesson's characters.
-  import { againKind } from '../../lib/state/today.svelte';
-  import { onDestroy } from 'svelte';
+  import { onDestroy, onMount } from 'svelte';
   import DrillFrame, { upright } from '../../ui/DrillFrame.svelte';
   import Display from '../../ui/Display.svelte';
-  import Readout from '../../ui/Readout.svelte';
+  import RoundEnd from '../../ui/RoundEnd.svelte';
   import Button from '../../ui/Button.svelte';
   import Segmented from '../../ui/Segmented.svelte';
   import Keyboard, { keysDrawn } from '../../ui/Keyboard.svelte';
   import Typed from '../../ui/Typed.svelte';
   import { practiceClock } from '../../lib/util/clock';
-  import Correction from '../../ui/Correction.svelte';
+  import { whenHidden } from '../../lib/util/hidden';
   import RhythmView from '../../ui/RhythmView.svelte';
   import { follow, played } from '../../lib/audio/sounding.svelte';
   import { buildSchedule } from '../../lib/morse/schedule';
-  import Misses from '../../ui/Misses.svelte';
+  import Icon from '../../ui/Icon.svelte';
   import { href } from '../../lib/state/router.svelte';
   import Compare from '../../ui/Compare.svelte';
   import { engine } from '../../lib/audio/engine';
@@ -37,7 +36,7 @@
   signal.receiving = true;
 
   let material = $state<'callsigns' | 'words'>('callsigns');
-  let stage = $state<'ready' | 'playing' | 'typing' | 'shown' | 'done'>('ready');
+  let stage = $state<'ready' | 'playing' | 'typing' | 'paused' | 'shown' | 'done'>('ready');
   let wpm = $state(receiveSpeeds().charWpm);
   let n = $state(0);
   let item = $state('');
@@ -154,6 +153,26 @@
     await play(turn);
   }
 
+  /** Stands still until Resume, which plays the same one again. What you typed so far stays. */
+  function pause() {
+    if (brief) {
+      going++;
+      brief = false;
+    } else if (stage === 'playing' || stage === 'typing') {
+      playing++;
+      engine.stopAll();
+      early = false;
+      stage = 'paused';
+    } else return;
+    clock.pause();
+  }
+  async function resume() {
+    if (stage !== 'paused') return;
+    clock.touch();
+    await play(turn);
+  }
+  onMount(() => whenHidden(pause));
+
   /** The same characters with more room between them. */
   async function slower() {
     if (!last) return;
@@ -193,7 +212,7 @@
   });
 
   /** On a computer that types its answers, Replay and Finish now sit in one row with Done. */
-  const inline = $derived(!keysDrawn() && (stage === 'playing' || stage === 'typing' || brief));
+  const inline = $derived(!keysDrawn() && (stage === 'playing' || stage === 'typing' || stage === 'paused' || brief));
   const top = $derived(Math.max(0, ...log.filter((l) => l.ok).map((l) => l.wpm)));
   const last = $derived(log[log.length - 1]);
   const missed = $derived(log.filter((l) => !l.ok));
@@ -217,7 +236,8 @@
 {#snippet speed()}<div class="speed"><h2>Speed</h2><SpeedSteps overall={false} /></div>{/snippet}
 
 {#snippet controls()}
-  <Button onclick={replay} hint="Alt+R">Replay</Button>
+  {#if stage === 'paused'}<Button kind="primary" onclick={resume} hint="Enter">Resume</Button>
+  {:else}<Button onclick={replay} hint="Alt+R">Replay</Button><Button onclick={pause}>Pause</Button>{/if}
   {#if log.length}<Button kind="quiet" onclick={finishEarly} hint="Esc">Finish now</Button>{/if}
 {/snippet}
 
@@ -244,31 +264,41 @@
       {/if}
     {/if}
   {:else if stage === 'done'}
-    <Readout
-      big
+    {#snippet notes()}
+      {#if log.length < total}<p>You answered {log.length} of {total} {kind}s.</p>
+      {:else if repeat}<p>You repeated the {kind}s you missed at their original speeds.</p>{/if}
+    {/snippet}
+    {#snippet review()}
+      <ul class="list">
+        <li class="heads" aria-hidden="true"><span>wpm</span><span>Sent</span><span>You typed</span></li>
+        {#each log as l, k (k)}
+          <li class={l.ok ? 'right' : 'wrong'}><span class="num muted">{l.wpm}</span><span class="mono">{l.item}</span><span class="muted mono">{l.got || 'nothing'}</span>{#if !l.ok}<button type="button" class="hear" onclick={() => (engine.stopAll(), void playCw(l.item, { charWpm: l.wpm, effectiveWpm: l.wpm, plain: true }))} aria-label="Hear it again: {textTokens(l.item).join(' ')}"><Icon name="play" size={14} /> Hear it</button>{/if}</li>
+        {/each}
+      </ul>
+    {/snippet}
+    <RoundEnd
       items={[
         { label: 'Top speed copied', value: top || 'none', unit: top ? 'wpm' : '' },
-        { label: 'Copied', value: `${log.filter((l) => l.ok).length} of ${log.length}` },
+        { label: 'Copied', value: `${log.length - missed.length} of ${log.length}` },
       ]}
+      rows={log.map((l) => ({ want: l.item, got: l.got }))}
+      partial={log.length < total}
+      again={{ label: 'Another round', onclick: () => void start() }}
+      more={missed.length ? [{ label: missed.length === 1 ? `Repeat the missed ${kind}` : `Repeat ${missed.length} missed ${kind}s`, onclick: () => void start(shuffle(rng, missed.map((l) => ({ item: l.item, wpm: l.wpm })))) }] : []}
+      {notes}
+      {review}
+      missed={missed.length > 0}
     />
-    {#if repeat}<p class="muted">You repeated the {kind}s you missed at their original speeds.</p>
-    {:else if log.length < ROUND}<p class="muted">You answered {log.length} of {ROUND} {kind}s.</p>{/if}
-    <Correction rows={log.map((l) => ({ want: l.item, got: l.got }))} />
-    <Misses misses={log.filter((l) => !l.ok).map((l) => ({ want: l.item, got: l.got, charWpm: l.wpm }))} />
-    <ul class="list">
-      <li class="heads" aria-hidden="true"><span>wpm</span><span>Sent</span><span>You typed</span></li>
-      {#each log as l, k (k)}
-        <li class={l.ok ? 'right' : 'wrong'}><span class="num muted">{l.wpm}</span><span class="mono">{l.item}</span><span class="muted mono">{l.got || 'nothing'}</span></li>
-      {/each}
-    </ul>
   {:else}
     <div class="row grow" aria-live="polite">
       {#if stage === 'shown' && last}
-        <Display label={last.ok ? 'Right' : 'Missed'} tone={last.ok ? 'ok' : 'miss'} meta="{last.wpm} wpm">
+        <Display sweep={brief ? GO_ON : 0} label={last.ok ? 'Right' : 'Missed'} tone={last.ok ? 'ok' : 'miss'} meta="{last.wpm} wpm">
           <Compare want={last.item} got={last.got} />
           <p class="muted">{n >= total ? `You have answered all ${total} ${kind}s.` : repeat ? `The next one plays at ${repeat[n].wpm} wpm.` : wpm === last.wpm ? `The next one stays at ${wpm} wpm.` : `The next one plays at ${wpm} wpm.`}</p>
           {#snippet foot()}{#if drawn}<RhythmView rows={[{ label: '', marks: drawn.marks, chars: drawn.chars, tone: 'rx', missed: off, played: played('sprint') }]} labelWidth={0} height={14} unit={1.2 / last!.wpm} center />{/if}{/snippet}
         </Display>
+      {:else if stage === 'paused'}
+        <Display label="Paused" meta="{wpm} wpm"><p class="cue still">Paused</p><p class="muted">Press Resume to hear it again.</p></Display>
       {:else}
         <Display label={early ? 'Answer entered' : stage === 'playing' ? 'Receiving' : 'Type what you heard'} tone="rx" live={stage === 'playing'} meta="{wpm} wpm">
           {#if stage === 'playing' && !typed.length}<p class="cue">Listen</p>{:else}<Typed {typed} />{/if}
@@ -276,19 +306,20 @@
         </Display>
       {/if}
     </div>
-    {#if stage !== 'shown' || brief}<Keyboard {onkey} disabled={stage === 'shown'} showSpace={false} go={typed.length > 0} keys={currentLevel().known} actions={inline ? controls : undefined} />{/if}
+    {#if stage !== 'shown' || brief}<Keyboard {onkey} disabled={stage === 'shown' || stage === 'paused'} showSpace={false} go={typed.length > 0} keys={currentLevel().known} actions={inline ? controls : undefined} />{/if}
   {/if}
 
   {#snippet footer()}
     {#if inline}<!-- In one row with Done. -->
     {:else if stage !== 'ready' && stage !== 'done'}
       {#if stage === 'shown' && !brief}<Button kind="primary" onclick={next} hint="Enter">Next</Button>{/if}
-      <Button onclick={replay} hint={stage === 'shown' ? 'R' : 'Alt+R'}>Replay</Button>
+      {#if stage === 'paused'}<Button kind="primary" onclick={resume} hint="Enter">Resume</Button>
+      {:else}<Button onclick={replay} hint={stage === 'shown' ? 'R' : 'Alt+R'}>Replay</Button>{/if}
+      {#if stage === 'playing' || stage === 'typing' || brief}<Button onclick={pause}>Pause</Button>{/if}
       {#if stage === 'shown' && !brief && last && !last.ok}<Button onclick={slower}>Hear it slower</Button>{/if}
       {#if log.length && !upright.current}<Button kind="quiet" onclick={finishEarly} hint="Esc">Finish now</Button>{/if}
-    {:else}
-      {#if !tooFew}<Button kind={stage === 'done' ? againKind() : 'primary'} onclick={() => start()} hint="Enter">{stage === 'done' ? 'Again' : 'Start'}</Button>{/if}
-      {#if stage === 'done' && missed.length}<Button onclick={() => start(shuffle(rng, missed.map((l) => ({ item: l.item, wpm: l.wpm }))))}>{missed.length === 1 ? `Repeat the missed ${kind}` : `Repeat ${missed.length} missed ${kind}s`}</Button>{/if}
+    {:else if stage === 'ready'}
+      {#if !tooFew}<Button kind="primary" onclick={() => start()} hint="Enter">Start</Button>{/if}
     {/if}
   {/snippet}
 </DrillFrame>
@@ -303,9 +334,12 @@
     } else if (e.altKey && e.code === 'KeyR' && (stage === 'playing' || stage === 'typing')) {
       e.preventDefault();
       if (!e.repeat) void replay();
-    } else if (e.key === 'Enter' && (stage === 'ready' || stage === 'done') && !forControl(e)) {
+    } else if (e.key === 'Enter' && stage === 'ready' && !forControl(e)) {
       e.preventDefault();
       void start();
+    } else if (e.key === 'Enter' && stage === 'paused' && !e.repeat && !forControl(e)) {
+      e.preventDefault();
+      void resume();
     } else if (stage === 'shown' && !e.repeat && !forControl(e) && !e.metaKey && !e.ctrlKey && !e.altKey) {
       if (e.key === 'Enter') {
         e.preventDefault();
@@ -337,7 +371,8 @@
 
   .list li {
     display: grid;
-    grid-template-columns: 4ch 1fr 1fr;
+    grid-template-columns: 4ch 1fr 1fr 5em;
+    align-items: center;
     gap: var(--s-1);
     border-bottom: var(--hairline) solid var(--line);
     padding: var(--s-1) 0;
@@ -358,6 +393,24 @@
     color: var(--rx);
     font-size: var(--size-big);
     font-weight: var(--weight-strong);
+  }
+
+  .still {
+    color: var(--muted);
+  }
+
+  .hear {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3em;
+    min-height: var(--target-min);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font-size: var(--size-s);
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 
   .right span:nth-child(2) {

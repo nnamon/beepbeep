@@ -40,7 +40,7 @@
   import type { DecodedChar } from '../../lib/decoder/decoder';
 
   import { follow, sounding } from '../../lib/audio/sounding.svelte';
-  import { againKind } from '../../lib/state/today.svelte';
+  import RoundEnd from '../../ui/RoundEnd.svelte';
   import { route } from '../../lib/state/router.svelte';
   import { decodePart } from '../../lib/util/path';
   import { nameOf } from '../../lib/train/compare';
@@ -431,18 +431,19 @@
       <InputHelp />
     </div>
   {:else if stage === 'done'}
-    <Readout
-      big
+    {#snippet review()}{#if lastFist}<div class="timing"><FistPanel report={lastFist} note={oneNote(lastFist, [], settings.sendTolerance)} /></div>{/if}{/snippet}
+    <RoundEnd
       items={[
         { label: n === 1 ? 'Text sent' : 'Texts sent', value: n },
         { label: 'Characters matched', value: tokenTotal ? `${Math.round((correctTotal / tokenTotal) * 100)}%` : 'no data yet', tone: tokenTotal && correctTotal / tokenTotal >= 0.9 ? 'ok' : '' },
         { label: 'Your last speed', value: lastFist ? Math.round(lastFist.wpm) : 'not measured', unit: lastFist ? 'wpm' : '' },
       ]}
+      again={{ label: 'Send more', onclick: () => void begin() }}
+      more={[{ label: 'Change options', onclick: reset }]}
+      review={lastFist ? review : undefined}
+      reviewLabel="Timing of your last send"
+      missed
     />
-    {#if lastFist}
-      <h2 class="last">Timing of your last send</h2>
-      <div class="timing"><FistPanel report={lastFist} note={oneNote(lastFist, [], settings.sendTolerance)} /></div>
-    {/if}
   {:else if stage === 'sending'}
     <div class="block">
       {#snippet tape()}
@@ -490,10 +491,7 @@
     {:else if stage === 'sending'}
       <Button kind="primary" onclick={finish} hint="Enter">Done</Button>
       {#if !upright.current}<Button kind="quiet" onclick={stop} hint="Esc">Stop</Button>{/if}
-    {:else if stage === 'done'}
-      <Button kind={againKind()} onclick={() => begin()} hint="Enter">Send more</Button>
-      <Button onclick={reset}>Change options</Button>
-    {:else}
+    {:else if stage === 'review'}
       <Button kind="primary" onclick={() => begin()} hint="Enter">Next</Button>
       <Button onclick={() => begin(false)} hint="A">Send it again</Button>
       {#if received.trim()}<Button onclick={playBoth} hint="B">Play both</Button>{/if}
@@ -564,9 +562,6 @@
     gap: var(--s-3);
   }
 
-  .last {
-    font-size: var(--size-l);
-  }
 
   .timing {
     max-width: 480px;

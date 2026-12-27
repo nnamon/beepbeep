@@ -17,7 +17,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 const SCREENS: { name: string; route: string; start: (p: Page) => Promise<void> }[] = [
-  { name: 'Pocket round', route: 'pocket/round/characters', start: (p) => p.getByRole('button', { name: 'Start the round' }).click() },
+  { name: 'Pocket round', route: 'pocket/round/characters', start: (p) => p.getByRole('button', { name: 'Start', exact: true }).click() },
   { name: 'Copy drill', route: 'practice/copy/groups', start: (p) => p.getByRole('button', { name: /Start/ }).click() },
   { name: 'TTR drill', route: 'practice/ttr', start: (p) => p.getByRole('button', { name: /Start/ }).click() },
   { name: 'IFR', route: 'practice/ifr', start: (p) => p.getByRole('button', { name: /Start/ }).click() },
@@ -119,7 +119,7 @@ for (const phone of REVEAL_PHONES) for (const stage of ['characters', 'words', '
     const gate = page.getByRole('button', { name: 'Turn sound on' });
     if (await gate.isVisible()) await gate.click();
     await expect(gate).toBeHidden({ timeout: 10_000 });
-    await page.getByRole('button', { name: 'Start the round' }).click();
+    await page.getByRole('button', { name: 'Start', exact: true }).click();
     const kb = page.getByRole('group', { name: 'Answer keyboard' });
     await expect(kb).not.toHaveClass(/disabled/, { timeout: 20_000 });
     await kb.getByRole('button', { name: 'Q', exact: true }).click();
@@ -129,11 +129,11 @@ for (const phone of REVEAL_PHONES) for (const stage of ['characters', 'words', '
     }
     const next = page.getByRole('button', { name: /^Next/ });
     await expect(next).toBeVisible({ timeout: 10_000 });
-    await expect(page.locator('.round .under').first()).toBeVisible();
+    await expect(page.locator('.display .under').first()).toBeVisible();
     await expect(gate, 'sound is on, so the banner is gone').toBeHidden();
     await page.waitForTimeout(300);
     const m = await page.evaluate(() => {
-      const center = document.querySelector('.round .center')!;
+      const center = document.querySelector('.display')!;
       const parts = [...center.children].filter((e) => e.tagName !== 'BUTTON' && (e as HTMLElement).getClientRects().length);
       const hidden: string[] = [];
       for (const el of parts) {
@@ -374,7 +374,7 @@ const TARGETS: { route: string; settings?: Record<string, unknown>; targets: (p:
   { route: 'practice/lessons', targets: (p) => [p.getByRole('link', { name: 'Back' }), p.getByRole('button', { name: /^Lesson 2\b/ })] },
   { route: 'practice/pair', settings: { level: { koch: 'koch-14', licw: 'licw-bc1-REA' } }, targets: (p) => [p.getByRole('link', { name: 'Back' }), p.getByRole('radio').first(), p.getByRole('button', { name: 'Start' })] },
   { route: 'pocket', targets: (p) => [p.getByRole('button', { name: 'Next lesson' }), p.getByRole('link', { name: /^Custom/ })] },
-  { route: 'pocket/round/characters', targets: (p) => [p.getByRole('link', { name: 'Back to Pocket' })] },
+  { route: 'pocket/round/characters', targets: (p) => [p.getByRole('link', { name: 'Back', exact: true })] },
   { route: 'settings', targets: (p) => [p.getByRole('slider').first(), p.getByRole('radiogroup', { name: 'Theme' }).getByRole('radio', { name: 'Light' })] },
   { route: 'radio', targets: (p) => [p.getByRole('button', { name: 'Start' }), p.locator('.tabbar').getByRole('link', { name: 'Radio' })] },
 ];

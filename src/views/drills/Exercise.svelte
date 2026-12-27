@@ -1,7 +1,7 @@
 <script lang="ts">
   // One LICW exercise: the player runs its pattern of CW, voice and silence
   // over cards from your lesson or your own text, with notes on how to do it.
-  import { againKind } from '../../lib/state/today.svelte';
+  import RoundEnd from '../../ui/RoundEnd.svelte';
   import { onDestroy, onMount, untrack } from 'svelte';
   import DrillFrame from '../../ui/DrillFrame.svelte';
   import Display from '../../ui/Display.svelte';
@@ -256,7 +256,7 @@
     const role = (e.target as HTMLElement | null)?.getAttribute?.('role');
     if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && (role === 'radio' || role === 'slider')) return;
     if ((e.key === 'Enter' || e.key === ' ') && forControl(e)) return;
-    if (e.key === 'Enter' && !running && st?.phase !== 'paused' && playable) {
+    if (e.key === 'Enter' && !running && !finishedRun && st?.phase !== 'paused' && playable) {
       e.preventDefault();
       begin();
     } else if (e.key === ' ' && player && st && st.phase !== 'ready' && !finishedRun) {
@@ -345,6 +345,15 @@
           </ol>
         </div>
       {/if}
+      {#if finishedRun}
+        <RoundEnd
+          again={{ label: 'Again', onclick: () => void begin() }}
+          more={[
+            ...(ex.recipe.voice && settings.voice !== 'off' && st.phase === 'done' ? [{ label: 'Read back', onclick: () => player?.recap() }] : []),
+            { label: 'Change options', onclick: () => { stop(); st = null; } },
+          ]}
+        />
+      {/if}
     {/if}
 
     {#snippet side()}
@@ -363,11 +372,7 @@
     {#snippet footer()}
       {#if !st || st.phase === 'ready'}
         <Button kind={left ? 'secondary' : 'primary'} onclick={() => begin()} hint="Enter" disabled={!playable}>{left ? 'Start again' : 'Start'}</Button>
-      {:else if finishedRun}
-        <Button kind={againKind()} onclick={() => begin()} hint="Enter">Again</Button>
-        {#if ex.recipe.voice && settings.voice !== 'off' && st.phase === 'done'}<Button onclick={() => player?.recap()}>Read back</Button>{/if}
-        <Button kind="quiet" onclick={() => { stop(); st = null; }}>Change options</Button>
-      {:else}
+      {:else if !finishedRun}
         {#if st.phase === 'paused'}
           <Button kind="primary" onclick={() => player?.resume()} hint="Space">Resume</Button>
           {#if player?.cards[st.index]?.cw}<Button onclick={() => void player?.again()}>Repeat this line</Button>{/if}

@@ -252,6 +252,11 @@
     align-items: center;
   }
 
+  /* After a round the result has the buttons. */
+  .footer:not(:has(*)) {
+    display: none;
+  }
+
   @media (max-width: 860px) {
     .body.has-side {
       grid-template-columns: minmax(0, 1fr);

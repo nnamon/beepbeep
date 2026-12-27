@@ -141,7 +141,7 @@ const STATES: { name: string; route: string; set?: Record<string, unknown>; go: 
     name: 'pocket-asking',
     route: 'pocket/round/characters',
     go: async (page) => {
-      await page.getByRole('button', { name: 'Start the round' }).click();
+      await page.getByRole('button', { name: 'Start', exact: true }).click();
       await heard(page, 0);
     },
   },
@@ -149,12 +149,12 @@ const STATES: { name: string; route: string; set?: Record<string, unknown>; go: 
     name: 'pocket-missed',
     route: 'pocket/round/characters',
     go: async (page) => {
-      await page.getByRole('button', { name: 'Start the round' }).click();
+      await page.getByRole('button', { name: 'Start', exact: true }).click();
       const kb = page.getByRole('group', { name: 'Answer keyboard' });
       await expect(kb).not.toHaveClass(/disabled/, { timeout: 20_000 });
       await page.waitForTimeout(500);
       await page.keyboard.press('Q');
-      await expect(page.locator('.round .under').first()).toBeVisible();
+      await expect(page.locator('.display .under').first()).toBeVisible();
     },
   },
   {

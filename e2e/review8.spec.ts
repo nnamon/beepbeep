@@ -103,26 +103,26 @@ test('Time to recognise in strict mode: the time on screen is the time given', a
   await button(page, 'Start').click();
   // Nothing typed: from the 8th on the time for the next round grows, not this one's.
   await expect.poll(async () => (await cw(page)).length, { timeout: 60_000 }).toBeGreaterThan(14);
-  await expect(page.locator('.figure')).toContainText('0.50');
+  await expect(page.locator('.delay .figure')).toContainText('0.50');
   expect(await page.locator('.scale span').evaluate((e: HTMLElement) => e.style.animationDuration)).toBe('0.5s');
   await button(page, 'Stop').click();
-  await expect(page.locator('.figure')).not.toContainText('0.50');
+  await expect(page.locator('.delay .figure')).not.toContainText('0.50');
 });
 
 test('Pocket: Short combinations is called that during the round', async ({ page }) => {
   await instrument(page);
   await settings(page, LAST);
   await page.goto('./#/pocket/round/chunks');
-  await expect(page.locator('.round .top')).toContainText('Short combinations');
+  await expect(page.locator('.drill .top')).toContainText('Short combinations');
 });
 
 test('Pocket: a first lesson says which new character this is, not question 0', async ({ page }) => {
   await instrument(page);
   await settings(page, { ...BASE, level: { koch: 'koch-1', licw: 'licw-bc1-REA' } });
   await page.goto('./#/pocket/round/characters');
-  await button(page, 'Start the round').click();
+  await button(page, 'Start').click();
   await expect(page.getByText('New character 1 of 2')).toBeVisible();
-  await expect(page.locator('.round .top')).not.toContainText('/ 20');
+  await expect(page.locator('.drill .top')).not.toContainText('/ 20');
 });
 
 test('Progress: pressing Play both again starts the pair again, and the first one stops', async ({ page }) => {
@@ -147,9 +147,9 @@ test('Pocket on a computer: the display is no taller than the others', async ({ 
   await instrument(page);
   await settings(page, LAST);
   await page.goto('./#/pocket/round/words');
-  await button(page, 'Start the round').click();
-  await expect(page.getByText('Press Play to hear it again.')).toBeVisible();
-  expect((await page.locator('.well').boundingBox())!.height).toBeLessThan(420);
+  await button(page, 'Start').click();
+  await expect(page.getByText('Listen', { exact: true })).toBeVisible();
+  expect((await page.locator('.display').boundingBox())!.height).toBeLessThan(420);
 });
 
 test('Practice on a phone: All drills under Today goes to the list', async ({ page }) => {

@@ -169,7 +169,7 @@ test.describe('phone', () => {
     test(`${theme} pocket round`, async ({ page }) => {
       test.setTimeout(90_000);
       await open(page, 'pocket/round/characters', theme, { level: { koch: 'koch-14' } });
-      await page.getByRole('button', { name: 'Start the round' }).click();
+      await page.getByRole('button', { name: 'Start', exact: true }).click();
       // Answer M until it is wrong: the reveal shows both rhythms. A right answer
       // moves on to the next question by itself; a wrong one waits for Next.
       const kb = page.getByRole('group', { name: 'Answer keyboard' });

@@ -2,10 +2,9 @@
   // Tell two apart: only two characters play, in random order, and you press
   // the one you heard. After a miss both play one after the other. In LICW
   // strict mode the answers show at the end.
-  import { againKind } from '../../lib/state/today.svelte';
   import { onDestroy, onMount } from 'svelte';
   import DrillFrame, { upright } from '../../ui/DrillFrame.svelte';
-  import Readout from '../../ui/Readout.svelte';
+  import RoundEnd from '../../ui/RoundEnd.svelte';
   import Icon from '../../ui/Icon.svelte';
   import Button from '../../ui/Button.svelte';
   import Segmented from '../../ui/Segmented.svelte';
@@ -209,7 +208,8 @@
       return;
     }
     if (e.key === 'Enter') {
-      if (forControl(e)) return;
+      // With a result on screen, Enter presses its first button.
+      if (forControl(e) || (stage === 'done' && log.length)) return;
       e.preventDefault();
       if (stage === 'ready' || stage === 'done') void start();
       else if (stage === 'missed') void next();
@@ -264,12 +264,14 @@
     <p class="muted">Press either one to hear it before you start.</p>
   {:else if stage === 'done'}
     {#if log.length}
-      <Readout
-        big
+      <RoundEnd
         items={[
           { label: 'Right', value: `${total} of ${log.length}`, tone: total / log.length >= 0.9 ? 'ok' : '' },
           ...pair.map((t) => ({ label: displayToken(t), value: of(t).n ? `${of(t).right} of ${of(t).n}` : 'not played' })),
         ]}
+        partial={log.length < ROUND}
+        again={{ label: 'Another round', onclick: () => void start() }}
+        more={[{ label: 'Choose another pair', onclick: () => (stage = 'ready') }]}
       />
     {:else}
       <p>You stopped before answering any prompt, so nothing was saved.</p>
@@ -302,8 +304,7 @@
     {#if stage === 'ready'}
       <Button kind="primary" onclick={start} hint="Enter">Start</Button>
     {:else if stage === 'done'}
-      <Button kind={againKind()} onclick={start} hint="Enter">Another round</Button>
-      <Button onclick={() => (stage = 'ready')}>Choose another pair</Button>
+      {#if !log.length}<Button kind="primary" onclick={start} hint="Enter">Start again</Button><Button onclick={() => (stage = 'ready')}>Choose another pair</Button>{/if}
     {:else}
       {#if stage === 'missed'}<Button kind="primary" onclick={next} hint="Enter">Next</Button><Button onclick={() => hear(item, log[log.length - 1].got)}>Play both</Button>{:else}<Button onclick={play}>Replay</Button>{/if}
       {#if !upright.current}<Button kind="quiet" onclick={finish} hint="Esc">Stop</Button>{/if}

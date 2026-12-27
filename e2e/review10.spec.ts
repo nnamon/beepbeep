@@ -23,7 +23,7 @@ test('Time to recognise: a new round is not judged by the answers of the last on
   const before = await page.locator('.delay .figure').innerText();
   expect(before).not.toContain('0.30');
   const n = (await cw(page)).length;
-  await button(page, 'Again').click();
+  await button(page, /^(Another round|Start a full round)$/).click();
   await expect.poll(async () => (await cw(page)).length, { timeout: 30_000 }).toBeGreaterThan(n + 3);
   expect(await page.locator('.delay .figure').innerText()).toBe(before);
 });

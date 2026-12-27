@@ -2,7 +2,7 @@
   // Head copy: a station's turn in a QSO plays with nothing on screen and no
   // typing (optionally three words of notes). Afterwards, questions about what
   // was said.
-  import { againKind } from '../../lib/state/today.svelte';
+  import RoundEnd from '../../ui/RoundEnd.svelte';
   import { onDestroy } from 'svelte';
   import DrillFrame from '../../ui/DrillFrame.svelte';
   import Display from '../../ui/Display.svelte';
@@ -187,6 +187,16 @@
       </label>
     {/if}
   {:else}
+    {#if stage === 'done'}
+      {#snippet review()}<Display label="What was sent" tone="rx" align="start" tall={false}><TokenText tokens={textTokens(text).map((t) => ({ t }))} size="l" /></Display>{/snippet}
+      <RoundEnd
+        items={[{ label: 'Copied', value: `${score} of 6`, tone: score === 6 ? 'ok' : '' }]}
+        again={{ label: 'Another message', onclick: () => void start() }}
+        more={[{ label: 'Hear the whole message again', onclick: () => (engine.stopAll(), void playCw(text, at)) }]}
+        {review}
+        reviewLabel="Read the message"
+      />
+    {/if}
     <form class="qs" onsubmit={(e) => { e.preventDefault(); check(); }}>
       {#if notes}<p class="muted">Your notes: <span class="mono">{notes}</span></p>{/if}
       {#each fields as f (f.key)}
@@ -214,17 +224,11 @@
       </fieldset>
       {#if stage === 'questions'}<Button kind="primary" type="submit">Check</Button>{/if}
     </form>
-    {#if stage === 'done'}
-      <Display label="What was sent" tone="rx" meta="{score} of 6" align="start" tall={false}><TokenText tokens={textTokens(text).map((t) => ({ t }))} size="l" /></Display>
-    {/if}
   {/if}
 
   {#snippet footer()}
     {#if stage === 'playing'}<Button onclick={stop} hint="Esc">Stop</Button>{/if}
-    {#if stage === 'ready' || stage === 'done'}
-      <Button kind={stage === 'done' ? againKind() : 'primary'} onclick={start} hint="Enter">{stage === 'done' ? 'Another one' : 'Play'}</Button>
-    {/if}
-    {#if stage === 'done'}<Button onclick={() => (engine.stopAll(), void playCw(text, at))}>Hear the whole message again</Button>{/if}
+    {#if stage === 'ready'}<Button kind="primary" onclick={start} hint="Enter">Play</Button>{/if}
   {/snippet}
 </DrillFrame>
 
@@ -233,7 +237,7 @@
     if (e.key === 'Escape' && stage === 'playing') {
       e.preventDefault();
       stop();
-    } else if (e.key === 'Enter' && (stage === 'ready' || stage === 'done') && !forControl(e)) {
+    } else if (e.key === 'Enter' && stage === 'ready' && !forControl(e)) {
       e.preventDefault();
       void start();
     }

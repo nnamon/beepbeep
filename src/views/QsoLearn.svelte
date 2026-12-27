@@ -9,13 +9,12 @@
   // explains one part, plays what the other station sends or shows what you
   // send, and checks it, so you can try again until it is right. Every run
   // meets a new station.
-  import { againKind } from '../lib/state/today.svelte';
+  import RoundEnd from '../ui/RoundEnd.svelte';
   import { onDestroy, untrack } from 'svelte';
   import DrillFrame from '../ui/DrillFrame.svelte';
   import Button from '../ui/Button.svelte';
   import Display from '../ui/Display.svelte';
   import KeyTape from '../ui/KeyTape.svelte';
-  import Readout from '../ui/Readout.svelte';
   import Icon from '../ui/Icon.svelte';
   import Segmented from '../ui/Segmented.svelte';
   import TokenText, { type Tok } from '../ui/TokenText.svelte';
@@ -204,6 +203,7 @@
   // ---- Sound: one stream at a time, stopped when you leave or move on ----
   let sound: Playback | null = null;
   let soundReq = 0;
+  let sounding = $state(false);
 
   async function hear(text: string, o: PlayOpts) {
     const n = ++soundReq;
@@ -213,14 +213,19 @@
     // Pressed again, moved on or left while it was starting.
     if (n !== soundReq || gone) return pb.stop();
     sound = pb;
+    sounding = true;
     await pb.done;
-    if (sound === pb) sound = null;
+    if (sound === pb) {
+      sound = null;
+      sounding = false;
+    }
   }
 
   function silence() {
     soundReq++;
     sound?.stop();
     sound = null;
+    sounding = false;
   }
 
   // ---- Hearing the other station ----
@@ -401,7 +406,7 @@
     press(e, true);
     const t = e.target as HTMLElement | null;
     if (e.key !== 'Enter' || (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'BUTTON' || t.tagName === 'A'))) return;
-    if (lesson && ready && (!steps.length || finished)) {
+    if (lesson && ready && !steps.length) {
       e.preventDefault();
       begin();
     }
@@ -522,6 +527,7 @@
     eyebrow={steps.length && !finished ? `Step ${idx + 1} of ${steps.length}${step ? ` · ${step.title}` : ''}` : 'Learn QSOs'}
     back="qso/learn"
     running={!!steps.length && !finished}
+    progress={steps.length && !finished ? (idx + 1) / steps.length : null}
   >
     {#if !ready}
       <p class="lead">{lesson.summary}</p>
@@ -537,9 +543,15 @@
       <div class="speeds"><SpeedSteps /></div>
       <p class="muted">You can repeat a reply before moving on.</p>
     {:else if finished}
-      <Readout big items={[{ label: 'Right on the first try', value: `${firstTry} of ${checked}`, tone: firstTry === checked ? 'ok' : '' }]} />
-      <p>You finished this lesson.{settings.qsoInput === 'type' ? ' In the simulator you send your reply with a Morse key, the Touch key or the keyboard.' : ''}</p>
-      <p class="muted">Press Again to repeat the lesson with another station.</p>
+      {@const at = LESSONS.findIndex((l) => l.id === lesson.id)}
+      {#snippet notes()}<p>You finished this lesson.</p>{#if settings.qsoInput === 'type'}<p>In the simulator you send your reply with a Morse key, the Touch key or the keyboard.</p>{/if}{/snippet}
+      <RoundEnd
+        items={[{ label: 'Right on the first try', value: `${firstTry} of ${checked}`, tone: firstTry === checked ? 'ok' : '' }]}
+        lesson={LESSONS[at + 1] ? { label: `Next: ${LESSONS[at + 1].name}`, href: href('qso', 'learn', LESSONS[at + 1].id) } : { label: 'Try this in a QSO', href: tryIt }}
+        again={{ label: 'Repeat with another station', onclick: begin }}
+        more={[...(LESSONS[at + 1] ? [{ label: 'Try this in a QSO', href: tryIt }] : []), { label: 'All lessons', href: href('qso', 'learn') }]}
+        {notes}
+      />
     {:else if step}
       <div class="explain">
         {#each step.explain as p (p)}<p>{p}</p>{/each}
@@ -548,6 +560,12 @@
       {#if step.kind === 'note'}
         {#if step.play}<div><Button onclick={() => play(step.play!)}>{played ? 'Play again' : 'Play'}</Button></div>{/if}
       {:else if step.kind === 'listen'}
+        <div aria-live="polite">
+          <Display label={revealed ? 'What they sent' : sounding ? 'Receiving' : played ? 'Write down what you heard' : 'The other station'} tone="rx" live={sounding} meta="{receiveSpeeds().charWpm} wpm" tall={false}>
+            {#if revealed}<TokenText tokens={textTokens(step.play).map((t) => ({ t }))} size="l" />
+            {:else}<p class="cue">{sounding ? 'Listen' : played ? 'Finished' : 'Press Play'}</p>{/if}
+          </Display>
+        </div>
         <div class="row">
           <Button kind={played ? 'secondary' : 'primary'} onclick={() => play(step.play)}>{played ? 'Play again' : 'Play'}</Button>
           {#if played}<Button onclick={() => play(step.play, true)}>Slower</Button>{/if}
@@ -571,14 +589,11 @@
             </label>
           {/each}
         </div>
-        {#if revealed}
-          <div class="sent"><span class="label">What they sent</span><TokenText tokens={textTokens(step.play).map((t) => ({ t }))} size="m" /></div>
-        {/if}
       {:else if step.kind === 'send'}
         {#if settings.qsoHelp === 'text' || showModel}
-          <div class="model tx"><span class="label">Send this</span><TokenText tokens={textTokens(step.model).map((t) => ({ t }))} size="l" /></div>
+          <Display label="Send this" meta="{settings.sendWpm} wpm" tall={false}><TokenText tokens={textTokens(step.model).map((t) => ({ t }))} size="l" /></Display>
         {:else if settings.qsoHelp === 'outline'}
-          <div class="model tx"><span class="label">Outline</span><p class="outline">{step.outline}</p></div>
+          <Display label="Outline" tall={false}><p class="outline">{step.outline}</p></Display>
         {/if}
         <div class="row">
           <Button onclick={() => hear(step.model, { charWpm: settings.sendWpm, effectiveWpm: settings.sendWpm, plain: true })}>Hear it</Button>
@@ -646,14 +661,9 @@
       {#if !ready}
         <Button kind="primary" onclick={() => ((practice.on = true), begin())}>Start with practice details</Button>
         <Button href={href('qso', 'learn')}>All lessons</Button>
-      {:else if !steps.length || finished}
-        <Button kind={finished ? againKind() : 'primary'} onclick={begin} hint="Enter">{finished ? 'Again' : 'Start'}</Button>
-        {#if finished}
-          {@const at = LESSONS.findIndex((l) => l.id === lesson.id)}
-          {#if LESSONS[at + 1]}<Button href={href('qso', 'learn', LESSONS[at + 1].id)}>Next: {LESSONS[at + 1].name}</Button>{/if}
-          <Button href={tryIt}>Try this in a QSO</Button>
-          <Button kind="quiet" href={href('qso', 'learn')}>All lessons</Button>
-        {/if}
+      {:else if !steps.length}
+        <Button kind="primary" onclick={begin} hint="Enter">Start</Button>
+      {:else if finished}<!-- RoundEnd has the buttons. -->
       {:else if step?.kind === 'note'}
         <Button kind="primary" onclick={next}>Next</Button>
       {:else if step?.kind === 'listen'}
@@ -702,6 +712,12 @@
     align-items: baseline;
     justify-content: space-between;
     gap: var(--s-1) var(--s-3);
+  }
+
+  .cue {
+    color: var(--muted);
+    font-size: var(--size-l);
+    font-weight: var(--weight-strong);
   }
 
   .lead,
@@ -854,23 +870,6 @@
   }
 
   /* What to send: a plain note above the display your sending goes to. */
-  .model {
-    padding: var(--s-1) var(--s-2);
-    border-left: 3px solid var(--signal);
-    background: var(--surface);
-  }
-
-  .sent {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    padding: var(--s-1) var(--s-2) var(--s-2);
-    border: var(--hairline) solid var(--line);
-    border-top: 2px solid var(--rx);
-    border-radius: var(--radius);
-    background: var(--well);
-  }
-
   .outline {
     font-size: var(--size-m);
   }
