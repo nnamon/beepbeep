@@ -599,6 +599,10 @@
     background: var(--well);
   }
 
+  .well > p {
+    padding: 0 var(--s-2);
+  }
+
   .well.rx {
     border-top-color: var(--rx);
   }

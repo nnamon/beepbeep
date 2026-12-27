@@ -105,6 +105,8 @@ test.describe('desktop', () => {
     });
 
     test(`${theme} send drill`, async ({ page }) => {
+      // Tall enough for the buttons under the review.
+      await page.setViewportSize({ width: 1280, height: 860 });
       await open(page, 'practice/send', theme, { input: 'straight', sendWpm: 18, level: { koch: 'koch-25' } });
       await page.getByRole('radio', { name: 'Words' }).click();
       await page.getByRole('button', { name: /Start/ }).click();
