@@ -12,7 +12,7 @@
   import SpeedSteps from '../../ui/SpeedSteps.svelte';
   import Button from '../../ui/Button.svelte';
   import Segmented from '../../ui/Segmented.svelte';
-  import Keyboard from '../../ui/Keyboard.svelte';
+  import Keyboard, { keysDrawn } from '../../ui/Keyboard.svelte';
   import TokenText, { type Tok } from '../../ui/TokenText.svelte';
   import { engine } from '../../lib/audio/engine';
   import { signal } from '../../lib/state/signal.svelte';
@@ -159,6 +159,7 @@
   const rec = $derived(result ? recoveryLength(result) : null);
 </script>
 
+{#snippet stopper()}<Button onclick={finish} hint="Esc">Stop</Button>{/snippet}
 {#snippet speed()}<div class="speed"><h2>Speed</h2><SpeedSteps overall={false} /></div>{/snippet}
 
 <DrillFrame title="Sound surfing" eyebrow="{level.name} · {receiveSpeeds().charWpm} wpm" running={stage === 'playing'} leave={stage === 'playing' ? { label: 'Stop', onclick: finish } : undefined} side={stage === 'ready' ? speed : undefined} sideFirst setup={stage === 'ready'} chars={level.known} progress={stage === 'playing' ? gone : null}>
@@ -180,7 +181,7 @@
         <div aria-live="off"><Typed typed={typed.slice(-14)} /></div>
       </Display>
     </div>
-    <Keyboard {onkey} showDone={false} keys={level.known} />
+    <Keyboard {onkey} showDone={false} keys={level.known} actions={keysDrawn() ? undefined : stopper} />
   {:else if result}
     <Readout
       big
@@ -202,7 +203,7 @@
 
   {#snippet footer()}
     {#if stage === 'playing'}
-      {#if !upright.current}<Button onclick={finish} hint="Esc">Stop</Button>{/if}
+      {#if !upright.current && keysDrawn()}{@render stopper()}{/if}
     {:else}
       <Button kind={stage === 'done' ? againKind() : 'primary'} onclick={start} hint="Enter">{stage === 'done' ? 'Again' : 'Start'}</Button>
       {#if stage === 'done' && missed.length}<Button href={href('practice', 'copy', 'only', ...missed.map(encodePart))}>Practise {listed(missed.map(nameOf))}</Button>{/if}

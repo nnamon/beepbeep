@@ -418,7 +418,7 @@
   const coming = (f: FieldKey): string => {
     if (strict() || stage !== 'running' || copied[f].trim()) return '';
     if (turn === 'bot') return sounding === f ? 'Listen now' : '';
-    return times[f]?.length ? 'Sent in the last reply' : '';
+    return times[f]?.length ? 'Just sent' : '';
   };
 
   async function botSays(turns: BotTurn[], again?: Audio) {
@@ -842,7 +842,7 @@
       <div class="over" aria-live="polite">
         <div class="heads"><span class="label">What BeepBeep reads</span><span class="muted small">You are <span class="mono">{you.call.trim().toUpperCase()}</span></span></div>
         <!-- On a short screen only the newest lines show. -->
-        <div class="said">{#if overTokens.length}<TokenText tokens={overTokens} size="l" />{:else}<p class="muted">Nothing yet.</p>{/if}</div>
+        <div class="said">{#if overTokens.length}<TokenText tokens={overTokens} size="l" />{:else}<p class="muted">What you send appears here.</p>{/if}</div>
         <KeyTape live={() => live} />
         <div class="hand" aria-hidden="true"><span style:width="{(handover ?? 0) * 100}%"></span></div>
         <p class="small muted hand-text">{handover === null ? `Press End my turn, or stop sending for ${settings.overTimeout} seconds.` : 'Your turn is ending. Keep sending if you need more time.'}</p>
@@ -1442,7 +1442,8 @@
       padding: var(--s-half) var(--s-1);
     }
 
-    .over .label {
+    .over .label,
+    .over .heads .muted {
       flex: none;
       line-height: calc(1.4 * var(--size-l));
     }

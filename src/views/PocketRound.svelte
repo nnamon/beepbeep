@@ -458,7 +458,7 @@
       big
       items={[
         { label: 'Right', value: `${right} of ${log.length}`, tone: right / log.length >= threshold ? 'ok' : '' },
-        ...(timed.length ? [{ label: 'Average time to the first key', value: (avgMs / 1000).toFixed(1), unit: 's' }] : []),
+        ...(timed.length ? [{ label: 'Average time to your first key press', value: (avgMs / 1000).toFixed(1), unit: 's' }] : []),
         { label: 'Replayed', value: replayed.length },
       ]}
     />

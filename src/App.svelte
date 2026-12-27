@@ -25,7 +25,7 @@
   import { setMix } from './lib/train/world';
   import { notify, signal, stopMic } from './lib/state/signal.svelte';
   import { engine } from './lib/audio/engine';
-  import { courseSpeedsInUse, currentLevel, laterStage } from './lib/train/session';
+  import { courseSpeedsInUse, currentLevel, laterStage, sendInput } from './lib/train/session';
   import { refreshToday, setRunning } from './lib/state/today.svelte';
   import { inField } from './lib/util/keys';
 
@@ -60,7 +60,7 @@
   // that comes on after you left (the browser asked, and the answer came
   // late) is released too, once the same time since leaving has passed.
   const listens = (p: string[]) =>
-    p[0] === 'setup' || p[0] === 'qso' || p[0] === 'radio' || (p[0] === 'practice' && ['live', 'send', 'hear-send'].includes(p[1] ?? ''));
+    p[0] === 'setup' || (p[0] === 'qso' && !(p[1] === 'learn' && settings.qsoInput === 'type')) || p[0] === 'radio' || (p[0] === 'practice' && ['live', 'send', 'hear-send'].includes(p[1] ?? ''));
   const MIC_RELEASE_MS = 10_000;
   let micTimer: ReturnType<typeof setTimeout> | null = null;
   let awaySince: number | null = null;
@@ -155,7 +155,7 @@
     focusContent(true);
   }}>Skip to content</a
 >
-<div class="shell" class:keying={showPad}>
+<div class="shell" class:keying={showPad} class:hears={listens(route.path) && sendInput() === 'mic'}>
   <header class="head">
     <a class="mark" href={href('practice')}><Logo /><span class="word">BeepBeep</span></a>
     <!-- The version opens its history: what changed in each version. -->
@@ -537,6 +537,11 @@
       padding-top: var(--s-1);
     }
 
+    /* The signal bar stays for the microphone's level. For a key, the drill's own lamp and tape show the same. */
+    :global(:root[data-focus]) .shell:not(.hears) .signal-strip {
+      display: none;
+    }
+
     :global(:root[data-focus]) .shell:not(.keying) .main {
       padding-bottom: calc(var(--s-1) + var(--safe-bottom));
     }
@@ -555,6 +560,15 @@
     .main {
       padding-top: var(--s-2);
       padding-bottom: calc(var(--s-5) + var(--safe-bottom));
+    }
+
+    /* While something runs, the header makes way here too, unless it shows the microphone's level or the visual cue light. */
+    :global(:root[data-focus]) .shell:not(.hears) .head:not(:has(:global(.cue))) {
+      display: none;
+    }
+
+    :global(:root[data-focus]) .shell:not(.hears, :has(:global(.head .cue))) {
+      padding-top: var(--safe-top);
     }
 
     /* Room for the lower pad (64 px plus its padding). */

@@ -119,7 +119,7 @@
     { group: 'Copy', items: [
       { id: 'copy', name: 'Copy drill', text: "Practise with your lesson's characters or your own text. Type what you hear." },
       { id: 'ifr', name: 'Sound surfing', text: "Listen and type as the Morse plays. The stream doesn't stop if you miss a character." },
-      { id: 'sprint', name: 'Callsign and word sprint', text: 'The speed rises after a right answer and falls after a miss.' },
+      { id: 'sprint', name: 'Callsign and word sprint', text: 'Type each callsign or word. The speed rises after a right answer and falls after a miss.' },
       { id: 'comfort', name: 'Comfort session', text: `Copy a round at your comfort speed, ${settings.comfortWpm} wpm.`, href: href('practice', 'copy', 'comfort') },
       { id: 'stretch', name: 'Stretch session', text: `Copy a round at your stretch speed, ${settings.stretchWpm} wpm.`, href: href('practice', 'copy', 'stretch') },
     ] },
@@ -197,7 +197,7 @@
         <button type="button" class="to-drills" onclick={toDrills}>All drills</button>
       </div>
       {#if greet}<StartHere first={level.added[0]} />{/if}
-      {#if !later && !greet}
+      {#if !later && !welcome}
         <!-- On a phone the lesson panel is under Today: which lesson this is, its new sounds, and the way to another. -->
         <div class="now-lesson">
           <Button label="Hear {listed(level.added.map((t) => signName(t) || displayToken(t)))}" onclick={() => (engine.stopAll(), void playCw(level.added.join(' '), { plain: true }))}><Icon name="play" size={16} /></Button>

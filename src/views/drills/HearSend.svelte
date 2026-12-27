@@ -305,21 +305,21 @@
     <div class="intro">
       <Segmented label="Material" bind:value={material} options={[{ value: 'characters', label: 'Characters' }, { value: 'words', label: 'Words' }]} />
       <p class="muted">
-        Listen to each character or word, then send it back. Start sending within 8 seconds. Pause or press Done when you finish.
+        Listen to each character or word, then send it back. Start within 8 seconds. When you finish, stop sending or press Done.
         {strict() ? 'In strict mode you see what BeepBeep read at the end of the round.' : 'BeepBeep then shows what it read.'} {course ? '' : `The first ${SET} play at ${settings.comfortWpm} wpm and the next ${SET} at ${settings.comfortWpm + 4} wpm.`}
       </p>
-      {#if material === 'words' && !hasWords}<p class="muted">This lesson can't make any words yet. You will hear groups of characters instead.</p>{/if}
+      {#if material === 'words' && !hasWords}<p class="muted">No words use only your lesson's characters yet. You will hear groups of characters instead.</p>{/if}
       <InputHelp />
     </div>
   {:else if running}
     <div class="stage" aria-live="polite">
       {#if hold}
-        <Display label="Paused"><p class="cue">Paused</p><p class="muted">Press Resume to hear it again.</p></Display>
+        <Display label="Paused"><p class="cue">Paused</p><p class="muted">Press Resume to hear the same sound and start this answer again.</p></Display>
       {:else if phase === 'listen'}
         <Display label="Receiving" tone="rx" live meta="{speedFor(i)} wpm"><p class="cue rx">Listen</p></Display>
       {:else if phase === 'send'}
         {#snippet tape()}<KeyTape live={() => listening} />{/snippet}
-        <Display foot={strict() ? undefined : tape} label={started ? 'Sending' : 'Start sending'} tone="tx" live={signal.keyDown} meta={left ? `${left} ${left === 1 ? 'second' : 'seconds'} left` : `${speedFor(i)} wpm`}><p class="cue tx">{started ? 'Sending' : 'Send it back'}</p></Display>
+        <Display foot={strict() ? undefined : tape} label={started ? 'Sending' : 'Start sending'} tone="tx" live={signal.keyDown} meta={left ? `${left} ${left === 1 ? 'second' : 'seconds'} left` : `${speedFor(i)} wpm`}><p class="cue tx">{started ? 'Sending' : 'Send it back'}</p><p class="muted small">BeepBeep checks your answer after {(gapMs(speedFor(i)) / 1000).toFixed(1)} seconds of silence.</p></Display>
       {:else if lastResult}
         {#if strict()}
           <Display><p class="cue muted">Next</p></Display>
@@ -327,6 +327,7 @@
           {#snippet rhythm()}<RhythmView rows={lastResult!.rows.map((r, k) => (k ? { ...r, played: played('std') } : r))} />{/snippet}
           <Display foot={lastResult.ok ? undefined : rhythm} label={lastResult.ok ? 'Right' : 'BeepBeep read'} tone={lastResult.ok ? 'ok' : 'miss'}>
             {#if lastResult.got}<Compare want={lastResult.want} got={lastResult.got} how="sent" />
+              {#if !lastResult.ok}<p class="muted small">Your first answer is the one that counts.</p>{/if}
             {:else}
               <p>BeepBeep didn't read any Morse.</p>
               <p class="muted">It was <span class="mono">{toks(lastResult.want).map((t) => displayToken(t.t)).join('')}</span></p>

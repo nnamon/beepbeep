@@ -5,6 +5,7 @@
   import Button from './Button.svelte';
   import { strict } from '../lib/state/settings.svelte';
   import { playMarks } from '../lib/train/session';
+  import { follow, played } from '../lib/audio/sounding.svelte';
 
   let { marks, onclose }: { marks: { start: number; end: number }[]; onclose: () => void } = $props();
 </script>
@@ -20,9 +21,9 @@
 
 <div class="inspect" role="group" aria-label="Unrecognised character">
   <span class="label">Unrecognised character</span>
-  {#if !strict()}<RhythmView rows={[{ label: 'sent', marks }]} labelWidth={48} />{/if}
+  {#if !strict()}<RhythmView rows={[{ label: 'sent', marks, played: played('unread') }]} labelWidth={48} />{/if}
   <div class="row">
-    <Button onclick={() => playMarks(marks)}>Play it</Button>
+    <Button onclick={async () => follow('unread', await playMarks(marks))}>Play it</Button>
     <Button kind="quiet" onclick={onclose}>Close</Button>
   </div>
 </div>

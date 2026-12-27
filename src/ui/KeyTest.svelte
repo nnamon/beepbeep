@@ -85,7 +85,7 @@
       <span class="label">BeepBeep read</span>
       <TokenText tokens={textTokens(read.slice(-24)).map((t) => ({ t }))} size="m" />
     {:else}
-      <p class={used ? '' : 'muted'}>{used ? 'Your input works.' : HOW[source]}</p>
+      <p class={used ? '' : 'muted'}>{used ? 'BeepBeep hears your key.' : HOW[source]}</p>
     {/if}
   </div>
   {#if !strict()}<KeyTape live={() => live} />{/if}

@@ -176,6 +176,14 @@
     if (me === run && mine === playing && stage === 'playing') stage = 'typing';
   }
 
+  /** The same characters with more room between them. */
+  async function slower() {
+    going++;
+    brief = false;
+    engine.stopAll();
+    follow('sent', await playCw(item, { charWpm: speeds.charWpm, effectiveWpm: Math.max(5, Math.round(speeds.effectiveWpm * 0.6)) }));
+  }
+
   async function replay() {
     // After the answer is shown, Replay only plays it again: the answer is already in.
     if (stage === 'shown') {
@@ -445,7 +453,7 @@
       {#if only}<p class="muted">This round plays only {listed(only.map(nameOf))}, so it doesn't count towards the next lesson.</p>
       {:else if favour}<p class="muted">{nameOf(favour)} comes up more often in this round, so it doesn't count towards the next lesson.</p>{/if}
       {#if fewWords && (material === 'words' || material === 'context')}
-        <p class="muted">This lesson can make fewer than 5 words. You will hear groups of characters instead.</p>
+        <p class="muted">Fewer than 5 words use only your lesson's characters. You will hear groups of characters instead.</p>
       {/if}
     </div>
   {:else if stage === 'done' && result}
@@ -461,7 +469,8 @@
       <Correction rows={log} />
       {#if !whole}<p class="muted">You answered {log.length} of {total} prompts{aside ? '' : '. BeepBeep suggests the next lesson only after a full round'}.</p>
       {:else if aside}<p class="muted">{repeat ? 'You repeated the prompts you missed' : only ? `This round used only ${listed(only.map(nameOf))}` : `${nameOf(favour!)} came up more often in this round`}. This round doesn't count towards the next lesson.</p>{/if}
-      {#if result.confusions.length && !(fix?.to[1] === 'pair' && result.confusions.every((c) => c.want === result!.confusions[0].want && c.got === result!.confusions[0].got))}
+      <!-- One mistake is already named beside its prompt. -->
+      {#if result.confusions.length > 1 && !(fix?.to[1] === 'pair' && result.confusions.every((c) => c.want === result!.confusions[0].want && c.got === result!.confusions[0].got))}
         <p class="muted">
           You typed
           {[...result.confusions.reduce((m, c) => m.set(`${nameOf(c.got)} instead of ${nameOf(c.want)}`, (m.get(`${nameOf(c.got)} instead of ${nameOf(c.want)}`) ?? 0) + 1), new Map<string, number>())]
@@ -518,6 +527,7 @@
     {:else if !inline}
       {#if stage === 'shown' && !brief}<Button kind="primary" onclick={advance} hint="Enter">Next</Button>{/if}
       <Button onclick={replay} hint={stage === 'shown' ? 'R' : 'Alt+R'}>Replay</Button>
+      {#if stage === 'shown' && !brief && !gotIt && textTokens(item).length > 1}<Button onclick={slower}>Hear it slower</Button>{/if}
       {#if swapped}<Button onclick={() => playPair(swapped!.want, swapped!.got)}>Play {nameOf(swapped.want)} and {nameOf(swapped.got)}</Button>{/if}
       {#if log.length && !upright.current}<Button kind="quiet" onclick={finishEarly} hint="Esc">Finish now</Button>{/if}
     {/if}

@@ -29,9 +29,18 @@
     soundGate.shut = IS_IOS && !running;
   });
 
+  /** The tap didn't start the sound. */
+  let failed = $state(false);
+
   async function enable() {
-    await engine.ensure();
+    try {
+      await engine.ensure();
+    } catch {
+      failed = true;
+      return;
+    }
     running = engine.ctx?.state === 'running';
+    failed = !running;
     if (first) void playCw(first, { plain: true });
     else void engine.playText('E', { charWpm: 20, pitch: settings.pitch });
   }
@@ -39,7 +48,7 @@
 
 {#if IS_IOS && !running}
   <div class="gate" role="status">
-    <span class="short">Sound is off.</span><span class="long">{first ? `Tap Turn sound on to hear ${nameOf(first)}, your first character.` : 'Tap Turn sound on to hear a test tone.'} It may play even in silent mode.</span>
+    <span class="short">Sound is off.</span><span class="long">{#if failed}The sound didn't start. Tap Turn sound on to try again.{:else}{first ? `Tap Turn sound on to hear ${nameOf(first)}, your first character.` : 'Tap Turn sound on to hear a test tone.'} It may play even in silent mode.{/if}</span>
     <button type="button" onclick={enable}>Turn sound on</button>
   </div>
 {/if}

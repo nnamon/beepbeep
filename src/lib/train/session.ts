@@ -120,6 +120,12 @@ export async function playCw(text: string, o: PlayOpts = {}): Promise<Playback> 
   return pb;
 }
 
+let vibrating = false;
+engine.onStopAll(() => {
+  if (vibrating) navigator.vibrate(0);
+  vibrating = false;
+});
+
 /** Vibrates the rhythm of a playback (Android browsers; iPhone has no vibration API). Strict mode shows no rhythm, and gives none to feel. */
 export function vibrateRhythm(pb: Playback) {
   if (!settings.vibrate || strict() || typeof navigator === 'undefined' || !('vibrate' in navigator) || !pb.schedule) return;
@@ -130,6 +136,7 @@ export function vibrateRhythm(pb: Playback) {
     pattern.push(Math.max(0, m.start * 1000 - t) + (t === 0 ? lead : 0), (m.end - m.start) * 1000);
     t = m.end * 1000;
   }
+  vibrating = true;
   navigator.vibrate(pattern.map((x) => Math.round(x)));
 }
 

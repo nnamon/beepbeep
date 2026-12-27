@@ -68,6 +68,8 @@
   let endPerf = 0;
   /** The sound has started: the pads take an answer. */
   let open = $state(false);
+  /** Your answer is in; it is checked after the last tone. */
+  let early = $state(false);
   const practice = practiceClock();
   let sameRun = 0;
   /** Bumped for each press before the last tone, and on Replay: only the newest press counts. */
@@ -103,6 +105,7 @@
     right = false;
     endPerf = 0;
     open = false;
+    early = false;
     stage = 'playing';
     n++;
     await wait(250);
@@ -111,6 +114,7 @@
 
   async function play() {
     held++;
+    early = false;
     engine.stopAll();
     endPerf = Infinity;
     const pb = await playCw(item);
@@ -126,8 +130,10 @@
     // Pressed while it was still sounding: the answer shows after the last tone. Replay takes the press back.
     if (performance.now() < endPerf) {
       const mine = ++held;
+      early = true;
       await wait(endPerf - performance.now());
       if (me !== turn || mine !== held || right || stage !== 'playing') return;
+      early = false;
     }
     log.push({ want: item, got, ms });
     practice.touch();
@@ -270,7 +276,7 @@
     {/if}
   {:else}
     <p class="says" role="status">
-      {#if stage === 'missed'}It was {displayToken(item)}. You pressed {displayToken(log[log.length - 1].got)}.{:else if right && !strict()}Right{:else}Choose the character you heard.{/if}
+      {#if stage === 'missed'}It was {displayToken(item)}. You pressed {displayToken(log[log.length - 1].got)}.{:else if right && !strict()}Right{:else if early}Answer entered{:else}Choose the character you heard.{/if}
     </p>
     <div class="pads" role="group" aria-label="Answers">
       {#each pair as t, k (t)}

@@ -573,6 +573,7 @@
   .station {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    align-items: end;
     gap: var(--s-2);
   }
 

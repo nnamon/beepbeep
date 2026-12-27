@@ -210,7 +210,7 @@
             <label><input type="radio" name="ask" value={a.label} bind:group={answers.ask} disabled={stage === 'done'} /> {a.label}</label>
           {/each}
         </div>
-        {#if stage === 'done'}<span class="mark" class:ok={marks.ask}>{marks.ask ? 'Copied' : 'Missed'}</span>{#if !marks.ask}<span class="was">It asked about: {ask.label.toLowerCase()}</span>{@render part('ask')}{/if}{/if}
+        {#if stage === 'done'}<span class="mark" class:ok={marks.ask}>{marks.ask ? 'Copied' : 'Missed'}</span>{#if !marks.ask}<span class="was">It asked about {ask.label.toLowerCase()}.</span>{@render part('ask')}{/if}{/if}
       </fieldset>
       {#if stage === 'questions'}<Button kind="primary" type="submit">Check</Button>{/if}
     </form>

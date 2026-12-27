@@ -154,6 +154,15 @@
     await play(turn);
   }
 
+  /** The same characters with more room between them. */
+  async function slower() {
+    if (!last) return;
+    engine.stopAll();
+    going++;
+    brief = false;
+    follow('sprint', await playCw(last.item, { charWpm: last.wpm, effectiveWpm: Math.max(5, Math.round(last.wpm * 0.6)) }));
+  }
+
   /** Ends the round with the answers so far. */
   function finishEarly() {
     if (!log.length || stage === 'ready' || stage === 'done') return;
@@ -275,6 +284,7 @@
     {:else if stage !== 'ready' && stage !== 'done'}
       {#if stage === 'shown' && !brief}<Button kind="primary" onclick={next} hint="Enter">Next</Button>{/if}
       <Button onclick={replay} hint={stage === 'shown' ? 'R' : 'Alt+R'}>Replay</Button>
+      {#if stage === 'shown' && !brief && last && !last.ok}<Button onclick={slower}>Hear it slower</Button>{/if}
       {#if log.length && !upright.current}<Button kind="quiet" onclick={finishEarly} hint="Esc">Finish now</Button>{/if}
     {:else}
       {#if !tooFew}<Button kind={stage === 'done' ? againKind() : 'primary'} onclick={() => start()} hint="Enter">{stage === 'done' ? 'Again' : 'Start'}</Button>{/if}

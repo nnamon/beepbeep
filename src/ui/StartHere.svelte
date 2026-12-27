@@ -11,8 +11,10 @@
 </script>
 
 <section class="start" aria-labelledby="start-h">
-  <h3 id="start-h">Start here</h3>
-  <p>You can start without a Morse key. Press Start to open the first exercise.</p>
+  <div class="say">
+    <h3 id="start-h">Start here</h3>
+    <p>You can start without a Morse key. Press Start to open the first {settings.track === 'licw' ? 'exercise' : 'drill'}.</p>
+  </div>
   <div class="acts">
     <Button onclick={() => playCw(first, { plain: true })}>Hear {nameOf(first)}</Button>
     <Button kind="quiet" href={href('guide')}>Open Guide</Button>
@@ -23,15 +25,18 @@
 <style>
   .start {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--s-half) var(--s-3);
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--s-1);
     padding-left: var(--s-2);
     border-left: 3px solid var(--signal);
   }
 
-  p {
-    flex: 1 1 280px;
+  .say {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--s-2);
   }
 
   .acts {

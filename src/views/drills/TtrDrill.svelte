@@ -103,6 +103,7 @@
     stopFlag = false;
     results = [];
     times = [];
+    recent = [];
     practice.start();
     got = 0;
     map = await stats('rx:');
@@ -206,6 +207,9 @@
 
   const missed = $derived(running ? [] : [...new Set(results.filter((r) => r.outcome !== 'before').map((r) => r.ch))]);
 
+  /** On a computer that types its answers, Pause and Stop sit in one row with Show on-screen keyboard. */
+  const inline = $derived(!keysDrawn());
+
   function onkey(k: string) {
     if (pending && k.length && k !== 'DEL' && k !== 'DONE') pending(k);
   }
@@ -228,6 +232,11 @@
     void keepAwake(false);
   });
 </script>
+
+{#snippet controls()}
+  {#if hold}<Button kind="primary" onclick={resume}>Resume</Button>{:else}<Button onclick={pause}>Pause</Button>{/if}
+  {#if !upright.current}<Button onclick={stop} hint="Esc">Stop</Button>{/if}
+{/snippet}
 
 {#snippet beside()}
   {#if running}<RoundLog rows={results.map((r) => ({ sent: [{ t: r.ch, state: r.outcome === 'before' ? 'ok' : 'miss' }], got: r.pressed, says: r.outcome === 'late' ? 'too late' : undefined, ok: r.outcome === 'before' }))} />
@@ -269,7 +278,7 @@
     {#if !running && !results.length}
       <div class="how">
         <p>Type each character before its time runs out. {voiced ? 'Then a voice names it.' : strict() ? 'Your results appear at the end.' : 'Then its name appears on screen.'}</p>
-        <p class="muted">Your answer time includes the time you take to find the key. Find the keys is a try with no sound and no time limit.</p>
+        <p class="muted">Your answer time includes the time you take to find the key. Press Find the keys to practise finding them with no sound and no time limit.</p>
         <details>
           <summary>How the time changes</summary>
           <p class="muted">{strict() ? 'When the round ends' : 'After 8 answers'}, BeepBeep gives you less time if you get more than 80% right. You get more time if you get fewer than 55% right.{strict() ? ' The new time starts with your next round.' : ''}</p>
@@ -305,15 +314,14 @@
     </div>
     {/if}
   </div>
-  {#if running}<Keyboard {onkey} showDone={false} showSpace={false} showDel={false} keys={level.known} disabled={hold} />{/if}
+  {#if running}<Keyboard {onkey} showDone={false} showSpace={false} showDel={false} keys={level.known} disabled={hold} actions={inline ? controls : undefined} />{/if}
   {/if}
 
   {#snippet footer()}
     {#if finding.length}
       {#if !upright.current}<Button onclick={() => (finding = [])}>Stop</Button>{/if}
     {:else if running}
-      {#if hold}<Button kind="primary" onclick={resume}>Resume</Button>{:else}<Button onclick={pause}>Pause</Button>{/if}
-      {#if !upright.current}<Button onclick={stop} hint="Esc">Stop</Button>{/if}
+      {#if !inline}{@render controls()}{/if}
     {:else}
       <Button kind={n ? againKind() : 'primary'} onclick={run} hint="Enter">{n ? 'Again' : 'Start'}</Button>
       {#if !results.length}<Button onclick={findKeys}>Find the keys</Button>{/if}

@@ -26,7 +26,7 @@
     ] },
     { name: 'Everywhere', keys: [
       ['Alt + ↑ and Alt + ↓', 'Change your character speed, unless your lesson sets it.'],
-      ['↑ and ↓', 'Move through the list of signals on Radio.'],
+      ['↑ and ↓', 'Move through the other signals on Radio, once one of them is selected.'],
       ['?', 'Open this list while no drill is running.'],
     ] },
   ];

@@ -102,6 +102,8 @@
       const t = e.target as HTMLElement | null;
       if (forControl(e) && !t?.closest?.('.kb')) return;
       const k = e.key.toUpperCase();
+      // A key held down is one answer, not one for each prompt that follows. Backspace may repeat.
+      if (e.repeat && k !== 'BACKSPACE') return e.preventDefault();
       if (k === 'BACKSPACE') {
         e.preventDefault();
         press('DEL');

@@ -59,7 +59,7 @@
 
   type Stage = 'ready' | 'sending' | 'review' | 'done';
 
-  let material = $state<Material | 'station' | 'text'>(only.length ? 'characters' : 'words');
+  let material = $state<Material | 'single' | 'station' | 'text'>(only.length ? 'characters' : 'words');
   let stage = $state<Stage>('ready');
   let prompt = $state('');
   let liveTokens = $state<Tok[]>([]);
@@ -82,6 +82,8 @@
   /** Bumped for each replay and on moving on: an earlier pair stops there. */
   let hearing = 0;
   let lastKey = 0;
+  /** The key has been down since this text came up. */
+  let keyed = $state(false);
   let live: LiveDecoder | null = null;
   let timer: ReturnType<typeof setInterval> | null = null;
   let chars: DecodedChar[] = [];
@@ -113,6 +115,13 @@
       return;
     }
     const known = new Set(currentLevel().known);
+    if (material === 'single') {
+      fellBack = false;
+      // Not the same one twice running, once there is a choice.
+      const all = currentLevel().known.filter((c) => c !== prompt);
+      prompt = items(rng, 'characters', new Set(all.length ? all : known), 1)[0];
+      return;
+    }
     const kind = material === 'characters' ? 'groups' : material === 'station' ? 'phrases' : material;
     // Only what uses your lesson's characters; callsigns otherwise fall back to any.
     const list = items(rng, kind, known, kind === 'groups' ? 3 : 1).filter((x) => usesOnly(x, known));
@@ -160,6 +169,7 @@
     if (stage === 'ready') practice.start();
     else practice.touch();
     lastKey = 0;
+    keyed = false;
     liveTokens = [];
     inspecting = null;
     stage = 'sending';
@@ -177,6 +187,7 @@
       },
       onKey: (down) => {
         practice.touch();
+        keyed = true;
         lastKey = performance.now();
         signal.wpm = live?.decoder.wpm ?? 0;
       },
@@ -200,11 +211,13 @@
 
   /** Enough decoded to be an attempt at the prompt, not room noise. */
   function attempted(): boolean {
+    // A key, a paddle or the touch pad hears no knocks: whatever it sent is an attempt.
+    if (sendInput() !== 'mic') return !!live?.marks.length;
     const want = textTokens(prompt).filter((t) => t !== ' ');
     const got = liveTokens.filter((t) => t.t !== ' ');
     // All of a short text, such as E or T, is an attempt too.
     if (got.length === want.length && got.every((t, k) => t.t === want[k])) return true;
-    return got.length >= Math.min(2, want.length) && (live?.marks.length ?? 0) >= 3;
+    return got.length >= Math.min(2, want.length) && (live?.marks.length ?? 0) >= Math.min(3, want.length + 1);
   }
 
   /** The text to send, with what has been read right from the start of it in green. */
@@ -391,7 +404,7 @@
   flow
   sideFirst={stage === 'ready'}
   setup={stage === 'ready'}
-  chars={material === 'characters' ? currentLevel().known : undefined}
+  chars={material === 'characters' || material === 'single' ? currentLevel().known : undefined}
   leave={stage === 'ready' || stage === 'done' ? undefined : { label: 'Stop', onclick: stop }}
 >
   {#if stage === 'ready'}
@@ -400,6 +413,7 @@
         label="Material"
         bind:value={material}
         options={[
+          { value: 'single', label: 'Characters' },
           { value: 'characters', label: 'Groups' },
           { value: 'words', label: 'Words' },
           { value: 'callsigns', label: 'Callsigns' },
@@ -438,7 +452,7 @@
         </div>
         <KeyTape live={() => live} />
       {/snippet}
-      <Display foot={strict() ? undefined : tape} label={liveTokens.length ? 'Sending' : 'Start sending'} tone="tx" live={signal.keyDown} meta="{settings.sendWpm} wpm">
+      <Display foot={strict() ? undefined : tape} label={keyed ? 'Sending' : 'Start sending'} tone="tx" live={signal.keyDown} meta="{settings.sendWpm} wpm">
         <TokenText tokens={asked} graded size={prompt.length > 12 ? 'xl' : 'display'} />
       </Display>
       {#if ignored && !liveTokens.length}<p class="muted" role="status">BeepBeep heard only a short sound and ignored it. Send the whole text, then press Done.</p>{/if}
@@ -460,7 +474,6 @@
           <button type="button" class="hear" onclick={hearStandard}>Play standard</button>
         </div>
       {/if}
-      {#if note}<p class="note" class:second={matched.n < matched.of}>{note}</p>{/if}
       {#each [...new Set(issues.map(describeIssue))] as text (text)}<p class="issue muted">{text}</p>{/each}
     </div>
     {#if inspecting}<Inspect marks={inspecting} onclose={() => (inspecting = null)} />{/if}
@@ -468,7 +481,7 @@
 
   {#snippet side()}
     {#if stage === 'ready'}<div class="speed"><h2>Speed</h2><Steppers onhear={hearSpeed}><Stepper label="Your sending speed" name="sending" value={settings.sendWpm} min={5} max={45} onstep={(d) => (settings.sendWpm += d)} /></Steppers></div>
-    {:else if stage === 'sending' || report}<FistPanel {report} note={stage === 'review' ? null : note} />{/if}
+    {:else if stage === 'sending' || report}<FistPanel {report} {note} />{/if}
   {/snippet}
 
   {#snippet footer()}
@@ -540,16 +553,6 @@
 
   .read .label {
     flex: none;
-  }
-
-  .note {
-    font-size: var(--size-l);
-    line-height: 1.35;
-  }
-
-  /* With a character missed, that comes first and the timing after it. */
-  .note.second {
-    font-size: var(--size-m);
   }
 
   .matched {

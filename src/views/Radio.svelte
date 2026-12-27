@@ -508,7 +508,7 @@
                   <p class="line">{@render text(line)}</p>
                 {:else if line || view.last}
                   <!-- The last line, and the word still being read at its end. -->
-                  <p class="line">{@render text(line)}<span class="pending">{@render text(view.last)}</span></p>
+                  <p class="line">{@render text(line)}{#if view.last}<span class="pending">{@render text(view.last)}</span>{/if}</p>
                 {/if}
               {/each}
             {/if}
@@ -668,7 +668,7 @@
     margin-left: 0;
   }
 
-  .phone-size {
+  .field.phone-size {
     display: none;
   }
 
@@ -678,11 +678,11 @@
       align-items: center;
     }
 
-    .phone-size {
+    .field.phone-size {
       display: flex;
     }
 
-    .wide-size {
+    .field.wide-size {
       display: none;
     }
   }
@@ -784,8 +784,9 @@
 
   .following {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: var(--s-1);
+    gap: 0 var(--s-1);
     min-height: var(--s-3);
   }
 
@@ -935,7 +936,10 @@
     color: var(--muted);
   }
 
-  .pending,
+  .pending {
+    color: var(--muted);
+  }
+
   /* An empty dotted place: a circle here would read as the letter O. */
   .unreadable {
     display: inline-block;
@@ -1081,8 +1085,9 @@
       margin-top: calc(-1 * var(--s-1));
     }
 
-    /* One line: the words give the strength. */
+    /* The words give the strength. Text size and Follow automatically have a line of their own, so the text never jumps when the words change. */
     .following .facts {
+      flex: 0 0 calc(100% - 9px - var(--s-1));
       font-size: var(--size-s);
     }
 

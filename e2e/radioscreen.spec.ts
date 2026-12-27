@@ -688,3 +688,24 @@ test('after Clear while stopped, an app update is no longer held off: the next m
   expect(await same()).toBe(false);
   observe(`Clear asked: ${JSON.stringify(dialogs)}`);
 });
+
+// Before: the word still being read was drawn as an empty dotted box, and on a phone Text size lay over the signal's strength.
+test('the word still being read can be read, and nothing lies over the line above the text on a phone', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 360, height: 740 });
+  await instrument(page);
+  await settings(page, { ...BASE, input: 'mic' });
+  await page.goto('./#/radio');
+  await page.getByRole('button', { name: 'Start' }).click();
+  const pending = page.locator('main .box .pending');
+  await expect(pending).toHaveText(/[A-Z0-9]{2,}/, { timeout: 30_000 });
+  const look = await pending.evaluate((e) => ({ colour: getComputedStyle(e).color, width: e.getBoundingClientRect().width, size: parseFloat(getComputedStyle(e).fontSize) }));
+  expect(look.colour).not.toBe('rgba(0, 0, 0, 0)');
+  expect(look.width).toBeGreaterThan(look.size);
+  await expect(page.locator('.following .facts')).toContainText('strength');
+  const facts = (await page.locator('.following .facts').boundingBox())!;
+  const size = (await page.getByRole('button', { name: 'Text size' }).boundingBox())!;
+  expect(size.y >= facts.y + facts.height - 1 || size.x >= facts.x + facts.width).toBe(true);
+  // The computer's own row of sizes stays away.
+  await expect(page.getByRole('radiogroup', { name: 'Text size' })).toHaveCount(0);
+});
