@@ -131,7 +131,7 @@ test('Hear it, send it: a slow sender is not cut off, and a miss waits for Next'
   // About 12 seconds of keying at 5 wpm.
   await keySpace(page, 'QQQQ', 5);
   await expect(page.getByRole('button', { name: /^Next/ })).toBeVisible({ timeout: 10_000 });
-  await expect(page.locator('.stage')).toContainText('Decoded Q Q Q Q');
+  await expect(page.locator('.stage')).toContainText('read as Q Q Q Q');
   await page.waitForTimeout(4000);
   await expect(page.getByRole('button', { name: /^Send it again/ })).toBeVisible();
   await page.getByRole('button', { name: /^Next/ }).click();
@@ -230,5 +230,5 @@ test('Your text: a file with nothing to play is refused, and a good one shows wh
   await expect(page.getByText('That file has no playable Morse characters. Nothing was saved.')).toBeVisible();
   await file('TNX FER CALL');
   await expect(page.locator('.preview')).toHaveText('TNX');
-  await expect(page.getByText('BeepBeep will play 3 words, one at a time')).toBeVisible();
+  await expect(page.getByText('This plays 3 words, one at a time')).toBeVisible();
 });

@@ -98,7 +98,7 @@ test('Pocket: a round lost to a reload is offered again, goes on from the open q
   await expect(page.getByText('2 / 20')).toBeVisible();
   const open = (await cw(page)).at(-1)!;
   await page.reload();
-  await expect(page.getByText('You answered 1 of 20 questions before you left this round.')).toBeVisible();
+  await expect(page.getByText('You answered 1 of 20 questions before leaving.')).toBeVisible();
   expect(await filled(page)).toEqual(['Resume']);
   const n = (await cw(page)).length;
   await button(page, 'Resume').click();

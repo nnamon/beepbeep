@@ -38,7 +38,7 @@ test('Copy drill: Next lesson moves the drill on to the new lesson', async ({ pa
   await copyRound(page, 'right');
   await page.getByRole('button', { name: 'Next lesson' }).click();
   await expect(page.locator('.eyebrow')).toContainText('Lesson 2');
-  await expect(page.locator('.intro')).toContainText('groups made from K, M and R');
+  await expect(page.locator('.intro')).toContainText('groups from K, M and R');
 });
 
 test('Copy drill: Replay after the answer is shown does not take a second answer', async ({ page }) => {
@@ -175,7 +175,7 @@ test('Spot the new character: leaving just after Play plays nothing on the next 
   await instrument(page);
   await settings(page, { ...BASE, track: 'koch', level: { koch: 'koch-5', licw: 'licw-bc1-REA' } });
   await page.goto('./#/practice/familiarity');
-  await page.getByRole('button', { name: /Play/ }).click();
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
   await nextAudio(page, 0);
   await page.getByRole('link', { name: 'Back', exact: true }).click();
   await expect(page).toHaveURL(/#\/practice$/);

@@ -98,7 +98,7 @@ test('Copy text copies the followed signal, and Save writes every signal with ti
   const file = readFileSync((await download.path())!, 'utf8');
   const lines = file.split('\n');
   expect(lines[0]).toBe('BeepBeep Radio');
-  expect(lines[1]).toMatch(/^Saved on \d+ \w+ \d{4} at \d\d:\d\d\. Times are this device's local time\.$/);
+  expect(lines[1]).toMatch(/^Saved on \d+ \w+ \d{4} at \d\d:\d\d, in local time\.$/);
   // A line on the circle for an unreadable sound comes next, when there is one.
   const head = lines.findIndex((l) => l.startsWith('Signal at'));
   expect(lines.slice(2, head)).toEqual(file.includes('○') ? ['○ marks a character that could not be read.', ''] : ['']);
@@ -106,7 +106,7 @@ test('Copy text copies the followed signal, and Save writes every signal with ti
   expect(lines[head + 1]).toMatch(/^\d\d:\d\d {2}PARIS PARIS/);
   // The browser may still ask, so the sentence says the file was handed over, and where to look.
   await expect(
-    page.getByRole('status').filter({ hasText: `BeepBeep has prepared ${download.suggestedFilename()}, with the time of every line. Check your downloads.` }),
+    page.getByRole('status').filter({ hasText: `Your transcript ${download.suggestedFilename()} is ready, with a time for each line. Check your downloads.` }),
   ).toBeVisible();
 });
 

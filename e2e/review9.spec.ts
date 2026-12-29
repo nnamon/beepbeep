@@ -149,7 +149,7 @@ test('the first visit: Today says how to begin, and the first drill starts with 
   // Once tried, the full round comes first.
   await button(page, 'Try 5 sounds').click();
   await button(page, 'Stop').click();
-  await expect(button(page, 'Play')).toBeVisible();
+  await expect(button(page, 'Start')).toBeVisible();
   await expect(page.getByText(/Catch at least 6/)).toBeVisible();
 });
 
