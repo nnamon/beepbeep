@@ -22,12 +22,14 @@ Marking
 - Longer answers now line up letter for letter against what was sent, with dashed boxes for missing characters and one sentence naming the first mistake.
 - A progress bar at the top of a round marks which prompts were right and which were missed (in LICW strict mode it only counts them until the round ends).
 - In Copy drill and Callsign and word sprint, a right answer moves on after about 1 second while a miss waits for Next. Turn off Go on after a right answer in Settings to press Next every time; LICW strict mode always moves on automatically.
-- Every round in the drills, Pocket and Learn QSOs now ends the same way: your result, your most common mistake (in Copy drill, Callsign and word sprint and Pocket), and one main button for what to do next (Enter presses it), such as the next step in Today, the next lesson, practice for that mistake or another round. Other actions sit under More options.
+- Every round in the drills, Pocket and Learn QSOs now ends the same way: your result, your most common mistake (in Copy drill, Callsign and word sprint and Pocket), and one main button for what to do next (Enter presses it), such as the next step in Today, the next lesson, practice for that mistake or another round. Other actions sit under More options. A practice round for a mistake starts at once, and its result leads back to the drill you came from.
 - Round results in Copy drill, Callsign and word sprint, Sound surfing and Pocket let you review your answers and hear missed prompts again.
 - Answers entered before the Morse finishes now wait until the last sound to be marked. Words and groups in Copy drill wait for Done so you can fix a typo.
 - After a miss on words or groups in Copy drill, or in Callsign and word sprint, Hear it slower replays the prompt with wider gaps between characters.
 - Send drill now leads with how many characters matched, adds Send it again and Play both (yours, then standard), draws the rhythm of the first word with a mistake outside strict mode, and summarises your session on Stop. Callsign and word sprint now has Replay and Finish now.
 - Holding a key down now registers as one answer instead of answering the following prompts too.
+- Fixed: a score just under the mark no longer rounds up to it. 89.7% is shown as 89.7%, not as the 90% that offers the next lesson.
+- Fixed: with the Tab key, Enter and Space now press the on-screen key you are on. They used to send your answer.
 - Fixed: slow or busy devices could pause several seconds before showing Right or Missed. Results now appear immediately and save in the background.
 - Fixed: short phrases typed right in Copy drill were marked wrong because the space key did nothing.
 - Fixed: Copy drill and Callsign and word sprint prompted you to type while the sound was still playing, and bumped the prompt counter early beside your result.
@@ -64,6 +66,7 @@ Progress
 Pocket
 
 - Pocket rounds now use the same display, keys and buttons as the drills. If you leave a round halfway, you can resume where you left off for up to 2 hours in the same tab.
+- Fixed: in the LICW stages after BC2, Pocket no longer shows lesson arrows that changed your saved BC1 or BC2 lesson, or promises a next lesson.
 - Listen only is a new round that plays characters and names them aloud (or on screen when spoken answers are off), with adjustable pause and duration plus Pause/Resume. In LICW strict mode it requires spoken answers.
 - New characters now show their name (such as question mark) and play count, with a Skip to the questions button.
 - Chunks is renamed to Short combinations. Custom set adds quick buttons for your lesson's characters, letters and numbers, and counts distinct characters and words before letting you start.

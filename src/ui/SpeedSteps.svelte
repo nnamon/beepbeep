@@ -32,6 +32,7 @@
   <Stepper label="Character speed" name="characters" value={now.charWpm} min={5} max={45} {locked} onstep={chars} />
   {#if overall}<Stepper label="Overall speed" name="overall" value={now.effectiveWpm} min={3} max={settings.charWpm} {locked} onstep={whole} />{/if}
 </Steppers>
+{#if overall && !locked}<p class="muted small">A lower overall speed leaves more time between characters.</p>{/if}
 {#if locked}<p class="muted small">Your lesson sets these speeds. You can choose your own in <a href={href('settings')}>Settings</a>.</p>{/if}
 {#if band.length}<p class="muted small">Band conditions are on: {listed(band)}. You can change them in <a href={href('settings')}>Settings</a>.</p>{/if}
 

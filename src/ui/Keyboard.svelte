@@ -98,9 +98,8 @@
       // A key the screen already acted on (Enter for Next after a miss) is not also an answer.
       if (disabled || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
       if (inField(e)) return;
-      // Enter or Space on another focused control (a link, the Next button) is for that control.
-      const t = e.target as HTMLElement | null;
-      if (forControl(e) && !t?.closest?.('.kb')) return;
+      // Enter or Space on a control reached with Tab (a link, Next, a key of this keyboard) is for that control.
+      if (forControl(e)) return;
       const k = e.key.toUpperCase();
       // A key held down is one answer, not one for each prompt that follows. Backspace may repeat.
       if (e.repeat && k !== 'BACKSPACE') return e.preventDefault();

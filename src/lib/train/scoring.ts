@@ -53,6 +53,15 @@ export function compareCopy(want: string, got: string): CopyResult {
   return { ops, total, correct, extra, accuracy: total + extra ? correct / (total + extra) : 1, confusions, missRuns, unrecovered: run };
 }
 
+/**
+ * A score as a whole percentage, with one decimal where rounding would show a
+ * mark that wasn't reached: 89.7% is not the 90% that offers the next lesson.
+ */
+export function shownPct(accuracy: number, marks: readonly number[]): string {
+  const whole = Math.round(accuracy * 100);
+  return marks.some((m) => accuracy < m && whole >= Math.round(m * 100)) ? `${(Math.floor(accuracy * 1000) / 10).toFixed(1)}%` : `${whole}%`;
+}
+
 /** A round of separate answers, each compared on its own, added up. */
 export function compareRound(answers: readonly { want: string; got: string }[]): CopyResult {
   const parts = answers.map((a) => compareCopy(a.want, a.got));

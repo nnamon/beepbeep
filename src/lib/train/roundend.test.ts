@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { firstMove, type RoundFacts } from './roundend';
 import { correction } from './correction';
 
-const plain: RoundFacts = { step: null, next: false, lesson: false, slips: 0, partial: false };
+const plain: RoundFacts = { step: null, next: false, back: false, lesson: false, slips: 0, partial: false };
 
 describe('what to press after a round', () => {
   it.each<[string, Partial<RoundFacts>, string]>([
@@ -10,6 +10,8 @@ describe('what to press after a round', () => {
     ['one slip is not worth a drill of its own', { slips: 1 }, 'again'],
     ['the same slip twice', { slips: 2 }, 'fix'],
     ['the next lesson comes before a slip', { lesson: true, slips: 3 }, 'lesson'],
+    ['opened for a mistake made in another drill', { back: true, slips: 2 }, 'back'],
+    ['the same, ended early', { back: true, partial: true }, 'full'],
     ['ended early', { partial: true }, 'full'],
     ['ended early with one slip', { partial: true, slips: 1 }, 'full'],
     ['Today, a step of one round ended early', { step: { done: false, rounds: 1 }, next: true, partial: true }, 'full'],

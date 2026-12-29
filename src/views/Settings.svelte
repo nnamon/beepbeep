@@ -352,8 +352,8 @@
       />
     </div>
     <p class="muted small">
-      A light at the top of the screen turns on while Morse plays. Steady stays lit until the sound ends; Flashing
-      follows each dit and dah (which stays steady in LICW strict mode).
+      A light at the top of the screen turns on while Morse plays. Steady stays lit until the sound ends. Flashing
+      follows each dit and dah, so you can read the answer from it. In LICW strict mode it stays steady.
     </p>
   </div>
 

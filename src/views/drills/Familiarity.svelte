@@ -223,7 +223,7 @@
   {:else if stage === 'ready'}
     <p class="lead">Hear a new sound 3 times, then tap whenever it comes up among other sounds.</p>
     {#if settings.spotTried}<p class="muted lead">{RULE}</p>
-    {:else}<p class="muted lead">You can try 5 sounds first; that try isn't saved.</p>{/if}
+    {:else}<p class="muted lead">Try 5 sounds first. This doesn't count towards your results.</p>{/if}
   {:else if stage === 'intro' || stage === 'playing'}
     <Display label="Receiving" tone="rx" live>
       <p class="big">{stage === 'intro' ? 'Listen for this sound.' : 'Tap whenever you hear it.'}</p>

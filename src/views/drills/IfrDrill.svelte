@@ -20,7 +20,7 @@
   import { surfStream } from '../../lib/train/generate';
   import { missWindows } from '../../lib/train/compare';
   import Misses from '../../ui/Misses.svelte';
-  import { compareCopy, recoveryLength, type CopyResult } from '../../lib/train/scoring';
+  import { compareCopy, recoveryLength, shownPct, type CopyResult } from '../../lib/train/scoring';
   import { align, textTokens } from '../../lib/util/text';
   import { scheduleDuration } from '../../lib/morse/schedule';
   import { mulberry32, randomSeed } from '../../lib/util/random';
@@ -200,7 +200,7 @@
     {/snippet}
     <RoundEnd
       items={[
-        { label: 'Copied', value: `${Math.round(result.accuracy * 100)}%`, tone: result.accuracy >= 0.9 ? 'ok' : '' },
+        { label: 'Copied', value: shownPct(result.accuracy, [0.85, 0.9]), tone: result.accuracy >= 0.9 ? 'ok' : '' },
         { label: 'Times you fell behind', value: result.missRuns.length },
       ]}
       partial={cut}

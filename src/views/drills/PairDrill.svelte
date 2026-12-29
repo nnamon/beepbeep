@@ -26,6 +26,7 @@
   import { keepAwake } from '../../lib/util/wakelock';
   import { forControl } from '../../lib/util/keys';
   import { practiceClock } from '../../lib/util/clock';
+  import { onDetour } from '../../lib/state/today.svelte';
   import { decodePart } from '../../lib/util/path';
 
   const ROUND = 20;
@@ -50,6 +51,8 @@
     choices = keep ? [keep, ...mine.filter((p) => !(p.includes(keep[0]) && p.includes(keep[1])))].slice(0, 6) : mine;
     if (!keep) chosen = idOf(choices[0]);
   });
+
+  onMount(() => onDetour(() => void start()));
 
   /** Any two characters of the lesson, chosen by name. */
   function choosePair(a: string, b: string) {

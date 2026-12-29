@@ -8,6 +8,8 @@ export type Move =
   | 'todayNext'
   /** Today is done. */
   | 'home'
+  /** This round was for a mistake made in another drill: back to that drill. */
+  | 'back'
   /** The score opened the next lesson. */
   | 'lesson'
   /** The same mistake more than once: the drill for it. */
@@ -21,6 +23,8 @@ export interface RoundFacts {
   step: { done: boolean; rounds: number } | null;
   /** A later step of Today is still to do. */
   next: boolean;
+  /** Opened from another drill's result. */
+  back: boolean;
   lesson: boolean;
   /** How many times the mistake worth practising was made; 0 for none. */
   slips: number;
@@ -30,6 +34,7 @@ export interface RoundFacts {
 export function firstMove(f: RoundFacts): Move {
   if (f.step?.done) return f.next ? 'todayNext' : f.lesson ? 'lesson' : 'home';
   if (f.step && f.step.rounds > 1) return 'todayRound';
+  if (f.back && !f.partial) return 'back';
   if (f.lesson) return 'lesson';
   if (f.slips > 1) return 'fix';
   return f.partial ? 'full' : 'again';

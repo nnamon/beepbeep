@@ -34,11 +34,11 @@ export default defineConfig({
     reuseExistingServer: true,
   },
   projects: [
-    { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 860 } }, testMatch: /(screens|visual|a11y|classes|qsolearn|qso|storage|drills|shell|update|vband|guided|states|focus|rounds|claims|review6|review7|review8|review9|review10|review11)\.spec/ },
-    { name: 'phone', use: { ...devices['iPhone 13'] }, testMatch: /(screens|touch|ios|calibrate|classes|layout|qsolearn|qso|tokentext|update|newbuild|radioworklet|radiowebkit|guided|states|focus|review6|review7|review8|review9|review10|review11)\.spec/ },
+    { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 860 } }, testMatch: /(screens|visual|a11y|classes|qsolearn|qso|storage|drills|shell|update|vband|guided|states|focus|rounds|claims|review6|review7|review8|review9|review10|review11|review12)\.spec/ },
+    { name: 'phone', use: { ...devices['iPhone 13'] }, testMatch: /(screens|touch|ios|calibrate|classes|layout|qsolearn|qso|tokentext|update|newbuild|radioworklet|radiowebkit|guided|states|focus|review6|review7|review8|review9|review10|review11|review12)\.spec/ },
     { name: 'pixel', use: { ...devices['Pixel 7'] }, testMatch: /screens\.spec/ },
     // Small Android phones: 360 px is the narrowest common width.
-    { name: 'small', use: { ...devices['Pixel 7'], viewport: { width: 360, height: 740 } }, testMatch: /(screens|states|tokentext|review6|review7|review8|review9|review10|review11)\.spec/ },
+    { name: 'small', use: { ...devices['Pixel 7'], viewport: { width: 360, height: 740 } }, testMatch: /(screens|states|tokentext|review6|review7|review8|review9|review10|review11|review12)\.spec/ },
     { name: 'mic', testMatch: /(decode|flows|voice|touch|calibrate|station|micrelease|newbuild|radio|radioaudit|radioworklet|radioscreen)\.spec/, use: { ...devices['Desktop Chrome'], ...fakeMic } },
     { name: 'mic-pixel', testMatch: /(decode|touch)\.spec/, use: { ...devices['Pixel 7'], ...fakeMic } },
     // Radio with three stations sending at the same time: the list of signals.

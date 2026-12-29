@@ -3,7 +3,9 @@
   import { go, route, href } from '../lib/state/router.svelte';
   import { settings } from '../lib/state/settings.svelte';
   import { speedShort } from '../lib/train/classes';
-  import { currentLevel, receiveSpeeds, trackLevels } from '../lib/train/session';
+  import { currentLevel, laterStage, receiveSpeeds, trackLevels } from '../lib/train/session';
+  import { nameOf } from '../lib/train/compare';
+  import { listed } from '../lib/util/list';
   import { CHUNKS, COMMON_WORDS, QSO_WORDS, usesOnly, wordsFromKnown } from '../lib/train/words';
   import { getKv, setKv } from '../lib/state/db';
   import { customSetOf } from '../lib/state/records';
@@ -27,6 +29,8 @@
   const level = $derived(currentLevel());
   const known = $derived(new Set(level.known));
   const levels = $derived(trackLevels());
+  /** A stage past the lessons (BC3 and later): every character, and no lesson to move between. */
+  const later = $derived(laterStage());
   const idx = $derived(levels.findIndex((l) => l.id === level.id));
 
   function step(d: number) {
@@ -140,13 +144,16 @@
       <h1>Pocket</h1>
       <div class="lesson">
         <span class="muted">{settings.track === 'licw' ? 'LICW' : 'Koch'}</span>
-        <Button kind="secondary" label="Previous lesson" disabled={idx <= 0} onclick={() => step(-1)}><Icon name="back" size={18} /></Button>
-        <strong>{level.name}</strong>
-        <Button kind="secondary" label="Next lesson" disabled={idx >= levels.length - 1} onclick={() => step(1)}><Icon name="forward" size={18} /></Button>
+        {#if later}<strong>{level.name}</strong>
+        {:else}
+          <Button kind="secondary" label="Previous lesson" disabled={idx <= 0} onclick={() => step(-1)}><Icon name="back" size={18} /></Button>
+          <strong>{level.name}</strong>
+          <Button kind="secondary" label="Next lesson" disabled={idx >= levels.length - 1} onclick={() => step(1)}><Icon name="forward" size={18} /></Button>
+        {/if}
       </div>
     </div>
     <p class="muted lead">
-      Listen and type what you hear; you don't need a Morse key. A full round has 20 questions{idx < levels.length - 1 ? `, and scoring at least ${settings.track === 'licw' ? '80' : '90'}% on Characters suggests the next lesson.` : '.'}
+      Listen and type what you hear; you don't need a Morse key. A full round has 20 questions{!later && idx < levels.length - 1 ? `, and scoring at least ${settings.track === 'licw' ? '80' : '90'}% on Characters suggests the next lesson.` : '.'}
     </p>
     {#if speedsOpen}<div id="pocket-speeds"><SpeedSteps /></div>{/if}
     <div class="speeds-toggle">
@@ -157,7 +164,7 @@
       <div>
         <span class="label">{level.name}</span>
         <p class="big">Characters</p>
-        <p class="muted">This round uses the {level.known.length} characters from your lessons so far, and brings up the ones you miss more often.</p>
+        <p class="muted">You'll hear {level.known.length <= 5 ? listed(level.known.map(nameOf)) : `the ${level.known.length} characters in your lessons so far`}. The ones you miss come up more often.</p>
       </div>
       <Button kind="primary" href={href('pocket', 'round', 'characters')} onclick={() => ((now = true), void engine.ensure().catch(() => undefined))}>Start</Button>
     </div>
@@ -166,7 +173,7 @@
       <li>
         <a href={href('pocket', 'listen')}>
           <span class="name">Listen only</span>
-          <span class="muted">Each character plays and is then named aloud or on screen, with nothing to press.</span>
+          <span class="muted">Listen to each character, then hear its name or see it on screen.</span>
           <span class="chev"><Icon name="forward" size={16} /></span>
         </a>
       </li>

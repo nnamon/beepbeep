@@ -10,10 +10,11 @@
   import { engine, IS_IOS } from '../lib/audio/engine';
   import { settings } from '../lib/state/settings.svelte';
   import { currentLevel, playCw, trackLevels } from '../lib/train/session';
+  import { route } from '../lib/state/router.svelte';
   import { nameOf } from '../lib/train/compare';
 
   /** The first time, the test sound is the first character to learn. */
-  const first = $derived(settings.guideSeen || currentLevel().id !== trackLevels()[0]?.id ? '' : (currentLevel().added[0] ?? ''));
+  const first = $derived(settings.guideSeen || route.path[0] !== 'practice' || route.path[1] || currentLevel().id !== trackLevels()[0]?.id ? '' : (currentLevel().added[0] ?? ''));
 
   let running = $state(false);
 

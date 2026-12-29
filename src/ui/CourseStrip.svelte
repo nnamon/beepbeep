@@ -9,7 +9,7 @@
 </script>
 
 <div class="course-strip">
-  <span class="row"><span class="label">Characters introduced so far</span><span><span class="num strong">{level.known.length}</span> of <span class="num">{all.length}</span></span></span>
+  <span class="row"><span class="label">Characters in your lessons so far</span><span><span class="num strong">{level.known.length}</span> of <span class="num">{all.length}</span></span></span>
   <span class="cells mono" aria-hidden="true">
     {#each all as t (t)}<span class:known={level.known.includes(t)} class:now={level.added.includes(t)}><span class:prosign={isProsign(t)}>{displayToken(t)}</span></span>{/each}
   </span>

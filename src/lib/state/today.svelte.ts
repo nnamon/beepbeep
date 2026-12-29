@@ -11,7 +11,7 @@ import { accuracy, windowStats } from '../train/srs';
 import { drillOf, localDay, roundsDone, todaySteps, type Recorded, type Step } from '../train/today';
 import { ago } from '../train/advice';
 import { nameOf } from '../train/compare';
-import { route } from './router.svelte';
+import { href, route } from './router.svelte';
 
 /** Kept for this tab, so reloading a drill keeps the line above it. A new day starts afresh. */
 const RUNNING = 'beepbeep.today';
@@ -154,6 +154,24 @@ export function stepAt(path: readonly string[]): Step | null {
   if (!state.running || path.length < 2 && path[0] !== 'qso') return null;
   const n = (s: Step) => Math.min(s.to.length, path.length);
   return steps().find((s) => s.to.slice(0, n(s)).every((p, i) => p === path[i])) ?? null;
+}
+
+/** A drill opened from a result, for the mistake it named: it starts at once, and its own result leads back. */
+export const detour = $state({ to: '', start: false, back: null as { label: string; href: string } | null });
+
+/** Where the drill on screen was opened from, if it was opened that way. */
+export const wayBack = () => (detour.to === href(...route.path) ? detour.back : null);
+
+/** On mount: starts a drill opened from a result. Returns what to do on leaving. */
+export function onDetour(begin: () => void): () => void {
+  const here = href(...route.path);
+  if (detour.to === here && detour.start) {
+    detour.start = false;
+    begin();
+  }
+  return () => {
+    if (detour.to === here) Object.assign(detour, { to: '', start: false, back: null });
+  };
 }
 
 /** How many round ends are on screen: while there is one, it has the button for the next step, and the line above the drill has none. */

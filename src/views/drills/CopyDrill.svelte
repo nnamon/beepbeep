@@ -28,7 +28,7 @@
   import { advanceThreshold, answer, currentLevel, lessonOpenedBy, maybeTaper, playCw, receiveSpeeds, saveSession, stats, wait } from '../../lib/train/session';
   import { href, route } from '../../lib/state/router.svelte';
   import { pickNext, type ItemStat } from '../../lib/train/srs';
-  import { compareRound } from '../../lib/train/scoring';
+  import { compareRound, shownPct } from '../../lib/train/scoring';
   import { speedShort } from '../../lib/train/classes';
   import { wordsFromKnown, QSO_WORDS, COMMON_WORDS } from '../../lib/train/words';
   import { displayToken } from '../../lib/morse/code';
@@ -39,6 +39,7 @@
   import { keepAwake } from '../../lib/util/wakelock';
   import { forControl } from '../../lib/util/keys';
   import { practiceClock } from '../../lib/util/clock';
+  import { onDetour } from '../../lib/state/today.svelte';
   import { whenHidden } from '../../lib/util/hidden';
 
   const ROUND = 20;
@@ -193,6 +194,7 @@
     await play();
   }
   onMount(() => whenHidden(pause));
+  onMount(() => onDetour(() => void start()));
 
   /** The same characters with more room between them. */
   async function slower() {
@@ -432,7 +434,7 @@
 
 <DrillFrame
   title={session === 'stretch' ? 'Stretch session' : session === 'comfort' ? 'Comfort session' : 'Copy drill'}
-  eyebrow="{level.name}{only ? ` · only ${only.map(displayToken).join(' ')}` : ''}{stage !== 'ready' && upright.current ? '' : ` · ${speedShort(speeds.charWpm, speeds.effectiveWpm)}`}"
+  eyebrow="{level.name}{only ? ` · only ${only.map(displayToken).join(' ')}` : favour ? ` · practising ${nameOf(favour)}` : ''}{stage !== 'ready' && upright.current ? '' : ` · ${speedShort(speeds.charWpm, speeds.effectiveWpm)}`}"
   count={stage !== 'ready' && stage !== 'done' ? `${stage === 'shown' ? i : Math.min(i + 1, total)} / ${total}` : ''}
   running={stage !== 'ready' && stage !== 'done'}
   review={stage === 'shown' && !brief}
@@ -452,8 +454,8 @@
         options={[
           { value: 'chars', label: 'Characters' },
           { value: 'groups', label: 'Groups' },
-          { value: 'words', label: 'Words' },
-          { value: 'context', label: 'Short phrases' },
+          // One character to practise goes into characters and groups: the lists of words need not hold it.
+          ...(favour ? [] : [{ value: 'words' as const, label: 'Words' }, { value: 'context' as const, label: 'Short phrases' }]),
           ...(only || favour ? [] : [{ value: 'text' as const, label: 'Your text' }]),
         ]}
       />
@@ -489,7 +491,7 @@
     {/snippet}
     <RoundEnd
       items={[
-        { label: 'Characters right', value: `${Math.round(result.accuracy * 100)}%`, tone: result.accuracy >= threshold ? 'ok' : '' },
+        { label: 'Characters right', value: shownPct(result.accuracy, [threshold]), tone: result.accuracy >= threshold ? 'ok' : '' },
         { label: 'Prompts right', value: `${log.length - wrong} of ${log.length}` },
         { label: 'Character speed', value: speeds.charWpm, unit: 'wpm' },
       ]}

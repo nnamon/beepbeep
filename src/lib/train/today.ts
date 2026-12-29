@@ -55,7 +55,7 @@ export interface TodayInput {
 
 const SPOT = 'Hear a new sound 3 times, then tap whenever it comes up.';
 
-const SEND = 'Hear a character or word and send it back. A 2-minute session in Send drill or Live decoder also counts.';
+const SEND = 'Hear a character or word and send it back. You can also spend 2 minutes in Send drill or Live decoder.';
 const copyWhy = (pc: number, last?: boolean) => `Type what you hear.${last ? '' : ` Score at least ${pc}% in a full round to be offered the next lesson.`}`;
 
 /** What an exercise says about itself, so Today never promises more than the exercise does. */

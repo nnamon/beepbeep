@@ -9,7 +9,7 @@
   import { firstMove } from '../lib/train/roundend';
   import { currentLevel } from '../lib/train/session';
   import { href, route } from '../lib/state/router.svelte';
-  import { ending, isDone, nextStep, roundsOf, stepAfter, stepAt } from '../lib/state/today.svelte';
+  import { detour, ending, wayBack, isDone, nextStep, roundsOf, stepAfter, stepAt } from '../lib/state/today.svelte';
   import { forControl } from '../lib/util/keys';
 
   interface Way {
@@ -56,15 +56,22 @@
     return () => untrack(() => void ending.n--);
   });
 
+  const back = $derived<Way | null>(wayBack());
+
   const fix = $derived(correction(rows, currentLevel().known));
   const step = $derived(stepAt(route.path));
   const next = $derived(nextStep());
-  const move = $derived(firstMove({ step: step && { done: isDone(step), rounds: step.rounds }, next: !!next, lesson: !!lesson, slips: fix?.times ?? 0, partial }));
+  const move = $derived(firstMove({ step: step && { done: isDone(step), rounds: step.rounds }, next: !!next, back: !!back, lesson: !!lesson, slips: fix?.times ?? 0, partial }));
 
   const fixWay = $derived<Way | null>(
     // Already on that drill: its link would lead nowhere.
-    fix && href(...fix.to) !== href(...route.path) ? { label: fix.action, href: href(...fix.to) } : null,
+    fix && href(...fix.to) !== href(...route.path) ? { label: fix.action, href: href(...fix.to), onclick: () => leaveFor(href(...fix.to)) } : null,
   );
+  /** The drill for the mistake starts at once, and its result leads back here. From one such drill to another, back to the first. */
+  function leaveFor(to: string) {
+    const name = route.path[0] === 'pocket' ? 'Pocket' : (document.querySelector('main h1')?.textContent?.trim() ?? 'Practice');
+    Object.assign(detour, { to, start: true, back: back ?? { label: `Back to ${name}`, href: href(...route.path) } });
+  }
   /** Today's round is the step's own drill, also when this one played only a few characters. */
   const todayRound = $derived<Way | null>(
     step && { label: `Start round ${Math.min(step.rounds, roundsOf(step) + 1)} of ${step.rounds}`, ...(href(...step.to) === href(...route.path) ? { onclick: again.onclick } : { href: href(...step.to) }) },
@@ -73,6 +80,7 @@
     if (move === 'todayRound') return todayRound!;
     if (move === 'todayNext') return { label: `Next: ${next!.title}`, href: href(...next!.to) };
     if (move === 'home') return { label: 'Back to Practice', href: href('practice') };
+    if (move === 'back') return back!;
     if (move === 'lesson') return lesson!;
     if (move === 'fix' && fixWay) return fixWay;
     if (move === 'full') return { label: 'Start a full round', onclick: again.onclick };
@@ -80,9 +88,10 @@
   });
   /** The first button plays this drill again. */
   const repeats = $derived(first.onclick === again.onclick);
-  const second = $derived<Way | null>(lesson && first !== lesson ? lesson : !repeats ? again : fixWay);
+  const second = $derived<Way | null>(lesson && first !== lesson ? lesson : !repeats ? again : (back ?? fixWay));
   const rest = $derived.by(() => {
     const out: Way[] = [];
+    if (back && first !== back && second !== back) out.push(back);
     if (fixWay && first !== fixWay && second !== fixWay) out.push(fixWay);
     if (!repeats && second !== again) out.push(again);
     out.push(...more);
@@ -105,7 +114,7 @@
 />
 
 {#snippet way(w: Way, kind: 'primary' | 'secondary')}
-  {#if w.href}<Button {kind} href={w.href} hint={kind === 'primary' ? 'Enter' : ''}>{w.label}</Button>
+  {#if w.href}<Button {kind} href={w.href} onclick={w.onclick} hint={kind === 'primary' ? 'Enter' : ''}>{w.label}</Button>
   {:else}<Button {kind} onclick={() => w.onclick?.()} hint={kind === 'primary' ? 'Enter' : ''}>{w.label}</Button>{/if}
 {/snippet}
 

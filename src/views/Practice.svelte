@@ -139,7 +139,7 @@
 {:else if mode === 'hear-send'}
   <HearSend />
 {:else if mode === 'copy'}
-  <CopyDrill />
+  {#key route.path.join('/')}<CopyDrill />{/key}
 {:else if mode === 'familiarity'}
   <Familiarity />
 {:else if mode === 'ttr'}
@@ -196,10 +196,10 @@
         <button type="button" class="to-drills" onclick={toDrills}>All drills</button>
       </div>
       {#if greet}<StartHere first={level.added[0]} />{/if}
-      {#if !later && !welcome}
+      {#if !later}
         <!-- On a phone the lesson panel is under Today: which lesson this is, its new sounds, and the way to another. -->
         <div class="now-lesson">
-          <Button label="Hear {listed(level.added.map((t) => signName(t) || displayToken(t)))}" onclick={() => (engine.stopAll(), void playCw(level.added.join(' '), { plain: true }))}><Icon name="play" size={16} /></Button>
+          {#if !welcome}<Button label="Hear {listed(level.added.map((t) => signName(t) || displayToken(t)))}" onclick={() => (engine.stopAll(), void playCw(level.added.join(' '), { plain: true }))}><Icon name="play" size={16} /></Button>{/if}
           <a href={href('practice', 'lessons')}>{level.name}{#if settings.track === 'koch'}{' · '}{#each level.added as t, i (t)}{i ? ' ' : ''}{#if signName(t) && !t.startsWith('<')}{signName(t)}{:else}<span class="mono">{displayToken(t)}</span>{/if}{/each}{/if}<span class="visually-hidden">, choose another lesson</span><Icon name="forward" size={16} /></a>
         </div>
       {/if}
@@ -230,7 +230,7 @@
               </button>
               <a href={href(...s.to)} onclick={begin}>
                 <span class="name">{s.title}</span>
-                <span class="text muted">{s.why}</span>
+                {#if s.optional || s.id === next?.id}<span class="text muted">{s.why}</span>{/if}
               </a>
               <span class="min muted num">{#if s.rounds > 1 && !isDone(s)}<span class="rounds">{roundsOf(s) ? `${roundsOf(s)} of ${s.rounds}` : s.rounds} rounds</span>{/if}{s.minutes} min</span>
               <!-- The step to do now: larger, with the button that opens it. -->
