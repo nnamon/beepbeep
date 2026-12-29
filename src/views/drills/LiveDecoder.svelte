@@ -215,7 +215,7 @@
 
 {#snippet tape()}<KeyTape live={() => live} />{/snippet}
 
-<DrillFrame title="Live decoder" eyebrow={strict() ? 'Text appears after you pause' : 'Text appears as you send'} {running} leave={running ? { label: 'Stop', onclick: stop } : undefined}>
+<DrillFrame title="Live decoder" eyebrow={strict() ? 'Text appears after you pause' : 'Text appears as you send'} {running} setup={!running} leave={running ? { label: 'Stop', onclick: stop } : undefined}>
   <Display foot={running && !strict() ? tape : undefined} label={running ? (strict() ? 'Listening to your key' : 'Decoded') : 'Not started'} tone={running ? 'tx' : ''} live={running && signal.keyDown} meta={running && report ? `${report.wpm.toFixed(0)} wpm` : ''} align="start">
   <div class="screen" aria-live="polite">
     {#if shown.length}

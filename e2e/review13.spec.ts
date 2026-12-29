@@ -49,3 +49,12 @@ test('Today on a phone: a tap on the minutes opens the step', async ({ page }) =
   await page.mouse.click(at.x + at.width - 8, at.y + at.height / 2);
   await expect(page).not.toHaveURL(/#\/practice$/);
 });
+
+test('Live decoder on a phone: Start is in reach on the first visit', async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) > 700, 'the tab bar is on phones');
+  await settings(page, koch(1, { input: 'mic' }));
+  await page.goto('./#/practice/live');
+  const start = (await page.getByRole('button', { name: 'Start', exact: true }).boundingBox())!;
+  const tabs = (await page.getByRole('navigation', { name: 'Main' }).last().boundingBox())!;
+  expect(start.y + start.height).toBeLessThanOrEqual(tabs.y);
+});
