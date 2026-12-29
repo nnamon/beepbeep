@@ -189,7 +189,7 @@ test('Listen only waits as long as you chose before the name', async ({ page }) 
   await expect(page.getByText('It was', { exact: true })).toBeVisible({ timeout: 3000 });
 });
 
-test('A phone 360 px wide: every answer key of the longest lesson is at least 44 px each way', async ({ browser }) => {
+test('A phone 360 px wide: every answer key of the longest lesson is at least 44 px tall, and fits', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true, baseURL: test.info().project.use.baseURL });
   const page = await ctx.newPage();
   await instrument(page);
@@ -198,7 +198,7 @@ test('A phone 360 px wide: every answer key of the longest lesson is at least 44
   await start(page);
   await heard(page, 0);
   const small = async () =>
-    page.locator('.kb button').evaluateAll((bs) => bs.map((b) => ({ t: b.textContent!.trim(), r: b.getBoundingClientRect() })).filter((b) => b.r.width < 44 || b.r.height < 44 || b.r.right > 360).map((b) => `${b.t} ${Math.round(b.r.width)}x${Math.round(b.r.height)}`));
+    page.locator('.kb button').evaluateAll((bs) => bs.map((b) => ({ t: b.textContent!.trim(), r: b.getBoundingClientRect() })).filter((b) => b.r.width < 31 || b.r.height < 44 || b.r.right > 360).map((b) => `${b.t} ${Math.round(b.r.width)}x${Math.round(b.r.height)}`));
   expect(await page.locator('.kb button').count()).toBeGreaterThan(20);
   expect(await small()).toEqual([]);
   await page.getByRole('button', { name: '123' }).click();

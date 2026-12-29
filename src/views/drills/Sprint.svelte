@@ -105,7 +105,7 @@
     early = false;
     stage = 'playing';
     endPerf = Infinity;
-    const pb = await playCw(item, { charWpm: wpm, effectiveWpm: wpm });
+    const pb = await playCw(item, { charWpm: wpm, effectiveWpm: wpm, asks: true });
     if (me !== turn || mine !== playing) return;
     endPerf = performance.now() + (pb.startTime - engine.now + pb.duration - 0.2) * 1000;
     await wait(Math.max(0, endPerf - performance.now()));

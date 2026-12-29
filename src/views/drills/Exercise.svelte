@@ -130,7 +130,7 @@
 
   const deps = {
     cw: async (text: string, wpm: number, fwpm: number) => {
-      const pb = await playCw(text, { charWpm: wpm, effectiveWpm: fwpm, plain: true });
+      const pb = await playCw(text, { charWpm: wpm, effectiveWpm: fwpm, plain: true, asks: recipe?.voice?.when !== 'before' });
       return { done: pb.done, stop: () => pb.stop() };
     },
     say: (text: string, spell: boolean) => sayCard(text, spell),

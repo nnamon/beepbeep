@@ -431,7 +431,7 @@
     lastTurns = turns;
     const s = turns.length === 1 ? bot?.active : null;
     times = s ? Object.fromEntries(fields.map((f) => [f, whenSent(audio.schedule.chars, asKeyed(s, f))])) : {};
-    const pb = await engine.play(audio.mix, { schedule: audio.schedule });
+    const pb = await engine.play(audio.mix, { schedule: audio.schedule, asks: true });
     if (gone || stage !== 'running') return pb.stop();
     playing = pb;
     interrupted = true;
@@ -454,7 +454,7 @@
   async function replayLast() {
     if (!lastAudio || (stage === 'running' && turn !== 'you')) return;
     playing?.stop();
-    const pb = await engine.play(lastAudio.mix, { schedule: lastAudio.schedule });
+    const pb = await engine.play(lastAudio.mix, { schedule: lastAudio.schedule, asks: true });
     if (gone) return pb.stop();
     playing = pb;
   }

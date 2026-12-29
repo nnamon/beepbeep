@@ -119,7 +119,7 @@
       outcome = '';
       entered = '';
       const sp = receiveSpeeds();
-      const pb = await playCw(ch, { charWpm: sp.charWpm, plain: false });
+      const pb = await playCw(ch, { charWpm: sp.charWpm, asks: true });
       if (hold) {
         engine.stopAll();
         redo = ch;

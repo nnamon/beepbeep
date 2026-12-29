@@ -184,14 +184,15 @@ test('nothing in a drill title is cut off on a phone', async ({ page }) => {
 
 test('the answer keys are never empty', async ({ page }) => {
   test.skip(!narrow(page));
-  // A set of 26 letters and nothing else: one layer, and no switch to an empty one.
+  // A set of 26 letters and nothing else gets the full keyboard; its other layer has every digit.
   await instrument(page);
   await settings(page, LAST);
   await page.goto('./#/pocket/custom');
   await button(page, 'Letters').click();
   await button(page, 'Start a round').click();
   await expect(page.locator('.kb').getByRole('button', { name: /^[A-Z]$/ })).toHaveCount(26);
-  await expect(button(page, '123')).toHaveCount(0);
+  await button(page, '123').click();
+  await expect(page.locator('.kb').getByRole('button', { name: /^\d$/ })).toHaveCount(10);
 });
 
 test('Learn QSOs without a callsign: one press starts, and the form waits behind a button', async ({ page }) => {

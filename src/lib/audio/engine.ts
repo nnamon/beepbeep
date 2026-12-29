@@ -36,6 +36,8 @@ export interface Playback {
 }
 
 export interface PlayTextOptions extends Conditions {
+  /** You are to say what this is: neither the light nor the vibration may follow its rhythm. */
+  asks?: boolean;
   charWpm: number;
   effectiveWpm?: number;
   pitch: number;
@@ -95,7 +97,7 @@ class AudioEngine {
   /** Mute the mic while the app plays, so it cannot decode itself. Off with headphones, for break-in. */
   muteWhilePlaying = true;
   /** What is playing now, for the optional visual cue. */
-  cue: { start: number; marks: { start: number; end: number }[] } | null = null;
+  cue: { start: number; marks: { start: number; end: number }[]; asks?: boolean } | null = null;
 
   get supported(): boolean {
     return typeof window !== 'undefined' && 'AudioContext' in window;
@@ -159,7 +161,7 @@ class AudioEngine {
   }
 
   /** Plays samples; the mic is muted while they play (unless on headphones) so the app cannot hear itself. */
-  async play(samples: Float32Array, opts: { schedule?: Schedule; delay?: number } = {}): Promise<Playback> {
+  async play(samples: Float32Array, opts: { schedule?: Schedule; delay?: number; asks?: boolean } = {}): Promise<Playback> {
     const ctx = await this.ensure();
     const buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate);
     buffer.copyToChannel(samples as Float32Array<ArrayBuffer>, 0);
@@ -178,7 +180,7 @@ class AudioEngine {
     };
     this.active.add(src);
     src.start(startTime);
-    if (opts.schedule) this.cue = { start: startTime, marks: opts.schedule.marks };
+    if (opts.schedule) this.cue = { start: startTime, marks: opts.schedule.marks, asks: opts.asks };
     return {
       startTime,
       duration,
@@ -217,7 +219,7 @@ class AudioEngine {
       amplitude: 0.45 * (o.volume ?? 1),
       seed: o.seed,
     });
-    return this.play(samples, { schedule });
+    return this.play(samples, { schedule, asks: o.asks });
   }
 
   private stopHooks: (() => void)[] = [];

@@ -95,7 +95,7 @@
       if (hold) await new Promise<void>((r) => (release = r));
       if (stopFlag) return;
       phase = 'listen';
-      const pb = await engine.playText(current, { charWpm: wpm, pitch: settings.pitch });
+      const pb = await engine.playText(current, { charWpm: wpm, pitch: settings.pitch, asks: true });
       if (hold) engine.stopAll();
       await pb.done;
     } while (hold && !stopFlag);

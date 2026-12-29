@@ -232,7 +232,7 @@
   function play(text: string, slow = false) {
     const sp = receiveSpeeds();
     played = true;
-    void hear(text, { charWpm: sp.charWpm, effectiveWpm: slow ? Math.max(5, sp.effectiveWpm - 3) : sp.effectiveWpm, plain: true });
+    void hear(text, { charWpm: sp.charWpm, effectiveWpm: slow ? Math.max(5, sp.effectiveWpm - 3) : sp.effectiveWpm, plain: true, asks: true });
   }
 
   function checkCopy() {

@@ -99,7 +99,7 @@
       if (me !== run) return;
     }
     stage = 'playing';
-    const pb = await playCw(seq.join(' '), { charWpm: sp.charWpm, effectiveWpm: sp.effectiveWpm, plain: true });
+    const pb = await playCw(seq.join(' '), { charWpm: sp.charWpm, effectiveWpm: sp.effectiveWpm, plain: true, asks: true });
     startTime = pb.startTime;
     heardChars = pb.schedule!.chars.filter((c) => c.token !== ' ');
     await pb.done;

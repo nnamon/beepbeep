@@ -44,20 +44,11 @@
 
   const drawn = $derived(keysDrawn());
 
-  const few = $derived(!desk && !!keys && keys.length > 1);
+  /** With more than 24, large keys would be no larger than those of the full keyboard, so there is only that. */
+  const few = $derived(!desk && !!keys && keys.length > 1 && keys.length <= 24);
   const short = $derived(few && settings.lessonKeys);
 
   let layer: 'abc' | '123' = $state('abc');
-  /** Letters, then digits, then the rest. Up to 6 keys stay in the order they were learned; more are quicker to find in alphabetical order. */
-  const kind = (k: string) => (LETTER.test(k) ? 0 : /^\d$/.test(k) ? 1 : k.startsWith('<') ? 3 : 2);
-  /** More than 24 don't fit at once: letters on one layer, in order, and everything else on the other. */
-  const split = $derived(!!keys && keys.length > 24);
-  const LETTER = /^[A-Z]$/;
-  /** With only letters, or none, there is one layer: the other would be empty. */
-  const layers = $derived(split && keys!.some((k) => LETTER.test(k)) && keys!.some((k) => !LETTER.test(k)));
-  const large = $derived(!keys ? [] : layers ? [...keys].filter((k) => LETTER.test(k) === (layer === 'abc')).sort() : keys.length > 6 ? [...keys].sort((a, b) => kind(a) - kind(b) || a.localeCompare(b)) : keys);
-  /** Four to a row, then five, six and seven: at least 44 px wide on the narrowest phone. */
-  const across = $derived(split ? 7 : Math.min(large.length > 20 ? 6 : large.length > 12 ? 5 : 4, large.length));
 
   const ABC = [
     ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'],
@@ -74,16 +65,19 @@
   const signs = $derived(Object.entries({ ...ALIAS, '<AS>': '&' }).filter(([t]) => keys?.includes(t) || also.some((x) => tokenize(x).includes(t))));
   const HAVE = new Set([...ABC, ...NUM].flat());
   /** Shown by its own key: ( is KN, and & is AS. */
-  const more = $derived([...new Set(also.flatMap((t) => tokenize(t)))].filter((t) => t !== ' ' && !HAVE.has(t)));
+  const more = $derived([...new Set([...(keys ?? []), ...also.flatMap((t) => tokenize(t))])].filter((t) => t !== ' ' && !HAVE.has(t)));
   const rows = $derived(layer === 'abc' ? ABC : [...NUM, ...(more.length ? [more] : [])]);
 
-  /** Ten keys of 44 px side by side need this much. With less, the full keyboard has 7 to a row. */
-  const TEN = 467;
-  let width = $state(typeof innerWidth === 'number' ? innerWidth : TEN);
-  /** On a touch screen always, upright or on its side: a key stays where you learned to find it. */
-  const narrow = $derived(width < TEN || !desk);
-  /** Seven to a row, letters in order, so each one is where you would look for it. */
-  const all = $derived(layer === 'abc' ? ABC.flat().sort() : rows.flat());
+  /** Up to 6 large keys stay in the order they were learned. More are in rows as on a QWERTY keyboard, without the ones that can't come up. */
+  const pads = $derived(short && keys!.length <= 6);
+  const large = $derived.by(() => {
+    const list = keys ?? [];
+    const pick = (rs: string[][]) => rs.map((r) => r.filter((k) => list.includes(k))).filter((r) => r.length);
+    const rest = [...pick(NUM), list.filter((k) => !HAVE.has(k))].filter((r) => r.length);
+    return [...pick(ABC), ...(rest.flat().length <= 8 && rest.length ? [rest.flat()] : rest)];
+  });
+  /** Every key of the large set is as wide as those of its longest row. */
+  const across = $derived(Math.max(4, ...large.map((r) => r.length)));
   /** Only the switch between the two keyboards is left at the bottom: a link, well apart from the answers. */
   const alone = $derived(few && !showDel && !showSpace && !showDone);
 
@@ -129,16 +123,21 @@
   });
 </script>
 
-<div class="kb" class:disabled class:bare={!drawn} bind:clientWidth={width} role="group" aria-label="Answer keyboard">
-  {#if drawn && ((short && keys) || narrow)}
-    {@const list = short && keys ? large : all}
-    <div class="lesson" class:full={!short} class:pads={short && keys && keys.length <= 4} style:grid-template-columns="repeat({short ? across : 7}, minmax(0, 1fr))">
-      {#each list as k (k)}
-        <button type="button" class="key" aria-disabled={disabled || undefined} onclick={() => press(k)} aria-label={k.startsWith('<') ? `prosign ${displayToken(k)}` : k}>
-          <span class="mono" class:prosign={k.startsWith('<')}>{displayToken(k)}</span>
-          {#if !short && ALIAS[k]}<span class="alias">{ALIAS[k]}</span>{/if}
-        </button>
-      {/each}
+{#snippet key(k: string, alias = false)}
+  <button type="button" class="key" aria-disabled={disabled || undefined} onclick={() => press(k)} aria-label={k.startsWith('<') ? `prosign ${displayToken(k)}` : k}>
+    <span class="mono" class:prosign={k.startsWith('<')}>{displayToken(k)}</span>
+    {#if alias && ALIAS[k]}<span class="alias">{ALIAS[k]}</span>{/if}
+  </button>
+{/snippet}
+
+<div class="kb" class:disabled class:bare={!drawn} role="group" aria-label="Answer keyboard">
+  {#if drawn && short && keys}
+    <div class="lesson" class:pads={keys.length <= 4}>
+      {#if pads}
+        <div class="grid" style:grid-template-columns="repeat({Math.min(4, keys.length)}, minmax(0, 1fr))">{#each keys as k (k)}{@render key(k)}{/each}</div>
+      {:else}
+        {#each large as row (row[0])}<div class="row even" style:--n={across}>{#each row as k (k)}{@render key(k)}{/each}</div>{/each}
+      {/if}
     </div>
   {:else if drawn}{#each rows as row, ri (ri)}
     <div class="row" class:offset={layer === 'abc' && ri === 1}>
@@ -147,22 +146,16 @@
           {layer === 'abc' ? '123' : 'ABC'}
         </button>
       {/if}
-      {#each row as k (k)}
-        <button type="button" class="key" aria-disabled={disabled || undefined} onclick={() => press(k)} aria-label={k.startsWith('<') ? `prosign ${displayToken(k)}` : k}>
-          <span class="mono" class:prosign={k.startsWith('<')}>{displayToken(k)}</span>
-          {#if ALIAS[k]}<span class="alias">{ALIAS[k]}</span>{/if}
-        </button>
-      {/each}
+      {#each row as k (k)}{@render key(k, true)}{/each}
       {#if ri === 2 && showDel}
         <button type="button" class="key fn" aria-disabled={disabled || undefined} onclick={() => press('DEL')} aria-label="Delete">Del</button>
-      {/if}
+      {:else if ri === 2}<span class="blank"></span>{/if}
     </div>
   {/each}{/if}
-  {#if (drawn && (showSpace || few || narrow)) || showDone}
+  {#if (drawn && (showSpace || few)) || showDone}
     <div class="row">
       {#if few}<button type="button" class={alone ? 'swap' : 'key fn'} onclick={() => (settings.lessonKeys = !settings.lessonKeys)}>{short ? 'All keys' : 'Large keys'}</button>{/if}
-      {#if drawn && (short ? layers : narrow)}<button type="button" class="key fn" onclick={() => (layer = layer === 'abc' ? '123' : 'abc')}>{layer === 'abc' ? '123' : 'ABC'}</button>{/if}
-      {#if drawn && (short || narrow) && showDel}<button type="button" class="key fn" aria-disabled={disabled || undefined} onclick={() => press('DEL')} aria-label="Delete">Del</button>{/if}
+      {#if drawn && short && showDel}<button type="button" class="key fn" aria-disabled={disabled || undefined} onclick={() => press('DEL')} aria-label="Delete">Del</button>{/if}
       {#if drawn && showSpace}<button type="button" class="key space" aria-disabled={disabled || undefined} onclick={() => press(' ')}>Space</button>{/if}
       {#if showDone}<button type="button" class="key done" class:go aria-disabled={disabled || undefined} onclick={() => press('DONE')}>{done}{#if !drawn}<span class="cap" aria-hidden="true">Enter</span>{/if}</button>{/if}
     </div>
@@ -188,7 +181,7 @@
     touch-action: manipulation;
   }
 
-  .disabled .row {
+  .disabled :is(.row, .grid) {
     opacity: 0.5;
   }
 
@@ -213,22 +206,22 @@
   }
 
   .row {
+    --gap: 5px;
+
     display: flex;
-    gap: 5px;
+    gap: var(--gap);
     justify-content: center;
   }
 
   .lesson {
-    display: grid;
+    display: flex;
+    flex-direction: column;
     gap: 6px;
   }
 
-  .full {
-    gap: 4px;
-  }
-
-  .full .key {
-    height: var(--target);
+  .grid {
+    display: grid;
+    gap: 6px;
   }
 
   .swap {
@@ -245,10 +238,6 @@
   .pads .key {
     height: 72px;
     font-size: var(--size-xl);
-  }
-
-  .disabled .lesson {
-    opacity: 0.5;
   }
 
   .offset {
@@ -286,6 +275,15 @@
     .key:active:not([aria-disabled='true']) {
       transform: none;
     }
+  }
+
+  .even .key {
+    flex: 0 0 calc((100% - (var(--n) - 1) * var(--gap)) / var(--n));
+  }
+
+  /* Where Del would be, so each letter stays in its place. */
+  .blank {
+    flex: 1.5 1 0;
   }
 
   .fn {
@@ -364,7 +362,7 @@
     }
 
     .row {
-      gap: 3px;
+      --gap: 3px;
     }
   }
 </style>

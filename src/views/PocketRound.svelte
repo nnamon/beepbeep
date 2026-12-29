@@ -336,7 +336,7 @@
     sounding = true;
     if (single) typed = [];
     endPerf = Infinity;
-    const pb = await playCw(item);
+    const pb = await playCw(item, { asks: true });
     if (me !== turn || mine !== playing) return;
     endPerf = performance.now() + (pb.startTime - engine.now + pb.duration - 0.2) * 1000;
     await wait(Math.max(0, endPerf - performance.now()));

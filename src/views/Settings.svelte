@@ -337,7 +337,7 @@
       {#if showRecorder}<VoiceRecorder />{/if}
     {/if}
     {#if canVibrate}
-      <Toggle bind:checked={settings.vibrate} label="Vibrate" detail="Supported phones vibrate for each dit and dah during playback. This stays off in LICW strict mode because it can give answers away." />
+      <Toggle bind:checked={settings.vibrate} label="Vibrate" detail="Supported phones vibrate for each dit and dah in examples and when you replay an answer. They don't vibrate for Morse you are asked to copy, or in LICW strict mode, because that would give the answer away." />
     {/if}
     <div class="field">
       <span class="label">Light while Morse plays</span>
@@ -353,7 +353,8 @@
     </div>
     <p class="muted small">
       A light at the top of the screen turns on while Morse plays. Steady stays lit until the sound ends. Flashing
-      follows each dit and dah, so you can read the answer from it. In LICW strict mode it stays steady.
+      follows each dit and dah in examples and replays. For Morse you are asked to copy, and in LICW strict mode, the
+      light stays steady because flashing would give the answer away.
     </p>
   </div>
 

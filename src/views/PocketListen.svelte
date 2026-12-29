@@ -70,7 +70,7 @@
       }
       again = false;
       named = false;
-      await (await playCw(ch)).done;
+      await (await playCw(ch, { asks: true })).done;
       if (me !== run) return;
       await wait(settings.listenPause * 1000);
       if (me !== run) return;

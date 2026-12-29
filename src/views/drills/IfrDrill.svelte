@@ -75,7 +75,7 @@
     const sp = receiveSpeeds();
     at = sp.charWpm;
     playback = null;
-    const pb = await playCw(text, { charWpm: sp.charWpm, effectiveWpm: sp.charWpm });
+    const pb = await playCw(text, { charWpm: sp.charWpm, effectiveWpm: sp.charWpm, asks: true });
     if (me !== run) return;
     playback = pb;
     clock = setInterval(() => {

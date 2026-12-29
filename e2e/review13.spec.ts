@@ -1,6 +1,6 @@
 // The microphone line before the microphone is on, prosign keys in Tell two
 // apart, buttons when the theme changes, and results on a narrow phone.
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { BASE, instrument, settings } from './probe';
 
 const koch = (n: number, more: Record<string, unknown> = {}) => ({ ...BASE, track: 'koch', level: { koch: `koch-${n}`, licw: 'licw-bc1-REA' }, ...more });
@@ -57,4 +57,53 @@ test('Live decoder on a phone: Start is in reach on the first visit', async ({ p
   const start = (await page.getByRole('button', { name: 'Start', exact: true }).boundingBox())!;
   const tabs = (await page.getByRole('navigation', { name: 'Main' }).last().boundingBox())!;
   expect(start.y + start.height).toBeLessThanOrEqual(tabs.y);
+});
+
+/** How often the light came on, and every vibration asked for, from here on. */
+const watchCue = (page: Page) =>
+  page.evaluate(() => {
+    const w = window as unknown as { __lit: number };
+    w.__lit = 0;
+    const cue = document.querySelector('.cue')!;
+    new MutationObserver(() => cue.classList.contains('on') && w.__lit++).observe(cue, { attributes: true, attributeFilter: ['class'] });
+  });
+const lit = (page: Page) => page.evaluate(() => (window as unknown as { __lit: number }).__lit);
+const buzzes = (page: Page) => page.evaluate(() => (window as unknown as { __buzz: number }).__buzz);
+
+test('Flashing light and vibration: nothing shows the rhythm until the answer is in, then a replay does', async ({ page }) => {
+  await instrument(page);
+  await page.addInitScript(() => {
+    const w = window as unknown as { __buzz: number };
+    w.__buzz = 0;
+    Object.defineProperty(Navigator.prototype, 'vibrate', { configurable: true, value: (p: unknown) => (Array.isArray(p) && w.__buzz++, true) });
+  });
+  await settings(page, koch(43, { visualCue: 'flash', vibrate: true, charWpm: 12, effectiveWpm: 12 }));
+  await page.goto('./#/practice/copy/only/H/5');
+  await page.locator('.cue').waitFor({ state: 'attached' });
+  await watchCue(page);
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await page.waitForTimeout(2500);
+  expect(await lit(page)).toBe(1);
+  expect(await buzzes(page)).toBe(0);
+  await page.keyboard.press('Q');
+  await page.waitForTimeout(3000);
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Missed', { exact: true })).toBeVisible();
+  await page.waitForTimeout(300);
+  await watchCue(page);
+  await page.getByRole('button', { name: /^Replay/ }).first().click();
+  await page.waitForTimeout(3000);
+  expect(await lit(page)).toBeGreaterThanOrEqual(4);
+  expect(await buzzes(page)).toBeGreaterThan(0);
+});
+
+test('Answer keys on a phone: a longer lesson is in QWERTY order, without the characters it does not have', async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) > 700, 'touch screens only');
+  await settings(page, koch(20));
+  await page.goto('./#/practice/copy/chars');
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  const letters = async () => (await page.locator('.kb .key').allInnerTexts()).map((t) => t.trim()).filter((t) => /^[A-Z]$/.test(t)).join('');
+  const some = await letters();
+  expect(some.length).toBeGreaterThan(8);
+  expect(some).toBe([...'QWERTYUIOPASDFGHJKLZXCVBNM'].filter((c) => some.includes(c)).join(''));
 });

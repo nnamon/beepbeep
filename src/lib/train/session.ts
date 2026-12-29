@@ -103,6 +103,8 @@ export interface PlayOpts {
   effectiveWpm?: number;
   plain?: boolean;
   pitchOffset?: number;
+  /** It asks for an answer that isn't on screen yet, so nothing may show its rhythm. */
+  asks?: boolean;
 }
 
 /** Plays text as CW with the learner's pitch, speed and conditions. */
@@ -115,8 +117,9 @@ export async function playCw(text: string, o: PlayOpts = {}): Promise<Playback> 
     fist: o.plain ? undefined : fist(),
     ...(o.plain ? {} : conditions()),
     seed: randomSeed(),
+    asks: o.asks,
   });
-  vibrateRhythm(pb);
+  if (!o.asks) vibrateRhythm(pb);
   return pb;
 }
 
@@ -126,7 +129,7 @@ engine.onStopAll(() => {
   vibrating = false;
 });
 
-/** Vibrates the rhythm of a playback (Android browsers; iPhone has no vibration API). Strict mode shows no rhythm, and gives none to feel. */
+/** Vibrates the rhythm of a playback (Android browsers; iPhone has no vibration API). Not for Morse you are asked to copy, and never in strict mode. */
 export function vibrateRhythm(pb: Playback) {
   if (!settings.vibrate || strict() || typeof navigator === 'undefined' || !('vibrate' in navigator) || !pb.schedule) return;
   const lead = Math.max(0, (pb.startTime - engine.now) * 1000);

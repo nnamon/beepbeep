@@ -119,7 +119,7 @@
     early = false;
     engine.stopAll();
     endPerf = Infinity;
-    const pb = await playCw(item);
+    const pb = await playCw(item, { asks: true });
     endPerf = performance.now() + (pb.startTime - engine.now + pb.duration - 0.2) * 1000;
     open = true;
   }

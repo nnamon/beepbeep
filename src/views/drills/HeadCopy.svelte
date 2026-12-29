@@ -81,7 +81,7 @@
     practice.start();
     void keepAwake(true);
     const me = ++run;
-    const pb = await playCw(text, at);
+    const pb = await playCw(text, { ...at, asks: true });
     if (me !== run) return;
     timeline(pb);
     await pb.done;

@@ -12,7 +12,7 @@ A new look
 - Sending timing (gaps, dah length and dit length) is now plotted on gauges, with the accepted range shaded to match your Timing notes setting.
 - On a phone held upright, the header and tab bar hide during a drill, Pocket round or QSO, leaving Back and Stop as the way out. Landscape phones hide the header too when no microphone meter or signal light is needed.
 - On a computer with a mouse, the on-screen keyboard starts hidden and can be toggled with Show on-screen keyboard. Outside LICW strict mode, wide screens also show your answers so far beside Copy drill and Time to recognise.
-- On phones and tablets, Large keys shows only the characters that can come up (sorted alphabetically once a lesson passes 6 characters), and All keys shows the full keyboard in alphabetical order. Every key is at least 44 pixels square.
+- On phones and tablets, Large keys shows only the characters that can come up (laid out like a QWERTY keyboard once a lesson passes 6 characters), and All keys shows the full QWERTY keyboard. Past 24 characters there is only the full keyboard.
 - Replaying an answer with a rhythm drawing underlines each dit and dah as it plays (outside LICW strict mode).
 - On a computer, 6 keys type prosigns: + is AR, = is BT, * is SK, % is BK, ( is KN and & is AS. SK and BK had no shortcut before, and drills list whichever prosigns your lesson uses.
 - Press ? while no drill is running (or open Keyboard shortcuts from the Guide) to see all shortcuts. Alt + R replays the sound while you type an answer.
@@ -88,12 +88,13 @@ Other screens
 - Paused LICW exercises can repeat the current line.
 - Setup adds a live key test before calibration, a Hear V button, and tap-to-pin on the tone graph.
 - Character reference can filter to your lesson or easily confused pairs, compare any 2 characters with Hear both, and play up to 60 characters of typed text.
-- Settings adds a section index that stays in view, Hear these conditions to preview noise and fading, a steady option for the playback light (always steady in strict mode, with vibration off in strict mode), and a summary before an import replaces your data.
+- Settings adds a section index that stays in view, Hear these conditions to preview noise and fading, a steady option for the playback light, and a summary before an import replaces your data.
 - The Guide now opens with 3 starting points, a plain glossary, and a troubleshooting section.
 - On phones, the signal bar appears only on screens that use a key or microphone.
 - Timed LICW exercises are now named by what they do, with LICW's name in brackets: Shrinking gaps (VET), Characters slow down (VST), and the same for their reverse versions.
 - Fixed: Send drill, Live decoder and the QSOs said the microphone was listening for your key before it was turned on.
 - Fixed: Tell two apart now takes the keyboard keys for prosigns, such as + for AR.
+- Fixed: the flashing light and vibration gave away the answer while you were being asked to copy something. The light now stays steady and the phone doesn't vibrate until you replay the answer. In LICW strict mode this applies to everything you hear.
 - Fixed: changing between the dark and light theme no longer makes the text on buttons vanish for a moment.
 - Much of the app's text has been rewritten to read more naturally.
 

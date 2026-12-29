@@ -1,8 +1,9 @@
 <script lang="ts">
   // Optional light while the app plays Morse. Steady, it is lit from the first
   // tone to the last and says nothing about the rhythm. Flashing, it follows
-  // each dit and dah, for noisy rooms and hard-of-hearing operators. In LICW
-  // strict mode it is always steady.
+  // each dit and dah, for noisy rooms and hard-of-hearing operators, but only
+  // where the answer is already known: Morse you are asked to copy, and
+  // everything in LICW strict mode, gets the steady light.
   import { onMount } from 'svelte';
   import { engine } from '../lib/audio/engine';
   import { settings, strict } from '../lib/state/settings.svelte';
@@ -16,7 +17,7 @@
       const c = engine.cue;
       const now = engine.now;
       let lit = false;
-      if (c && c.marks.length && (strict() || settings.visualCue === 'steady')) {
+      if (c && c.marks.length && (strict() || settings.visualCue === 'steady' || c.asks)) {
         lit = now >= c.start + c.marks[0].start && now <= c.start + c.marks[c.marks.length - 1].end;
       } else if (c) {
         for (const m of c.marks) {

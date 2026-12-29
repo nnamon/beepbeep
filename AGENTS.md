@@ -24,7 +24,7 @@ The Playwright projects pick their specs by file name (`testMatch` in `playwrigh
 - Every bug fix comes with a test that fails on the old code and passes on the new. Check that it fails first.
 - Run all the checks above before you commit. Say what you ran and what you did not.
 - Commit to `main` and push. No pull requests during the initial build.
-- Every push that changes the app bumps the version in `package.json` (the last number for fixes, the middle one for a batch of changes or new features) and adds an entry at the top of `CHANGELOG.md`: what changed for the person using the app, in the plain style below. Tag the release `v<version>` and publish it on GitHub with the same notes. The app shows the changelog as Version history: tap the version number at the top of any screen, or open it from Settings.
+- Every push that changes the app bumps the version in `package.json` (the last number for fixes, the middle one for a batch of changes or new features) and adds an entry at the top of `CHANGELOG.md`: what changed for the person using the app, in the plain style below. Tag the release `v<version>` and publish it on GitHub with the same notes. The app shows the changelog as Version history: tap the version number at the top of any screen, or open it from Settings. On a phone held upright the header, with the version number, is hidden while a drill, Pocket round or QSO runs.
 - `samples/` holds the owner's own recordings. It is gitignored and must never be committed or pushed.
 - Ship none of LICW's class texts. Exercises play material we generate or text the user loads. LICW is a trademark: ask them before naming a public feature after them.
 - The decoder's job is to read beginner hand keying the way an experienced operator would. Never trade accuracy on beginner keying for accuracy on textbook timing without saying so.
@@ -98,7 +98,7 @@ Use these terms and only these. If you need a new term, add it here first.
 | Radio | BeepBeep's screen that writes down the Morse a ham radio receives. | Decoder (as its name) |
 | signal | On Radio: the Morse heard at one pitch, decoded on its own. Two stations less than 25 Hz apart are one signal. | station (on Radio), channel, trace |
 | follow | On Radio: show one signal's text in large type. BeepBeep follows the signal that is sending unless you choose one, and doesn't switch while you scroll back to read. | track, select, lock |
-| Large keys, All keys | The two sets of answer keys on a phone: large keys for the characters that can come up, or the full keyboard. | QWERTY |
+| Large keys, All keys | The two sets of answer keys on a phone: large keys for the characters that can come up, or the full keyboard in the QWERTY layout. Past 24 characters there is only the full keyboard. | |
 | Listen only | The Pocket round that plays characters and names them, with nothing to press. | Passive mode |
 | tape | The moving drawing of your own keying while you send. | scope, waterfall |
 | Recent sessions | On Progress: the last 15 times you practised. | history, activity |
@@ -120,6 +120,6 @@ Users are worldwide; the owner is in Singapore (9V1NE). Placeholders, examples a
 - No gradients, emoji, glow, decorative shadows, confetti, badges, streak counters or other game decoration.
 - No grids of feature cards and no dashboard tiles that only decorate. Lists, tables and plain headings.
 - Both themes must work: look at dark and light before you call a screen done.
-- Phones first: 360 px wide is the narrowest supported screen. Tap targets at least 44 px. Text boxes use `--size-field` (16 px on touch screens) so iOS doesn't zoom in.
+- Phones first: 360 px wide is the narrowest supported screen. Tap targets at least 44 px. The one exception is the QWERTY answer keyboard, where 10 keys share a row: those keys are at least 44 px tall and as wide as fits (about 32 px on the narrowest phone). Text boxes use `--size-field` (16 px on touch screens) so iOS doesn't zoom in.
 - Nothing may sit under the tab bar, the on-screen keyboard or the home bar. Use the `--safe-top`, `--safe-bottom` and `--tabbar` tokens.
 - Every state needs a way out. No screen may leave the user stuck or with no way back.

@@ -54,7 +54,7 @@ test.describe('answers before the sound ends', () => {
   });
 });
 
-test('every key of the full answer keyboard is at least 44 px each way, letters in order', async ({ page }) => {
+test('the full answer keyboard on a phone is QWERTY, with keys at least 44 px tall', async ({ page }) => {
   test.skip(!narrow(page));
   await settings(page, TEN);
   await page.goto('./#/practice/copy/groups');
@@ -62,9 +62,9 @@ test('every key of the full answer keyboard is at least 44 px each way, letters 
   const kb = page.getByRole('group', { name: 'Answer keyboard' });
   await kb.getByRole('button', { name: 'All keys' }).click();
   const keys = await kb.locator('button').evaluateAll((bs) => bs.map((b) => ({ t: b.textContent!.trim(), w: b.getBoundingClientRect().width, h: b.getBoundingClientRect().height })));
-  expect(keys.filter((k) => k.w < 44 || k.h < 44)).toEqual([]);
+  expect(keys.filter((k) => k.w < 31 || k.h < 44)).toEqual([]);
   const letters = keys.map((k) => k.t).filter((t) => /^[A-Z]$/.test(t));
-  expect(letters.join('')).toBe('ABCDEFGHIJKLMNOPQRSTUVWXYZ');
+  expect(letters.join('')).toBe('QWERTYUIOPASDFGHJKLZXCVBNM');
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   expect(wide).toBeLessThanOrEqual(0);
 });
