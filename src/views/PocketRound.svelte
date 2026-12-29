@@ -524,7 +524,7 @@
   side={(phase === 'quiz' || phase === 'reveal') && !strict() ? beside : undefined}
   count={phase === 'quiz' || phase === 'reveal' ? `${Math.min(n + (phase === 'quiz' ? 1 : 0), total)} / ${total}` : ''}
   running={phase !== 'ready' && phase !== 'wrap' && phase !== 'empty'}
-  review={miss}
+  review={miss || phase === 'learn'}
   leave={log.length && (phase === 'quiz' || phase === 'reveal') ? { label: 'Finish now', onclick: finishEarly } : undefined}
   answers={phase === 'quiz' || phase === 'reveal' || phase === 'wrap' ? log.map((l) => (strict() && phase !== 'wrap' ? 'in' : l.ok ? 'ok' : 'miss')) : undefined}
   {total}
