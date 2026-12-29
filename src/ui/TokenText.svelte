@@ -22,7 +22,7 @@
         type="button"
         class="unknown"
         onclick={k.onclick}
-        aria-label="Unrecognised character; play it again">&#9675;</button
+        aria-label="Unrecognised character; play it again"></button
       >{:else}<span
         class:prosign={isProsign(k.t)}
         class:right={k.state === 'ok'}
@@ -113,12 +113,15 @@
     color: var(--muted);
   }
 
+  /* An empty dotted place, as on Radio: a circle here would read as the letter O. */
   .unknown {
     position: relative;
+    width: 0.6em;
+    height: 0.72em;
     font: inherit;
-    color: var(--muted);
     background: none;
-    border: 0;
+    border: 1.5px dotted var(--muted);
+    border-radius: 2px;
     padding: 0;
     cursor: pointer;
   }

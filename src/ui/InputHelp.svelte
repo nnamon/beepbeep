@@ -18,7 +18,7 @@
     {:else if signal.info?.bluetooth}
       Bluetooth can make the tone harder to read. Try the built-in microphone or wired earphones.
     {:else}
-      The microphone is listening for your key. Wear headphones so it doesn't hear the app's own sound, or
+      {signal.micOn ? 'The microphone is listening for your key.' : 'The microphone turns on when you start.'} Wear headphones so it doesn't hear the app's own sound, or
       <button type="button" class="switch" onclick={() => (settings.input = other.input)}>{other.label}</button>.
     {/if}
   {:else if settings.input === 'touch'}

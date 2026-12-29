@@ -437,8 +437,10 @@
         <span>Import</span>
         <input type="file" accept="application/json,.json" onchange={importData} />
       </label>
-      <Button kind="quiet" onclick={resetAll}>Reset settings</Button>
-      <Button kind="quiet" onclick={clearProgress}>Delete progress</Button>
+    </div>
+    <div class="row">
+      <Button onclick={resetAll}>Reset settings</Button>
+      <Button onclick={clearProgress}>Delete progress</Button>
     </div>
     {#if pending}
       <div class="import" role="group" aria-labelledby="import-heading" tabindex="-1" bind:this={importBox}>

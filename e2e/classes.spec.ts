@@ -36,7 +36,7 @@ test('in a class, Practice lists the class exercises for your carousel group', a
   await expect(section.getByLabel('Stage')).toHaveValue('bc1');
   await expect(section.getByLabel('Lesson you joined at')).toHaveValue('TIN');
   await expect(section.getByRole('link', { name: /Familiarity/ })).toBeVisible();
-  await expect(section.getByRole('link', { name: /^VET/ })).toBeVisible();
+  await expect(section.getByRole('link', { name: /^Shrinking gaps/ })).toBeVisible();
   // Joined at TIN, on PSG: TIN and PSG known.
   await expect(page.locator('.stepper')).toContainText('BC1 · PSG');
   await shot(page, 'list', info.project.name);
@@ -124,7 +124,7 @@ test('not in a class: stages, no carousel start, no class wording', async ({ pag
   await expect(page.locator('.stepper')).toContainText('BC1 · REA');
   await page.getByRole('button', { name: 'Next lesson' }).click();
   await expect(page.locator('.stepper')).toContainText('BC1 · TIN');
-  await expect(page.getByText('Characters introduced so far').locator('..')).toContainText('6');
+  await expect(page.getByText('Characters introduced', { exact: true }).locator('..')).toContainText('6');
   // Turning it on in Settings brings the class controls back.
   await page.goto('./#/settings');
   await page.getByText('In an LICW class').click();

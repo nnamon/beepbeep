@@ -114,7 +114,7 @@ function vet(reverse: boolean, cw: number, eff: number[]): Exercise {
   const steps = (reverse ? [...eff].reverse() : eff).map((fwpm) => ({ seconds: 30, wpm: cw, fwpm }));
   return {
     id: reverse ? 'vet-reverse' : 'vet',
-    name: reverse ? 'Reverse VET (gaps grow)' : 'VET (gaps shrink)',
+    name: reverse ? 'Growing gaps (reverse VET)' : 'Shrinking gaps (VET)',
     summary: reverse
       ? 'Copy groups of 3. The gaps between characters start short and grow every 30 seconds.'
       : 'Copy groups of 3. The gaps between characters start wide and shrink every 30 seconds.',
@@ -134,7 +134,7 @@ function vst(reverse: boolean, eff: number): Exercise {
   const steps = (reverse ? [...cw].reverse() : cw).map((wpm) => ({ seconds: 30, wpm, fwpm: eff }));
   return {
     id: reverse ? 'vst-reverse' : 'vst',
-    name: reverse ? 'Reverse VST (characters speed up)' : 'VST (characters slow down)',
+    name: reverse ? 'Characters speed up (reverse VST)' : 'Characters slow down (VST)',
     summary: reverse
       ? 'Copy pairs of characters. The characters start slow and speed up every 30 seconds.'
       : 'Copy pairs of characters. The characters start fast and slow down every 30 seconds.',

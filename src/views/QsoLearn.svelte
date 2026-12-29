@@ -635,7 +635,7 @@
               <Segmented label="Key with" value={sendInput()} onchange={(v) => (settings.input = v)} options={KEY_WITH} />
             </div>
             <!-- A blocked or missing microphone: InputHelp says so and offers the touch key. -->
-            {#if settings.input === 'mic' && !signal.error}
+            {#if settings.input === 'mic' && signal.micOn && !signal.error}
               <p class="muted small">
                 The microphone is listening for your key. If nothing appears, pick another input above or calibrate in
                 <a href={href('setup')}>Setup</a>; you can come back to this step.

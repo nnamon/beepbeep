@@ -93,7 +93,7 @@
     { tab: 'Copying', title: 'Copy drill speed', unit: 'wpm', digits: 0, lower: false, points: () => receive, sending: false },
     { tab: 'Sending', title: 'Decoded sending speed', unit: 'wpm', digits: 0, lower: false, points: () => sent, sending: true },
     { tab: 'Sprint', title: 'Highest speed copied in Callsign and word sprint', unit: 'wpm', digits: 0, lower: false, points: () => sprint, sending: false },
-    { tab: 'TTR', title: 'Time you had to answer in Time to recognise (TTR)', unit: 's', digits: 2, lower: true, points: () => ttr, sending: false },
+    { tab: 'Answer time', title: 'Time you had to answer in Time to recognise (TTR)', unit: 's', digits: 2, lower: true, points: () => ttr, sending: false },
     { tab: 'Surfing', title: 'Characters missed in a row in Sound surfing', unit: 'characters', digits: 1, lower: true, points: () => recovery, sending: false },
   ];
   const ok = $derived(okRanges(settings.sendTolerance));

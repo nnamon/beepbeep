@@ -37,6 +37,9 @@ export const PROSIGN_ALIASES: Record<string, string> = {
   '+': '<AR>', '=': '<BT>', '(': '<KN>', '&': '<AS>',
 };
 
+/** The prosign a keyboard key types in an answer: + is AR, = BT, ( KN, & AS, * SK, % BK. */
+export const prosignKey = (key: string): string | undefined => PROSIGN_ALIASES[key] ?? { '*': '<SK>', '%': '<BK>' }[key];
+
 export const CODE: Record<string, Pattern> = {
   ...LETTERS, ...DIGITS, ...PUNCTUATION, ...PROSIGNS,
 };

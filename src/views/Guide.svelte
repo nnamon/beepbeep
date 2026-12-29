@@ -102,7 +102,7 @@
 
   <div class="block">
     <h2 id="guide-start" tabindex="-1">Where to start</h2>
-    <table>
+    <table class="links">
       <thead><tr><th>You have</th><th>Go to</th><th>What to do</th></tr></thead>
       <tbody>
         {#each START as s (s.when)}
@@ -264,7 +264,7 @@
     min-width: 12ch;
   }
 
-  td:nth-child(2) {
+  .links td:nth-child(2) {
     white-space: nowrap;
   }
 

@@ -454,7 +454,7 @@
   <div class="block notes">
     <h2>Notes</h2>
     <ul>
-      <li>Keep the microphone within a metre of your radio or oscillator speaker, and wear headphones for the app's own audio.</li>
+      <li>Keep the microphone within a metre of your radio or practice buzzer, and wear headphones for the app's own audio.</li>
       {#if __DEBUG__}
         <li>Debug server: recorded samples are saved on the machine serving this page.</li>
       {:else}
@@ -582,9 +582,14 @@
   }
 
   .hz input {
-    width: 6ch;
+    width: 7ch;
+    min-height: var(--target);
+    padding: 0 var(--s-1);
     text-align: center;
     font-size: var(--size-l);
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
   }
 
   .sr {

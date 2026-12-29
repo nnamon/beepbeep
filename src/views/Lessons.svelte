@@ -3,6 +3,7 @@
   // copy it. Choosing one makes it the lesson the drills use.
   import { onDestroy, onMount, tick } from 'svelte';
   import { engine } from '../lib/audio/engine';
+  import Button from '../ui/Button.svelte';
   import Icon from '../ui/Icon.svelte';
   import { decodePart } from '../lib/util/path';
   import { go, href, route } from '../lib/state/router.svelte';
@@ -125,12 +126,12 @@
     <div class="track" aria-hidden="true"><span style:width="{(known / total) * 100}%"></span></div>
   </div>
   <p class="muted lead">
-    Each lesson includes the characters from earlier lessons. Press Play to hear the new characters without changing
-    lessons. {#if rx.size}Each percentage is your accuracy for those characters in the last 30 days.{/if}
+    Each lesson includes the characters from earlier lessons. The play button beside a lesson lets you hear its new
+    characters without changing lessons. {#if rx.size}Each percentage is your accuracy for those characters in the last 30 days.{/if}
   </p>
   <form class="find" onsubmit={find}>
     <label><span class="label">Find a character</span><input class="mono" bind:value={wanted} maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="R" /></label>
-    <button type="submit" class="mine" disabled={!wanted.trim()}>Find</button>
+    <Button type="submit" disabled={!wanted.trim()}>Find</Button>
     {#if found}<button type="button" class="mine" onclick={() => { wanted = found = ''; toMine(); }}>Clear</button>{/if}
     <p role="status" class="muted">{found}</p>
   </form>
@@ -239,13 +240,6 @@
     color: var(--ink);
     font-size: var(--size-field);
     text-transform: uppercase;
-  }
-
-  .find button {
-    width: auto;
-    margin-left: 0;
-    min-height: var(--target);
-    height: auto;
   }
 
   .find p {

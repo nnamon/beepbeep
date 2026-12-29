@@ -186,7 +186,7 @@
   {#snippet footer()}
     {#if running}
       {#if paused}<Button kind="primary" onclick={resume} hint="Space">Resume</Button>{:else}<Button onclick={pause} hint="Space">Pause</Button>{/if}
-      <Button onclick={stop} hint="Esc">Stop</Button>
+      <Button kind="quiet" onclick={stop} hint="Esc">Stop</Button>
     {:else}<Button kind={silent ? 'secondary' : 'primary'} onclick={start} hint="Enter" disabled={silent}>{heard ? 'Listen again' : 'Start'}</Button>{/if}
   {/snippet}
 </DrillFrame>

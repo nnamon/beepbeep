@@ -75,7 +75,7 @@ Radio
 
 - A live band view shows a marker at each signal's pitch so you can tap a signal to follow it (nearby markers open a quick list to pick from).
 - You can choose the text size (beside the signal's pitch on phones), and Follow automatically appears when you choose a signal manually.
-- Unreadable characters now appear on screen as a dotted box so they aren't confused with O (copied and saved text still uses ○).
+- Unreadable characters now appear on screen as a dotted box so they aren't confused with O (copied and saved text still uses ○). The drills show the same box.
 - Radio is less likely to open false signals from key clicks or harmonics of loud stations, and can replace a signal silent for over 10 seconds when 8 signals are already running.
 - Leaving Radio while the browser is still asking for microphone permission now releases the mic cleanly, and unplugging the microphone shows a clear notice. Scrolling back to read keeps the box on the same signal.
 - Fixed: on a long session, Clear now tells you when it will also delete signals that have dropped off the list, and the screen says that Save all signals includes them.
@@ -91,6 +91,10 @@ Other screens
 - Settings adds a section index that stays in view, Hear these conditions to preview noise and fading, a steady option for the playback light (always steady in strict mode, with vibration off in strict mode), and a summary before an import replaces your data.
 - The Guide now opens with 3 starting points, a plain glossary, and a troubleshooting section.
 - On phones, the signal bar appears only on screens that use a key or microphone.
+- Timed LICW exercises are now named by what they do, with LICW's name in brackets: Shrinking gaps (VET), Characters slow down (VST), and the same for their reverse versions.
+- Fixed: Send drill, Live decoder and the QSOs said the microphone was listening for your key before it was turned on.
+- Fixed: Tell two apart now takes the keyboard keys for prosigns, such as + for AR.
+- Fixed: changing between the dark and light theme no longer makes the text on buttons vanish for a moment.
 - Much of the app's text has been rewritten to read more naturally.
 
 ## 0.5.0 (2 November 2026)

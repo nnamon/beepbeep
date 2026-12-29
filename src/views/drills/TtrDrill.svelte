@@ -235,7 +235,7 @@
 
 {#snippet controls()}
   {#if hold}<Button kind="primary" onclick={resume}>Resume</Button>{:else}<Button onclick={pause}>Pause</Button>{/if}
-  {#if !upright.current}<Button onclick={stop} hint="Esc">Stop</Button>{/if}
+  {#if !upright.current}<Button kind="quiet" onclick={stop} hint="Esc">Stop</Button>{/if}
 {/snippet}
 
 {#snippet beside()}

@@ -29,8 +29,8 @@ describe('LICW exercises with spoken answers off', () => {
   it('the note under Show the text says when the text shows', () => {
     const fam = all.find(({ e }) => e.recipe.voice?.when === 'before')!.e;
     const end = all.find(({ e }) => e.recipe.voice?.when === 'end')!.e;
-    expect(textNote(fam, false, true)).toMatch(/before it plays\.$/);
-    expect(textNote(end, false, true)).toBe('The text appears when the exercise ends.');
+    expect(textNote(fam, false, true)).toMatch(/before it plays\. Turn this on to list each .* after it plays\.$/);
+    expect(textNote(end, false, true)).toMatch(/^The text appears when the exercise ends\. Turn this on to list /);
     expect(textNote(end, true, true)).toMatch(/^Each .* joins the list/);
   });
 });

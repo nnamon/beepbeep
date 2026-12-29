@@ -108,12 +108,12 @@ function bc(stage: 'bc1' | 'bc2', i: TodayInput): Draft[] {
   const voice = i.voice ?? true;
   const group = listed(i.added);
   const copy = [
-    ['vet', 'VET (gaps shrink)'],
-    ['vst', 'VST (characters slow down)'],
+    ['vet', 'Shrinking gaps (VET)'],
+    ['vst', 'Characters slow down (VST)'],
     ['groups-5', 'Groups of 5'],
     [stage === 'bc1' ? 'groups-1-3' : 'groups-1-4', stage === 'bc1' ? 'Random groups 1 to 3' : 'Random groups 1 to 4'],
-    ['vet-reverse', 'Reverse VET (gaps grow)'],
-    ['vst-reverse', 'Reverse VST (characters speed up)'],
+    ['vet-reverse', 'Growing gaps (reverse VET)'],
+    ['vst-reverse', 'Characters speed up (reverse VST)'],
   ][i.day % 6];
   return [
     { id: 'familiarity', title: `Familiarity on ${group}`, why: voice ? 'A voice names each new character before it plays in Morse.' : 'Listen to each new character in Morse.', minutes: 2, to: ex(stage, 'familiarity'), modes: [mode(stage, 'familiarity')], lesson: true },

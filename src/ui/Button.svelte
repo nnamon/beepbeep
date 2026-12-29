@@ -58,11 +58,12 @@
     font-weight: var(--weight-regular);
     text-decoration: none;
     white-space: nowrap;
-    transition: background-color var(--transition), border-color var(--transition);
     user-select: none;
   }
 
+  /* Only under the pointer: a change of theme has to change the text and its background together. */
   .btn:hover:not(:disabled) {
+    transition: background-color var(--transition);
     background: var(--surface-2);
   }
 

@@ -10,7 +10,7 @@
   // The in-app keyboard: every key always shown, ABC and 123 layers, keys as
   // tall as the phone's own. Physical keyboards work too.
   import { onMount, type Snippet } from 'svelte';
-  import { displayToken, PROSIGN_ALIASES, tokenize } from '../lib/morse/code';
+  import { displayToken, PROSIGN_ALIASES, prosignKey, tokenize } from '../lib/morse/code';
   import { forControl, inField } from '../lib/util/keys';
 
   let {
@@ -119,11 +119,10 @@
       } else if (/^[A-Z0-9.,?/'\-():@!;"_]$/.test(k)) {
         e.preventDefault();
         press(k);
-      } else if (k === '+') press('<AR>');
-      else if (k === '=') press('<BT>');
-      else if (k === '&') press('<AS>');
-      else if (k === '*') press('<SK>');
-      else if (k === '%') press('<BK>');
+      } else {
+        const sign = prosignKey(k);
+        if (sign) press(sign);
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

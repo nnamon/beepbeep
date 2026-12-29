@@ -39,20 +39,22 @@
   const spoken = (s: string) => textTokens(s).map(displayToken).join(' ') || 'nothing';
 </script>
 
-{#snippet char(t: string)}{#if t === ' '}<span class="gap">gap</span>{:else if t}<span class:prosign={isProsign(t)}>{displayToken(t)}</span>{:else}<span class="none"></span>{/if}{/snippet}
+{#snippet char(t: string)}{#if t === ' '}<span class="gap">gap</span>{:else if t === UNKNOWN}<span class="unread"></span>{:else if t}<span class:prosign={isProsign(t)}>{displayToken(t)}</span>{:else}<span class="none"></span>{/if}{/snippet}
 
-<div class="compare mono" class:long class:list style:--n={longest}>
+<div class="compare mono" class:long class:list class:many={words.length > 1} style:--n={longest}>
   <span class="visually-hidden">{how === 'typed' ? `It was ${spoken(want)}. You typed ${spoken(got)}.` : `Your sending was read as ${spoken(got)}. The text was ${spoken(want)}.`}</span>
-  {#if both}<span class="sides" aria-hidden="true"><span>{how === 'typed' ? 'Sent' : 'Decoded'}</span><span>{how === 'typed' ? 'You typed' : 'Text to send'}</span></span>{/if}
+  {#if both}<span class="sides" aria-hidden="true"><span>{how === 'typed' ? 'Sent' : 'Decoded'}</span><span>{how === 'typed' ? 'You typed' : 'Text to send'}</span></span>
+    {#if words.length > 1}<span class="legend" aria-hidden="true">{how === 'typed' ? 'Large: what was sent. Small: what you typed.' : 'Large: what was decoded. Small: the text to send.'}</span>{/if}
+  {/if}
   <span class="words" aria-hidden={onunknown ? undefined : 'true'}>
     {#each words as w, i (i)}
       <span class="word">
         {#each w as c, k (k)}
           <span class="col" class:ok={c.ok}>
             {#if nth[i][k] >= 0 && how === 'sent' && onunknown}
-              <button type="button" class="big" onclick={() => onunknown(nth[i][k])} aria-label="Replay the unreadable character">&#9675;</button>
-            {:else}<span class="big">{@render char(big(c) === UNKNOWN ? '\u25cb' : big(c))}</span>{/if}
-            {#if both}<span class="small">{@render char(small(c) === UNKNOWN ? '\u25cb' : small(c))}</span>{/if}
+              <button type="button" class="big" onclick={() => onunknown(nth[i][k])} aria-label="Replay the unreadable character"><span class="unread"></span></button>
+            {:else}<span class="big">{@render char(big(c))}</span>{/if}
+            {#if both}<span class="small">{@render char(small(c))}</span>{/if}
           </span>
         {/each}
       </span>
@@ -148,7 +150,7 @@
   }
 
   /* A mistake is underlined, so its colour is not all there is. */
-  .col:not(.ok) .big > span:not(.none) {
+  .col:not(.ok) .big > span:not(.none, .unread) {
     text-decoration: underline;
     text-decoration-thickness: 3px;
     text-underline-offset: 0.14em;
@@ -174,6 +176,39 @@
     height: 0.72em;
     border: 2px dashed currentcolor;
     border-radius: 2px;
+  }
+
+  /* Something was sent there, but it could not be read: dotted, as on Radio. */
+  .unread {
+    display: inline-block;
+    width: 0.6em;
+    height: 0.72em;
+    border: 1.5px dotted currentcolor;
+    border-radius: 2px;
+  }
+
+  .legend {
+    display: none;
+    color: var(--muted);
+    font-family: var(--font-ui);
+    font-size: var(--size-s);
+    text-align: center;
+  }
+
+  /* Several words can wrap on a phone, where names beside the first line would not explain the next: one line above does. */
+  @media (max-width: 600px) {
+    .many {
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .many .sides {
+      display: none;
+    }
+
+    .many .legend {
+      display: block;
+    }
   }
 
   .gap {

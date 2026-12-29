@@ -21,7 +21,7 @@
   import { mixedPairs, pairChoices } from '../../lib/train/pairs';
   import type { ItemStat } from '../../lib/train/srs';
   import { buildSchedule } from '../../lib/morse/schedule';
-  import { displayToken, isProsign } from '../../lib/morse/code';
+  import { displayToken, isProsign, prosignKey } from '../../lib/morse/code';
   import { mulberry32, randomSeed } from '../../lib/util/random';
   import { keepAwake } from '../../lib/util/wakelock';
   import { forControl } from '../../lib/util/keys';
@@ -219,7 +219,7 @@
       return;
     }
     if (stage !== 'playing' || forControl(e)) return;
-    const typed = pair.find((t) => t === e.key.toUpperCase());
+    const typed = pair.find((t) => t === e.key.toUpperCase() || t === prosignKey(e.key));
     const side = e.key === 'ArrowLeft' ? pair[0] : e.key === 'ArrowRight' ? pair[1] : undefined;
     if (typed ?? side) {
       e.preventDefault();

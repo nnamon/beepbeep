@@ -114,5 +114,5 @@ export function textNote(e: Exercise, show: boolean, voice: boolean): string {
       : when === 'after'
         ? voice ? `You see each ${one} when the voice says it.` : `You see each ${one} after a short pause.`
         : show ? '' : 'The text appears when the exercise ends.';
-  return [first, show ? `Each ${one} joins the list after it plays.` : ''].filter(Boolean).join(' ');
+  return [first, show ? `Each ${one} joins the list after it plays.` : `Turn this on to list each ${one} after it plays.`].filter(Boolean).join(' ');
 }

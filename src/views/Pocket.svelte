@@ -134,7 +134,7 @@
         oninput={save}
         autocapitalize="characters"
         spellcheck="false"
-        placeholder="CQ TNX FB 73"
+        placeholder="CQ HELLO RADIO"
       ></textarea>
     </label>
   </section>

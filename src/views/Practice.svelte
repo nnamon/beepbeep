@@ -915,7 +915,9 @@
       padding-right: 128px;
     }
 
+    /* A tap on the minutes opens the step under them. */
     .min {
+      pointer-events: none;
       position: absolute;
       top: var(--pad);
       right: 0;

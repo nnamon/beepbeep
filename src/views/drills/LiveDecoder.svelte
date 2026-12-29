@@ -243,7 +243,7 @@
   {#snippet footer()}
     {#if running}
       <Button onclick={endOver}>Done sending</Button>
-      {#if !upright.current}<Button onclick={stop} hint="Esc">Stop</Button>{/if}
+      {#if !upright.current}<Button kind="quiet" onclick={stop} hint="Esc">Stop</Button>{/if}
     {:else}
       <Button kind="primary" onclick={start} hint="Enter" disabled={signal.starting}>Start</Button>
     {/if}
