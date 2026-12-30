@@ -54,10 +54,12 @@ test('vibration stops with the sound', async ({ page }) => {
   await instrument(page);
   await settings(page, { ...TEN, vibrate: true });
   const buzz = () => page.evaluate(() => (window as unknown as { __buzz: unknown[] }).__buzz);
-  await page.goto('./#/practice/copy/groups');
-  await button(page, 'Start').click();
+  // An example, since Morse you are asked to copy does not vibrate.
+  await page.goto('./#/reference');
+  await page.getByLabel('Hear any text').fill('CQ CQ CQ DE 9V1NE 9V1NE K');
+  await button(page, 'Play').click();
   await expect.poll(async () => (await buzz()).length).toBe(1);
-  await page.getByRole('link', { name: 'Back', exact: true }).click();
+  await page.getByRole('link', { name: 'Practice', exact: true }).first().click();
   await expect.poll(async () => (await buzz()).at(-1)).toBe(0);
 });
 
