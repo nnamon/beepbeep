@@ -2,7 +2,7 @@
 
 What changed in each version of BeepBeep. The version shows at the top of the app. Tap it to open this page.
 
-## 0.6.0 (26 December 2026)
+## 0.6.0 (30 December 2026)
 
 A new look
 
